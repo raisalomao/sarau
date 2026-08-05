@@ -1,0 +1,945 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --bg: #191919;
+  --surface: #19191b;
+  --surface-hover: #2c2c2c;
+  --border: #232326;
+  --text: #f5f5f6;
+  --text-dim: #8b8b91;
+  --text-faint: #5c5c61;
+  --accent: #5fd1ff;
+  --radius-lg: 18px;
+  --radius-md: 12px;
+  --radius-full: 999px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  min-height: 100vh;
+}
+
+.app {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 32px 40px 140px;
+}
+
+/* --- topbar --- */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  
+  position: sticky;
+  top: 0;
+  z-index: 110;
+  
+  /* Mantemos suas margens e paddings originais */
+  margin: -32px -40px 56px;
+  padding: 32px 40px 28px; 
+  
+  /* --- ADICIONE ISTO --- */
+  height: 100px; /* Força a barra a ter exatamente 100px de altura sempre */
+  box-sizing: border-box;
+
+  /* ... restante do código do glassmorphism ... */
+  background: rgba(25, 25, 25, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  -webkit-mask-image: linear-gradient(to bottom, black 0%, black calc(100% - 48px), transparent 100%);
+  mask-image: linear-gradient(to bottom, black 0%, black calc(100% - 48px), transparent 100%);
+}
+
+/* Estrutura interna do novo modal de configurações */
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.settings-section h3 {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.settings-section .badge {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-dim);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.settings-section .badge.local {
+  background: rgba(95, 209, 255, 0.15);
+  color: var(--accent);
+}
+
+.modal-divider {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 24px 0;
+}
+
+/* Adaptando os controles para caber 100% da largura do modal */
+.control-group {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+}
+
+.control-group label {
+  color: var(--text-dim);
+  font-size: 13px;
+  font-weight: 600;
+  width: 50px;
+}
+
+.control-group span {
+  color: var(--text);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  width: 60px;
+  text-align: right;
+}
+
+.control-group input[type="range"] {
+  flex-grow: 1;
+  accent-color: var(--accent);
+}
+
+.stems-action {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+
+.logo {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.logo .dot {
+  color: var(--accent);
+}
+
+.topbar-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  background: #252525;
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.icon-btn:hover {
+  background: var(--surface-hover);
+}
+
+.icon-btn:active {
+  transform: scale(0.96);
+}
+
+.icon-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* --- grid de salas --- */
+.room-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 168px));
+  gap: 36px 28px;
+}
+
+.room-card {
+  text-decoration: none;
+  color: inherit;
+  display: block;
+  width: 168px;
+}
+
+.room-cover {
+  width: 168px;
+  height: 168px;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--surface);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 2px;
+  position: relative;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.room-card:hover .room-cover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+}
+
+.room-cover.single {
+  display: block;
+}
+
+.cover-tile {
+  position: relative;
+  overflow: hidden;
+}
+
+.cover-tile::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.35;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+}
+
+.room-meta {
+  margin-top: 12px;
+  padding-right: 4px;
+}
+
+.room-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.room-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.room-title.is-owner {
+  color: var(--text);
+}
+
+.room-kebab {
+  flex-shrink: 0;
+  color: var(--text-faint);
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 1px;
+  cursor: pointer;
+  padding: 2px 4px;
+  background: none;
+  border: none;
+  font-family: inherit;
+}
+
+.room-kebab:hover {
+  color: var(--text-dim);
+}
+
+/* --- menu de opções da sala (compartilhado entre home e room_detail) --- */
+.room-menu {
+  position: fixed;
+  z-index: 150;
+  min-width: 190px;
+  background: #1c1c1e;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 6px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+  animation: modal-in 0.12s ease;
+}
+
+.room-menu[hidden] {
+  display: none;
+}
+
+.room-menu button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: none;
+  border: none;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  padding: 10px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.room-menu button:hover {
+  background: var(--surface-hover);
+}
+
+.room-menu button.danger {
+  color: #ff6b6b;
+}
+
+.room-sub {
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--text-dim);
+}
+
+/* --- estado vazio --- */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 120px 20px 40px;
+  color: var(--text-dim);
+}
+
+.empty-state h2 {
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 700;
+  margin: 0 0 6px;
+}
+
+.empty-state p {
+  margin: 0;
+  font-size: 14px;
+  max-width: 320px;
+}
+
+/* --- botão flutuante --- */
+.fab-wrap {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 32px;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.fab {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #2c2c2c;
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 20px 26px;
+  border-radius: 32px;              /* ← era var(--radius-full) (999px = pílula total) */
+  cursor: pointer;
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.2),               /* sombra externa (profundidade) */
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),     /* brilho sutil no topo */
+    inset 0 -2px 4px rgba(0, 0, 0, 0);         /* sombra interna embaixo (volume) */
+  transition: background 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+}
+
+.fab:hover {
+  background: #363636;
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.fab:active {
+  transform: scale(0.97);
+}
+
+.fab svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* --- modal --- */
+/* No arquivo jam.css */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.75); /* Fundo um pouco mais escuro */
+  backdrop-filter: blur(10px);     /* Desfoque bem mais intenso! */
+  -webkit-backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 200; /* Garante que fique acima de tudo */
+  padding: 20px;
+}
+
+.modal-overlay[hidden] {
+  display: none;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 340px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 28px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+  animation: modal-in 0.16s ease;
+}
+
+@keyframes modal-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.modal-card h2 {
+  margin: 0 0 6px;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.modal-card .modal-sub {
+  margin: 0 0 20px;
+  font-size: 13px;
+  color: var(--text-dim);
+  line-height: 1.4;
+}
+
+.modal-field {
+  width: 100%;
+  background: #141416;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 13px 14px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+
+.modal-field::placeholder {
+  color: var(--text-faint);
+}
+
+.modal-field:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.modal-field.code-field {
+  text-transform: uppercase;
+  letter-spacing: 0.28em;
+  font-weight: 700;
+  text-align: center;
+  font-size: 16px;
+}
+
+.modal-error {
+  min-height: 18px;
+  font-size: 12.5px;
+  color: #ff7a7a;
+  margin-bottom: 10px;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.modal-btn {
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 10px 18px;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+
+.modal-btn.ghost {
+  background: transparent;
+  border-color: var(--border);
+  color: var(--text-dim);
+}
+
+.modal-btn.ghost:hover {
+  color: var(--text);
+  background: var(--surface-hover);
+}
+
+.modal-btn.primary {
+  background: #2c2c2c;
+  color: var(--text);
+}
+
+.modal-btn.primary:hover {
+  background: #363636;
+}
+
+.modal-btn.primary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.modal-btn:active {
+  transform: scale(0.97);
+}
+
+/* --- responsivo --- */
+@media (max-width: 640px) {
+  .app {
+    padding: 24px 20px 140px;
+  }
+
+  .room-grid {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 140px));
+    gap: 28px 18px;
+  }
+
+  .room-card, .room-cover {
+    width: 140px;
+    height: 140px;
+  }
+}
+
+/* --- acessibilidade: foco visível --- */
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+
+/* --- modal largo (equalizador) --- */
+.modal-card.wide {
+  max-width: 460px;
+}
+
+/* --- toast de pedido de controle --- */
+.control-toast {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 200;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 13px;
+  animation: modal-in 0.16s ease;
+}
+
+.control-toast strong {
+  color: var(--text);
+}
+
+.control-toast .toast-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.control-toast button {
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-dim);
+}
+
+.control-toast button.accept {
+  background: #2c2c2c;
+  color: var(--text);
+  border-color: transparent;
+}
+
+.control-toast button:hover {
+  color: var(--text);
+}
+
+/* --- popover de volume --- */
+/* --- popover de volume (Container em formato de pílula) --- */
+.volume-wrap {
+  position: relative;
+  display: flex;
+}
+
+.volume-popover {
+  position: absolute;
+  bottom: 40px; /* Gruda o popover mais perto do botão */
+  left: 50%;
+  transform: translateX(-50%);
+  background: #252525; /* Fundo escuro combinando com a barra */
+  border: 1px solid var(--border);
+  border-radius: 40px; /* Deixa o popover arredondado como uma pílula */
+  padding: 16px 0; /* Zera o padding lateral */
+  width: 36px; /* Largura fixa para ficar simétrico */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+  z-index: 100;
+}
+
+.volume-popover[hidden] {
+  display: none;
+}
+
+/* Esconde o texto da porcentagem (100%) para ficar minimalista como na foto */
+.volume-popover span {
+  display: none;
+}
+
+/* --- Estilizando a barra do volume em si --- */
+.volume-popover input[type="range"] {
+  -webkit-appearance: none; /* Remove o estilo padrão do navegador */
+  appearance: none;
+  writing-mode: vertical-lr;
+  direction: rtl;
+  width: 4px; /* Deixa a trilha bem fininha */
+  height: 100px; /* Altura do controle */
+  background: rgba(255, 255, 255, 0.15); /* Cor de fundo da trilha */
+  border-radius: 2px;
+  outline: none;
+  cursor: pointer;
+}
+
+/* A "bolinha" (thumb) para navegadores Chrome, Edge, Safari */
+.volume-popover input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent); /* Puxa sua cor de destaque automática */
+  cursor: pointer;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+/* A "bolinha" (thumb) para Firefox */
+.volume-popover input[type="range"]::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+  border: none;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+/* Exemplo de ajuste no CSS para remover fundo branco */
+/* --- Apenas para os ícones dentro da barra do player flutuante --- */
+
+#floatingPlayPause {
+    background-color: transparent; 
+    color: #ffffff; 
+    border: none; 
+    
+    /* Mantemos um tamanho confortável para conseguir clicar (ex: 32px) */
+    height: 32px; 
+    min-width: 32px; 
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+/* É aqui que a mágica acontece: diminui o tamanho visual do ícone */
+#floatingPlayPause svg {
+    width: 12px; /* Troque de 12px para 10px ou 14px até achar o tamanho ideal */
+    height: auto;
+}
+/* --- knobs do equalizador --- */
+.eq-knobs {
+  display: flex;
+  justify-content: center;
+  gap: 36px;
+  margin: 22px 0 6px;
+}
+
+.eq-knob-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  user-select: none;
+}
+
+.eq-knob {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #2c2c2c, #141416 70%);
+  border: 1px solid var(--border);
+  position: relative;
+  cursor: ns-resize;
+  touch-action: none;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5), 0 4px 10px rgba(0, 0, 0, 0.35);
+}
+
+.eq-knob::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 3px;
+  height: 16px;
+  background: var(--accent);
+  border-radius: 2px;
+  transform-origin: 50% 26px;
+  transform: translateX(-50%) rotate(var(--knob-angle, 0deg));
+}
+
+.eq-knob.bypassed::before {
+  background: var(--text-faint);
+}
+
+.eq-knob-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.eq-knob-value {
+  font-size: 11.5px;
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.eq-visualizer {
+  width: 100%;
+  height: 84px;
+  border-radius: var(--radius-md);
+  background: #0a0a0b;
+  border: 1px solid var(--border);
+  display: block;
+}
+
+.eq-bypass-row {
+  display: flex;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+.eq-bypass-btn {
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 9px 20px;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-dim);
+}
+
+.eq-bypass-btn.active {
+  background: #2c2c2c;
+  color: var(--accent);
+  border-color: transparent;
+}
+
+/* --- estado "processando" nos botões do rodapé --- */
+.footer-btn.is-loading {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.footer-btn.is-loading svg {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* --- tocador flutuante --- */
+.floating-player {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 22px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #252525;
+  border: 1px solid var(--border);
+  border-radius: 40px;
+  padding: 10px 14px 10px 10px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  max-width: 700px;
+}
+
+.floating-player[hidden] {
+  display: none;
+}
+
+.floating-player-art {
+  width: 42px;
+  height: 42px;
+  border-radius: 20px;
+  flex-shrink: 0;
+}
+
+.floating-player-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin-right: 4px;
+  width: 100px;
+}
+
+.floating-player-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 140px;
+  width: 100%;
+}
+
+.floating-player-sub {
+  font-size: 11px;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 140px;
+  width: 100%;
+}
+
+.floating-player-buttons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+}
+
+.floating-transport-btn {
+  background: none;
+  border: none;
+  color: #ffffff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  border-radius: 50%;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.floating-transport-btn:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.floating-transport-btn.play {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.floating-transport-btn.play:hover {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.floating-transport-btn.active {
+  color: var(--accent);
+}
+
+
+/* --- waveform no player flutuante (estilo SoundCloud) --- */
+.floating-waveform {
+  cursor: pointer;
+  border-radius: 4px;
+  flex-shrink: 0;
+  touch-action: none;
+  margin-right: 20px;
+  margin-left: 20px;
+}
+
+.floating-time {
+  font-size: 11px;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+  margin-right: 10px;
+  margin-left: 10px;  
+}
+
+
+/* --- container que agrupa o player flutuante + "Criar uma sala",
+   sempre lado a lado, centralizados juntos como um grupo só --- */
+.bottom-bar-row {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 32px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  pointer-events: none;
+}
+
+.bottom-bar-row .floating-player,
+.bottom-bar-row .fab-wrap {
+  position: static;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  transform: none;
+  pointer-events: auto;
+}

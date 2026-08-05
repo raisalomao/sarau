@@ -1,0 +1,405 @@
+{% load static humanize jam_extras %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>[{{ room.name }} — jam]</title>
+  <link rel="stylesheet" href="{% static_v 'css/jam.css' %}">
+  <link rel="icon" type="image/x-icon" href="{% static 'img/diamond_vinyl.ico' %}">
+
+  <link rel="stylesheet" href="{% static_v 'css/room_detail.css' %}">
+</head>
+<body>
+  <div class="app" style="padding-bottom: 160px;">
+    <!-- Topbar idêntica ao home.html -->
+    <header class="topbar">
+      <a href="{% url 'home' %}" class="logo" id="leaveRoomLink">[jam]<span class="dot">.</span> / {{ room.host.username }}</a>
+
+      <div class="topbar-actions">
+        <button class="icon-btn" id="shareBtn" title="Compartilhar sala" aria-label="Compartilhar sala">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7"></rect>
+            <rect x="14" y="3" width="7" height="7"></rect>
+            <rect x="3" y="14" width="7" height="7"></rect>
+            <line x1="14" y1="14" x2="14" y2="14.01"></line>
+            <line x1="17.5" y1="14" x2="17.5" y2="17.5"></line>
+            <line x1="14" y1="17.5" x2="17.5" y2="17.5"></line>
+            <line x1="14" y1="21" x2="17.5" y2="21"></line>
+            <line x1="21" y1="14" x2="21" y2="21"></line>
+          </svg>
+        </button>
+        <button class="icon-btn" title="Notificações" aria-label="Notificações">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+          </svg>
+        </button>
+        <form method="post" action="{% url 'logout' %}" style="display: contents;">
+          {% csrf_token %}
+          <button type="submit" class="icon-btn" title="Sair ({{ request.user.username }})" aria-label="Sair">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+          </button>
+        </form>
+        <button class="icon-btn" id="roomOptionsBtn" title="Mais opções da sala" aria-label="Mais opções da sala">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="5" cy="12" r="2"></circle>
+            <circle cx="12" cy="12" r="2"></circle>
+            <circle cx="19" cy="12" r="2"></circle>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- menu de compartilhar (copiar código / gerar QR) -->
+    <div class="room-menu" id="shareMenu" hidden>
+      <button data-action="copy-code">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+        Copiar código da sala
+      </button>
+      <button data-action="generate-qr">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+        Gerar QR Code
+      </button>
+    </div>
+
+    <!-- modal: QR code da sala -->
+    <div class="modal-overlay" id="qrModal" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="qrModalTitle">
+        <h2 id="qrModalTitle">Escaneie pra entrar</h2>
+        <p class="modal-sub">Aponte a câmera pra esse QR code — leva direto pra sala.</p>
+        <img class="qr-modal-img" id="qrModalImg" alt="QR code da sala" width="200" height="200">
+        <p class="qr-modal-link" id="qrModalLink"></p>
+        <div class="modal-actions">
+          <button class="modal-btn ghost" data-close-modal>Fechar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- menu de opções da sala (fixar/renomear/deletar para o host; sair para o convidado) -->
+    <div class="room-menu" id="roomMenu" hidden>
+      {% if is_host %}
+        <button data-action="rename">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4Z"></path></svg>
+          Renomear
+        </button>
+        <button data-action="pin">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M16 3v6l2 3v2h-6v6l-1 2-1-2v-6H4v-2l2-3V3z"/></svg>
+          <span id="pinLabel">{% if room.is_pinned %}Desafixar{% else %}Fixar{% endif %} sala</span>
+        </button>
+        <button data-action="delete" class="danger">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+          Deletar sala
+        </button>
+      {% else %}
+        <button data-action="leave-room" class="danger">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+          Sair da sala
+        </button>
+      {% endif %}
+    </div>
+
+    <!-- Estrutura principal da Sala -->
+    <main class="room-layout">
+      <!-- Coluna Esquerda: Capa Dinâmica -->
+      <aside class="room-sidebar">
+        <div class="room-cover-large {% if room.cover_tiles|length <= 1 %}single{% endif %}">
+          {% if room.cover_tiles %}
+            {% for hue in room.cover_tiles %}
+              <div class="cover-tile" style="background: linear-gradient(145deg, hsl({{ hue }}, 45%25, 24%25), hsl({{ hue }}, 25%25, 9%25));"></div>
+            {% endfor %}
+          {% else %}
+            <div class="cover-tile" style="background: linear-gradient(145deg, var(--surface-hover), var(--bg));"></div>
+          {% endif %}
+        </div>
+      </aside>
+
+      <!-- Coluna Direita: Informações e Fila -->
+      <section class="room-main">
+        <header class="room-header">
+          <div class="room-title-area">
+            <h2 class="room-name-editable" id="roomNameEditable" contenteditable="true" spellcheck="false" title="Clique para renomear">{{ room.name }}</h2>
+            <div class="sub"><span id="trackCountLabel">{{ track_count }} faixa{{ track_count|pluralize }}</span> &middot; <span id="totalDurationLabel">{{ total_duration }}</span></div>
+          </div>
+
+          <div class="header-controls">
+            <button id="shuffleBtn" class="shuffle-btn" title="Ordem aleatória (só o host)">
+              <svg width="24" height="24" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg" fill="currentColor">
+                <path d="M3.33887 18.3564C3.33887 18.9805 3.80469 19.4199 4.47266 19.4199H6.54688C8.11133 19.4199 9.06055 18.9541 10.124 17.6885L12.1191 15.3154L14.0791 17.6533C15.1689 18.9541 16.2412 19.4287 17.8145 19.4287H19.3789V21.3535C19.3789 21.8809 19.7129 22.2148 20.249 22.2148C20.4863 22.2148 20.7061 22.127 20.8818 21.9863L24.3447 19.1035C24.7754 18.752 24.7666 18.1807 24.3447 17.8291L20.8818 14.9375C20.7061 14.7881 20.4863 14.7002 20.249 14.7002C19.7129 14.7002 19.3789 15.0342 19.3789 15.5615V17.2842H17.8584C16.8652 17.2842 16.25 16.959 15.5293 16.1064L13.4902 13.6895L15.5381 11.2549C16.2676 10.3848 16.8301 10.0859 17.8057 10.0859H19.3789V11.835C19.3789 12.3623 19.7129 12.6963 20.249 12.6963C20.4863 12.6963 20.7061 12.6084 20.8818 12.4678L24.3447 9.58496C24.7754 9.2334 24.7666 8.66211 24.3447 8.31055L20.8818 5.41895C20.7061 5.26953 20.4863 5.18164 20.249 5.18164C19.7129 5.18164 19.3789 5.51562 19.3789 6.04297V7.94141H17.8232C16.1973 7.94141 15.1689 8.39844 14.0176 9.78711L12.1191 12.0459L10.124 9.68164C9.06055 8.41602 8.0498 7.94141 6.48535 7.94141H4.47266C3.80469 7.94141 3.33887 8.38965 3.33887 9.01367C3.33887 9.6377 3.81348 10.0859 4.47266 10.0859H6.40625C7.35547 10.0859 7.98828 10.4023 8.70898 11.2637L10.7393 13.6807L8.70898 16.1064C7.97949 16.9678 7.4082 17.2842 6.46777 17.2842H4.47266C3.81348 17.2842 3.33887 17.7324 3.33887 18.3564Z"></path>
+              </svg>
+            </button>
+
+            <button id="playPause" class="play-btn" title="Tocar">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+            </button>
+          </div>
+        </header>
+
+        <!-- Botões de Ação -->
+        <div class="actions-row">
+          <button class="add-track-btn" id="addTracksBtn">
+            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            Adicionar faixas
+          </button>
+          <input type="file" id="trackFileInput" accept="audio/*" multiple hidden>
+
+          <button class="add-track-btn" id="soundSettingsBtn">
+            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+            Configurações de som
+          </button>
+
+          <div class="member-avatars" title="Quem já entrou nessa sala">
+            {% for membership in members %}
+              <div class="member-avatar {% if membership.user_id == room.host_id %}is-host{% endif %}" title="{{ membership.user.username }}">
+                {{ membership.user.username|slice:":2"|upper }}
+              </div>
+            {% endfor %}
+            {% if extra_members > 0 %}
+              <div class="member-avatar extra" title="+{{ extra_members }}">+{{ extra_members }}</div>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Fila de Reprodução -->
+        <!-- <div class="track-list-header">
+          <span>Fila</span>
+          <button class="track-action" id="queueMenuBtn" aria-label="Opções da fila" style="opacity: 1;">
+            <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg>
+          </button>
+        </div> -->
+        <div class="track-list" id="trackList">
+          {% for rt in room_tracks %}
+            <div class="track-item" draggable="true" data-track-id="{{ rt.track.id }}" data-room-track-id="{{ rt.id }}" data-added-by="{{ rt.added_by_id|default_if_none:'' }}">
+              <span class="track-num">
+                <span class="track-num-digit">{{ forloop.counter }}</span>
+                <span class="track-num-playing" aria-label="Tocando"><i></i><i></i><i></i><i></i><i></i></span>
+              </span>
+              <div class="track-info">
+                <span class="track-title">{{ rt.track.title }}</span>
+                <span class="track-date">{{ rt.added_at|naturalday|title }}</span>
+              </div>
+              <button class="track-action" aria-label="Opções da faixa">
+                <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg>
+              </button>
+            </div>
+          {% empty %}
+            <div class="empty-state" id="emptyQueueState" style="padding: 40px 0;">
+              <p>A fila está vazia. Adicione algumas faixas para começar o jam!</p>
+            </div>
+          {% endfor %}
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- menu de opções da faixa (remover / pedir remoção) -->
+  <div class="room-menu" id="trackMenu" hidden>
+    <button data-action="remove" id="trackMenuRemove">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+      <span id="trackMenuRemoveLabel">Remover da fila</span>
+    </button>
+  </div>
+
+  <!-- menu da fila (limpar fila) -->
+  <div class="room-menu" id="queueMenu" hidden>
+    <button data-action="clear-queue" id="clearQueueBtn">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+      <span id="clearQueueLabel">Limpar fila</span>
+    </button>
+  </div>
+
+  <!-- Modal: entrar em outra sala -->
+  <div class="modal-overlay" id="joinOtherRoomModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="joinOtherRoomTitle">
+      <h2 id="joinOtherRoomTitle">Entrar em outra sala</h2>
+      <p class="modal-sub">Digite o código de 6 caracteres da sala que você quer entrar.</p>
+      <input type="text" class="modal-field code-field" id="joinOtherRoomInput" placeholder="XXXXXX" maxlength="6" autocomplete="off">
+      <div class="modal-error" id="joinOtherRoomError"></div>
+      <div class="modal-actions">
+        <button class="modal-btn ghost" data-close-modal>Cancelar</button>
+        <button class="modal-btn primary" id="joinOtherRoomConfirm">Entrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: equalizador (client-side, só afeta quem está mexendo) -->
+  <div class="modal-overlay" id="eqModal" hidden>
+    <div class="modal-card wide" role="dialog" aria-modal="true" aria-labelledby="eqModalTitle">
+      <h2 id="eqModalTitle">Equalizador</h2>
+      <p class="modal-sub">Ajusta só o que você escuta — ninguém mais na sala é afetado.</p>
+
+      <canvas class="eq-visualizer" id="eqVisualizer" width="400" height="84"></canvas>
+
+      <div class="eq-knobs">
+        <div class="eq-knob-wrap">
+          <div class="eq-knob" id="eqKnobLow" data-band="low"></div>
+          <div class="eq-knob-label">Grave</div>
+          <div class="eq-knob-value" id="eqValLow">0 dB</div>
+        </div>
+        <div class="eq-knob-wrap">
+          <div class="eq-knob" id="eqKnobMid" data-band="mid"></div>
+          <div class="eq-knob-label">Médio</div>
+          <div class="eq-knob-value" id="eqValMid">0 dB</div>
+        </div>
+        <div class="eq-knob-wrap">
+          <div class="eq-knob" id="eqKnobHigh" data-band="high"></div>
+          <div class="eq-knob-label">Agudo</div>
+          <div class="eq-knob-value" id="eqValHigh">0 dB</div>
+        </div>
+      </div>
+
+      <div class="eq-bypass-row">
+        <button class="eq-bypass-btn" id="eqBypassBtn">Bypass</button>
+      </div>
+
+      <div class="modal-actions">
+        <button class="modal-btn ghost" data-close-modal>Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tocador flutuante: aparece só quando tem uma faixa tocando -->
+  <div class="floating-player" id="floatingPlayer" hidden>
+    <div class="floating-player-art" id="floatingPlayerArt"></div>
+    <div class="floating-player-info">
+      <span class="floating-player-title" id="floatingPlayerTitle">—</span>
+      <span class="floating-player-sub">{{ room.name }}</span>
+    </div>
+    <div class="floating-player-buttons">
+      <canvas class="floating-waveform" id="floatingWaveform" width="150" height="32" title="Clique ou arraste pra pular pra esse ponto"></canvas>
+      <span class="floating-time" id="floatingTimeLabel">00:00 / 00:00</span>
+      <button class="floating-transport-btn" id="floatingPrevBtn" title="Faixa anterior">
+        <svg viewBox="0 0 24 20" width="16" height="16" fill="currentColor"><path d="M12.1719 15.1406C12.1719 16.0234 11.6406 16.4609 11.0078 16.4609C10.7344 16.4609 10.4531 16.3828 10.1797 16.2266L1.78125 11.3359C1.14062 10.9609 0.828125 10.625 0.828125 10.1094C0.828125 9.59375 1.14062 9.25 1.78125 8.88281L10.1797 3.99219C10.4531 3.83594 10.7344 3.75781 11.0078 3.75781C11.6406 3.75781 12.1719 4.19531 12.1719 5.07031V9.77344C12.2891 9.42969 12.5859 9.16406 13.0703 8.88281L21.4688 3.99219C21.7422 3.83594 22.0312 3.75781 22.3047 3.75781C22.9297 3.75781 23.4688 4.19531 23.4688 5.07031V15.1406C23.4688 16.0234 22.9297 16.4609 22.3047 16.4609C22.0312 16.4609 21.7422 16.3828 21.4688 16.2266L13.0703 11.3359C12.5859 11.0469 12.2891 10.7891 12.1719 10.4453V15.1406Z"></path></svg>
+      </button>
+      <button class="floating-transport-btn play" id="floatingPlayPause" title="Pausar/tocar">
+        <svg viewBox="0 0 12 14" width="16" height="16" fill="currentColor"><path d="M1.37842 13.1206C1.69336 13.1206 1.95703 13.0107 2.29395 12.8203L10.9219 7.81787C11.5591 7.45166 11.8081 7.17334 11.8081 6.71924C11.8081 6.26514 11.5591 5.98682 10.9219 5.62061L2.29395 0.625488C1.95703 0.427734 1.69336 0.317871 1.37842 0.317871C0.785156 0.317871 0.367676 0.771973 0.367676 1.49707V11.9414C0.367676 12.6665 0.785156 13.1206 1.37842 13.1206Z"></path></svg>
+      </button>
+      <button class="floating-transport-btn" id="floatingNextBtn" title="Próxima faixa">
+        <svg viewBox="0 0 24 20" width="16" height="16" fill="currentColor"><path d="M0.53125 15.1406V5.07031C0.53125 4.19531 1.07031 3.75781 1.69531 3.75781C1.96875 3.75781 2.25781 3.83594 2.53125 3.99219L10.9297 8.88281C11.4141 9.16406 11.7109 9.42969 11.8281 9.77344V5.07031C11.8281 4.19531 12.3594 3.75781 12.9922 3.75781C13.2656 3.75781 13.5469 3.83594 13.8203 3.99219L22.2188 8.88281C22.8594 9.25 23.1719 9.59375 23.1719 10.1094C23.1719 10.625 22.8594 10.9609 22.2188 11.3359L13.8203 16.2266C13.5469 16.3828 13.2656 16.4609 12.9922 16.4609C12.3594 16.4609 11.8281 16.0234 11.8281 15.1406V10.4453C11.7109 10.7891 11.4141 11.0469 10.9297 11.3359L2.53125 16.2266C2.25781 16.3828 1.96875 16.4609 1.69531 16.4609C1.07031 16.4609 0.53125 16.0234 0.53125 15.1406Z"></path></svg>
+      </button>
+      <button class="floating-transport-btn" id="floatingShuffleBtn" title="Ordem aleatória (só o host)">
+        <svg width="16" height="16" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg" fill="currentColor">
+          <path d="M3.33887 18.3564C3.33887 18.9805 3.80469 19.4199 4.47266 19.4199H6.54688C8.11133 19.4199 9.06055 18.9541 10.124 17.6885L12.1191 15.3154L14.0791 17.6533C15.1689 18.9541 16.2412 19.4287 17.8145 19.4287H19.3789V21.3535C19.3789 21.8809 19.7129 22.2148 20.249 22.2148C20.4863 22.2148 20.7061 22.127 20.8818 21.9863L24.3447 19.1035C24.7754 18.752 24.7666 18.1807 24.3447 17.8291L20.8818 14.9375C20.7061 14.7881 20.4863 14.7002 20.249 14.7002C19.7129 14.7002 19.3789 15.0342 19.3789 15.5615V17.2842H17.8584C16.8652 17.2842 16.25 16.959 15.5293 16.1064L13.4902 13.6895L15.5381 11.2549C16.2676 10.3848 16.8301 10.0859 17.8057 10.0859H19.3789V11.835C19.3789 12.3623 19.7129 12.6963 20.249 12.6963C20.4863 12.6963 20.7061 12.6084 20.8818 12.4678L24.3447 9.58496C24.7754 9.2334 24.7666 8.66211 24.3447 8.31055L20.8818 5.41895C20.7061 5.26953 20.4863 5.18164 20.249 5.18164C19.7129 5.18164 19.3789 5.51562 19.3789 6.04297V7.94141H17.8232C16.1973 7.94141 15.1689 8.39844 14.0176 9.78711L12.1191 12.0459L10.124 9.68164C9.06055 8.41602 8.0498 7.94141 6.48535 7.94141H4.47266C3.80469 7.94141 3.33887 8.38965 3.33887 9.01367C3.33887 9.6377 3.81348 10.0859 4.47266 10.0859H6.40625C7.35547 10.0859 7.98828 10.4023 8.70898 11.2637L10.7393 13.6807L8.70898 16.1064C7.97949 16.9678 7.4082 17.2842 6.46777 17.2842H4.47266C3.81348 17.2842 3.33887 17.7324 3.33887 18.3564Z"></path>
+        </svg>
+      </button>
+
+      <div class="volume-wrap">
+        <button class="floating-transport-btn" id="volumeBtn" title="Volume">
+          <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+        </button>
+        <div class="volume-popover" id="volumePopover" hidden>
+          <input type="range" id="volumeSlider" min="0" max="100" value="100" orient="vertical">
+          <span id="volumeVal">100%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Unificado: Configurações de Som -->
+  <div class="modal-overlay" id="soundSettingsModal" hidden>
+    <div class="modal-card wide" role="dialog" aria-modal="true" aria-labelledby="soundSettingsTitle">
+      <h2 id="soundSettingsTitle">Configurações de Som</h2>
+      <p class="modal-sub">Ajustes da sala e do seu áudio local.</p>
+
+      <!-- Navegação das Páginas (Abas) -->
+      <div class="modal-tabs">
+        <button class="modal-tab" data-tab="eq">Equalizador Local</button>
+        <button class="modal-tab active" data-tab="sala">Controles da Sala</button>
+      </div>
+
+      <!-- PÁGINA 1: Equalizador -->
+      <div class="modal-tab-content" id="tab-eq">
+        <div class="settings-section">
+          <canvas class="eq-visualizer" id="eqVisualizer" width="400" height="84"></canvas>
+
+          <div class="eq-knobs">
+            <div class="eq-knob-wrap">
+              <div class="eq-knob" id="eqKnobLow" data-band="low"></div>
+              <div class="eq-knob-label">Grave</div>
+              <div class="eq-knob-value" id="eqValLow">0 dB</div>
+            </div>
+            <div class="eq-knob-wrap">
+              <div class="eq-knob" id="eqKnobMid" data-band="mid"></div>
+              <div class="eq-knob-label">Médio</div>
+              <div class="eq-knob-value" id="eqValMid">0 dB</div>
+            </div>
+            <div class="eq-knob-wrap">
+              <div class="eq-knob" id="eqKnobHigh" data-band="high"></div>
+              <div class="eq-knob-label">Agudo</div>
+              <div class="eq-knob-value" id="eqValHigh">0 dB</div>
+            </div>
+          </div>
+
+          <div class="eq-bypass-row">
+            <button class="eq-bypass-btn" id="eqBypassBtn">Bypass EQ</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PÁGINA 2: Controles da Sala -->
+      <div class="modal-tab-content active" id="tab-sala">
+        <div class="settings-section">
+          <div class="control-group" id="speedGroup">
+            <label for="speed">Speed</label>
+            <input type="range" id="speed" min="0.5" max="2" step="0.01" value="1">
+            <span id="speedVal">1.00x</span>
+          </div>
+
+          <div class="control-group" id="pitchGroup">
+            <label for="pitch">Pitch</label>
+            <input type="range" id="pitch" min="-12" max="12" step="1" value="0">
+            <span id="pitchVal">0 sem.</span>
+          </div>
+
+          <div class="stems-action" style="margin-top: 16px;">
+            <button class="modal-btn primary" id="stemsBtn" style="width: 100%;">
+              <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px; vertical-align: middle;">
+                <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+                <polyline points="2 17 12 22 22 17"></polyline>
+                <polyline points="2 12 12 17 22 12"></polyline>
+              </svg>
+              <span id="stemsBtnLabel">Descobrir stems da faixa atual</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-actions" style="margin-top: 24px;">
+        <button class="modal-btn ghost" data-close-modal>Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="{% static_v 'js/player.js' %}"></script>
+  <script>
+    window.JAM_CONTEXT = {
+      csrfToken: '{{ csrf_token }}',
+      roomId: '{{ room.id }}',
+      isHost: {{ is_host|yesno:"true,false" }},
+      currentUserId: {{ request.user.id }},
+      roomCoverHue: {{ room.cover_tiles.0|default:220 }},
+      currentTrackId: {{ state.track_id|default_if_none:"null" }},
+      trackUrls: {
+        {% for rt in room_tracks %}{{ rt.track.id }}: '{{ rt.track.file.url }}',{% endfor %}
+      },
+      queue: [
+        {% for rt in room_tracks %}
+        { room_track_id: {{ rt.id }}, track_id: {{ rt.track.id }}, added_by_id: {{ rt.added_by_id|default_if_none:'null' }}, duration_ms: {{ rt.track.duration_ms|default:0 }} },
+        {% endfor %}
+      ],
+      totalDurationMs: {{ total_duration_ms|default:0 }},
+      isPinned: {{ room.is_pinned|yesno:"true,false" }},
+      homeUrl: '{% url "home" %}',
+      roomCode: '{{ room.code }}',
+    };
+  </script>
+  <script src="{% static_v 'js/room_detail.js' %}"></script>
+</body>
+</html>

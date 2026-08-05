@@ -1,0 +1,21 @@
+version: "3.9"
+
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: jam
+      POSTGRES_USER: jam
+      POSTGRES_PASSWORD: jam
+    ports:
+      - "5432:5432"
+    volumes:
+      - jam_db_data:/var/lib/postgresql/data
+
+volumes:
+  jam_db_data:

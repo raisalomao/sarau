@@ -1,0 +1,245 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>[jam]</title>
+  <link rel="stylesheet" href="{% static 'css/jam.css' %}">
+  <style>
+    .login-page {
+      min-height: 100vh;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 32px 40px 60px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .login-center-wrap {
+      flex-grow: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .login-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      max-width: 320px;
+    }
+
+    .login-art {
+      width: 96px;
+      height: 96px;
+      border-radius: 24px;
+      background: linear-gradient(150deg, hsl(200 70% 55%), hsl(260 55% 30%) 60%, #0c0c0d 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+      margin-bottom: 28px;
+    }
+
+    .login-art svg {
+      width: 40px;
+      height: 40px;
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    .login-headline {
+      text-align: center;
+      font-size: 21px;
+      font-weight: 800;
+      line-height: 1.35;
+      letter-spacing: -0.01em;
+      margin: 0 0 32px;
+    }
+
+    .login-btn {
+      width: 100%;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #252525;
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 13px;
+      border-radius: var(--radius-full);
+      cursor: pointer;
+      margin-bottom: 10px;
+      transition: background 0.15s ease;
+    }
+
+    .login-btn:hover {
+      background: var(--surface-hover);
+    }
+
+    .login-btn svg {
+      position: absolute;
+      left: 18px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+
+    .login-divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      margin: 18px 0;
+      color: var(--text-faint);
+      font-size: 12px;
+    }
+
+    .login-divider::before,
+    .login-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .login-toggle {
+      background: none;
+      border: none;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      /* text-decoration: underline;
+      text-underline-offset: 3px; */
+      padding: 4px;
+    }
+
+    .login-toggle:hover {
+      color: #cccccc;
+    }
+
+    .login-footer {
+      text-align: center;
+      font-size: 11.5px;
+      color: #7e7e7e;
+      margin-top: 28px;
+      line-height: 1.6;
+      max-width: 280px;
+      align-self: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="login-page">
+    <header class="topbar">
+      <a href="{% url 'home' %}" class="logo">[jam]<span class="dot">.</span></a>
+    </header>
+
+    <div class="login-center-wrap">
+      <div class="login-center">
+        <div class="login-art">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V5l12-2v13"></path>
+            <circle cx="6" cy="18" r="3"></circle>
+            <circle cx="18" cy="16" r="3"></circle>
+          </svg>
+        </div>
+
+        <h1 class="login-headline">Um lugar pra ouvir<br>junto, em qualquer tom</h1>
+
+        <button type="button" class="login-btn" id="googleBtn" data-configured="{{ google_configured|yesno:'true,false' }}" data-href="/accounts/google/login/">
+          <svg viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.99.66-2.25 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A10.99 10.99 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.84 14.09A6.6 6.6 0 0 1 5.5 12c0-.73.13-1.43.34-2.09V7.07H2.18A11 11 0 0 0 1 12c0 1.77.43 3.45 1.18 4.93z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1a10.99 10.99 0 0 0-9.82 6.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+          Continuar com Google
+        </button>
+
+        <button type="button" class="login-btn" id="appleBtn" data-configured="{{ apple_configured|yesno:'true,false' }}" data-href="/accounts/apple/login/">
+          <svg width="18" height="22" viewBox="0 0 18 22" xmlns="http://www.w3.org/2000/svg" class="shrink-0 scale-100" fill="currentColor"><path d="M12.084 3.42383C11.3643 4.29395 10.1611 4.93848 9.20508 4.93848C9.08691 4.93848 8.97949 4.91699 8.91504 4.90625C8.9043 4.85254 8.87207 4.69141 8.87207 4.51953C8.87207 3.42383 9.43066 2.32812 10.043 1.64062C10.8057 0.738281 12.0947 0.0722656 13.1689 0.0292969C13.1904 0.147461 13.2012 0.297852 13.2012 0.448242C13.2012 1.54395 12.7393 2.62891 12.084 3.42383ZM12.8359 5.16406C13.4375 5.16406 15.6182 5.22852 17.0469 7.28027C16.918 7.37695 14.7588 8.60156 14.7588 11.3301C14.7588 14.4775 17.5088 15.6055 17.5947 15.627C17.584 15.7021 17.1543 17.1523 16.1445 18.6455C15.2314 19.9453 14.2754 21.2666 12.8359 21.2666C11.3857 21.2666 11.0098 20.418 9.35547 20.418C7.72266 20.418 7.14258 21.2666 5.83203 21.2666C4.5 21.2666 3.57617 20.0742 2.52344 18.5918C1.28809 16.8408 0.299805 14.123 0.299805 11.5449C0.299805 7.41992 2.98535 5.16406 5.63867 5.16406C7.03516 5.16406 8.19531 6.1416 9.08691 6.1416C9.9248 6.1416 11.2354 5.16406 12.8359 5.16406Z"></path></svg>
+          Continuar com Apple
+        </button>
+
+        <button type="button" class="login-toggle" id="showFormBtn">Entrar com usuário e senha</button>
+      </div>
+    </div>
+
+    <p class="login-footer">Ao continuar, você concorda com os <u>Termos</u> e <u>Políticas de Privacidade</u></p>
+  </div>
+
+  <!-- modal: entrar com usuário e senha -->
+  <div class="modal-overlay" id="loginModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="loginModalTitle">
+      <h2 id="loginModalTitle">Entrar</h2>
+      <p class="modal-sub">Digite seu usuário e senha.</p>
+
+      <form method="post" id="loginForm">
+        {% csrf_token %}
+        <div class="modal-error">{% if form.errors %}Usuário ou senha incorretos.{% endif %}</div>
+
+        <input type="text" class="modal-field" name="username" id="id_username" placeholder="Usuário" required>
+        <input type="password" class="modal-field" name="password" id="id_password" placeholder="Senha" required>
+        <input type="hidden" name="next" value="{{ next }}">
+
+        <div class="modal-actions">
+          <button type="button" class="modal-btn ghost" data-close-modal>Cancelar</button>
+          <button type="submit" class="modal-btn primary">Entrar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const showFormBtn = document.getElementById('showFormBtn');
+    const loginModal = document.getElementById('loginModal');
+
+    function openLoginModal() {
+      loginModal.hidden = false;
+      requestAnimationFrame(() => document.getElementById('id_username').focus());
+    }
+
+    function closeLoginModal() {
+      loginModal.hidden = true;
+    }
+
+    showFormBtn.addEventListener('click', openLoginModal);
+
+    loginModal.addEventListener('click', (e) => {
+      if (e.target === loginModal) closeLoginModal();
+    });
+    loginModal.querySelectorAll('[data-close-modal]').forEach((btn) => {
+      btn.addEventListener('click', closeLoginModal);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !loginModal.hidden) closeLoginModal();
+    });
+
+    // Google/Apple: se o provedor tiver credenciais reais configuradas no
+    // .env (GOOGLE_CLIENT_ID/APPLE_CLIENT_ID), manda pro fluxo OAuth de
+    // verdade via allauth. Sem isso, avisa em vez de fingir que funciona
+    // — não tem como logar de verdade sem um app OAuth criado no console
+    // do provedor (Google Cloud Console / Apple Developer).
+    function wireSocialButton(id, providerLabel) {
+      const btn = document.getElementById(id);
+      btn.addEventListener('click', () => {
+        if (btn.dataset.configured === 'true') {
+          window.location.href = btn.dataset.href;
+        } else {
+          alert(`Login com ${providerLabel} ainda não tem credenciais configuradas neste projeto (falta client ID/secret no .env). Use usuário e senha por enquanto.`);
+        }
+      });
+    }
+    wireSocialButton('googleBtn', 'Google');
+    wireSocialButton('appleBtn', 'Apple');
+
+    {% if form.errors %}
+      openLoginModal();
+    {% endif %}
+  </script>
+</body>
+</html>
