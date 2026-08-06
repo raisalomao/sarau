@@ -1,0 +1,12 @@
+<div class="modal-overlay" id="joinModal" hidden>
+  <div class="modal-card centered" role="dialog" aria-modal="true" aria-labelledby="joinModalTitle">
+    <h2 id="joinModalTitle">Entrar com código</h2>
+    <p class="modal-sub">Peça o código de 6 caracteres pra quem criou a sala.</p>
+    <input type="text" class="modal-field code-field" id="joinCodeInput" maxlength="6" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" aria-label="Código da sala, 6 caracteres">
+    <div class="modal-error" id="joinError"></div>
+    <div class="modal-actions-stacked">
+      <button class="modal-btn-full is-primary" id="joinConfirmBtn">Entrar</button>
+      <button class="modal-btn-full is-ghost" data-close-modal>Cancelar</button>
+    </div>
+  </div>
+</div>

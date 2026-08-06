@@ -1,0 +1,42 @@
+{% comment %}
+QR code da sala, gerado sob demanda pelo menu de compartilhar.
+{% endcomment %}
+<div class="modal-overlay" id="qrModal" hidden>
+  <div class="modal-card qr-modal-card" role="dialog" aria-modal="true"
+       aria-labelledby="qrModalTitle" aria-describedby="qrModalDescription">
+    <button type="button" class="qr-modal-close" data-close-modal aria-label="Fechar QR Code">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+           stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+        <path d="m6 6 12 12M18 6 6 18"></path>
+      </svg>
+    </button>
+
+    <div class="qr-modal-body">
+      <h2 id="qrModalTitle">Escaneie o QR Code</h2>
+      <p class="qr-modal-description" id="qrModalDescription">Aponte a câmera para entrar na sala.</p>
+
+      <div class="qr-scan-frame">
+        <span class="qr-frame-corner is-top-left" aria-hidden="true"></span>
+        <span class="qr-frame-corner is-top-right" aria-hidden="true"></span>
+        <span class="qr-frame-corner is-bottom-left" aria-hidden="true"></span>
+        <span class="qr-frame-corner is-bottom-right" aria-hidden="true"></span>
+        <a href="#" id="qrModalAnchor" class="qr-modal-link" aria-label="Abrir sala {{ room.name }}">
+          <img class="qr-modal-img" id="qrModalImg" alt="QR code da sala" width="144" height="144">
+        </a>
+        <span class="qr-scan-beam" aria-hidden="true"></span>
+      </div>
+
+      <p class="qr-code-divider">ou use o código da sala</p>
+      <div class="qr-room-code" role="group" aria-label="Código da sala: {{ room.code }}">
+        {% for character in room.code %}
+          <span class="qr-code-character" aria-hidden="true">{{ character }}</span>
+          {% if forloop.counter == 3 and not forloop.last %}<span class="qr-code-separator" aria-hidden="true">–</span>{% endif %}
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="qr-modal-actions">
+      <button type="button" class="modal-btn-full is-white" data-close-modal>Fechar</button>
+    </div>
+  </div>
+</div>

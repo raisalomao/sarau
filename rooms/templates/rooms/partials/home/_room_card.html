@@ -1,0 +1,41 @@
+        <a href="{% url 'room_detail' room.id %}" class="room-card" data-room-id="{{ room.id }}" data-last-listened-at="{{ room.last_listened_at|date:'c' }}" data-created-at="{{ room.created_at|date:'c' }}" data-search-text="{{ room.search_text }}" data-search-details="{{ room.search_details }}" data-genres="{{ room.genre_slugs|join:'|' }}" {% if not room.matches_search %}hidden{% endif %}>
+          {% if room.cover_tiles|length > 1 %}
+            <div class="room-cover {% if room.cover_url %}has-photo{% endif %}">
+              {% for hue in room.cover_tiles %}
+                <div class="cover-tile" style="background: linear-gradient(145deg, hsl({{ hue }} 45% 24%), hsl({{ hue }} 25% 9%));"></div>
+              {% endfor %}
+              {% if room.cover_url %}<img class="room-cover-photo" src="{{ room.cover_url }}" alt="" loading="lazy">{% endif %}
+            </div>
+          {% else %}
+            <div class="room-cover single {% if room.cover_url %}has-photo{% endif %}">
+              <div class="cover-tile" style="width:100%; height:100%; background: linear-gradient(145deg, hsl({{ room.cover_tiles.0 }} 45% 24%), hsl({{ room.cover_tiles.0 }} 25% 9%));"></div>
+              {% if room.cover_url %}<img class="room-cover-photo" src="{{ room.cover_url }}" alt="" loading="lazy">{% endif %}
+            </div>
+          {% endif %}
+
+          <div class="room-meta">
+            <div class="room-title-row">
+              <span class="room-title-wrap">
+                {% if room.is_pinned %}{% include "rooms/partials/home/_pin_icon.html" %}{% endif %}  
+                
+                <div class="room-title-stack">
+                  <span class="room-title {% if room.host_id == request.user.id %}is-owner{% endif %}">{{ room.name }}</span>
+                  <div class="room-sub">{{ room.member_count }} {% if room.member_count == 1 %}ouvinte{% else %}ouvintes{% endif %}</div>
+                </div>
+                
+              </span>
+              <button
+                class="room-kebab"
+                style="color: #ffffff;"
+                data-room-id="{{ room.id }}"
+                data-room-name="{{ room.name }}"
+                data-room-pinned="{{ room.is_pinned|yesno:'true,false' }}"
+                aria-label="Mais opções da sala"
+              >
+                <svg width="20" height="21" viewBox="0 0 20 21" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M4.13281 11.779C3.21875 11.779 2.47656 11.0446 2.47656 10.1306C2.47656 9.21652 3.21875 8.47433 4.13281 8.47433C5.04688 8.47433 5.78125 9.21652 5.78125 10.1306C5.78125 11.0446 5.04688 11.779 4.13281 11.779ZM9.99219 11.779C9.08594 11.779 8.34375 11.0446 8.34375 10.1306C8.34375 9.21652 9.08594 8.47433 9.99219 8.47433C10.9062 8.47433 11.6484 9.21652 11.6484 10.1306C11.6484 11.0446 10.9062 11.779 9.99219 11.779ZM15.8594 11.779C14.9453 11.779 14.2109 11.0446 14.2109 10.1306C14.2109 9.21652 14.9453 8.47433 15.8594 8.47433C16.7734 8.47433 17.5156 9.21652 17.5156 10.1306C17.5156 11.0446 16.7734 11.779 15.8594 11.779Z" fill="currentColor"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </a>

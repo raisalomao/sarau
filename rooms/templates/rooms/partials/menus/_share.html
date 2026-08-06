@@ -1,0 +1,22 @@
+{% comment %}
+Menu de compartilhar: o código da sala e o QR.
+
+O primeiro item MOSTRA o código em vez de prometer copiá-lo. Quem abre este
+menu quer o código — ou pra colar em algum lugar (e aí clica, que copia do
+mesmo jeito de antes) ou pra ditar pra alguém do lado, que era a metade que
+"Copiar código" não atendia: o código só aparecia depois do clique, no aviso
+de canto, e por poucos segundos.
+
+O código vem do servidor já renderizado (`room.code`), e não do JavaScript:
+assim ele está na tela antes de qualquer script rodar.
+{% endcomment %}
+  <div class="room-menu" id="shareMenu" hidden>
+    <button data-action="copy-code" aria-label="Copiar código da sala {{ room.code }}">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+      <span class="room-code" id="shareRoomCode">{{ room.code }}</span>
+    </button>
+    <button data-action="generate-qr">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+      QR Code
+    </button>
+  </div>

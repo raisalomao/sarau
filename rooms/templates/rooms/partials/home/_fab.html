@@ -1,0 +1,20 @@
+{% comment %}
+"Criar uma sala".
+
+No menu principal ele mora na MESMA linha do tocador flutuante (ver
+`.bottom-bar-row` em sarau.css): quem volta pra cá com música tocando tem os
+dois controles do rodapé lado a lado, em vez de um por cima do outro.
+Ao lado da barra o botão fica redondo, só com o "+" — o rótulo volta
+sozinho quando não há barra nenhuma na tela.
+
+Daí o `aria-label`/`title`: sem eles, o botão redondo ficaria sem nome
+pra quem usa leitor de tela ou passa o mouse.
+{% endcomment %}
+<div class="fab-wrap">
+  <button class="fab" id="createRoomBtn" title="Criar uma sala" aria-label="Criar uma sala">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 5v14M5 12h14"></path>
+    </svg>
+    <span class="fab-label">Criar uma sala</span>
+  </button>
+</div>

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load static sarau_extras %}
+
+{% block title %}using sarau{% endblock %}
+
+{% block extra_css %}
+  {% include "assets/_room_styles.html" %}
+{% endblock %}
+
+{% block content %}
+  <div class="app" data-home-page data-csrf-token="{{ csrf_token }}" style="padding-bottom: 160px;">
+    {% include "rooms/partials/home/_topbar.html" %}
+    {% if rooms %}
+      <div class="room-grid" id="roomSearchGrid">
+        {% for room in rooms %}
+          {% include "rooms/partials/home/_room_card.html" %}
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state" id="roomCatalogEmpty">
+        <h2>Nenhuma sala ainda</h2>
+        <p>Crie a primeira sala pra chamar a galera e escutar junto, ajustando tom e velocidade em tempo real.</p>
+      </div>
+    {% endif %}
+    <div class="empty-state" id="roomSearchEmpty" {% if search_matches or not rooms %}hidden{% endif %}>
+      <h2>Nenhuma sala encontrada</h2>
+      <p>Tente outro nome de sala, música ou estilo musical.</p>
+    </div>
+    {% comment %}
+    A busca aberta e ainda sem nada digitado.
+
+    Antes, este era o único estado da página que não dizia nada: a grade
+    das salas sumia (filtrar por "" traria tudo de volta, o que faz a
+    busca parecer que não fez nada) e no lugar dela ficava tela vazia. O
+    cartaz é a resposta: a busca está de pé, esperando o que procurar.
+    {% endcomment %}
+    <div class="empty-state" id="roomSearchIdle" hidden>
+      <svg class="empty-state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"></circle>
+        <path d="m21 21-4.3-4.3"></path>
+      </svg>
+      <h2>Pesquise por uma sala</h2>
+      <p>Pelo nome da sala ou pela música.</p>
+    </div>
+  </div>
+
+  <template id="pinIconTemplate">{% include "rooms/partials/home/_pin_icon.html" %}</template>
+
+  {% include "rooms/partials/home/_room_menu.html" %}
+  {% include "rooms/partials/home/_fab.html" %}
+  {% include "rooms/partials/modals/_join.html" %}
+  {% include "rooms/partials/modals/_profile.html" %}
+  {% include "rooms/partials/home/_modal_rename.html" %}
+  {% include "rooms/partials/home/_modal_delete.html" %}
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    window.SARAU_HOME_CTX = {
+      csrfToken: '{{ csrf_token }}',
+    };
+  </script>
+  <script src="{% static_v 'js/pages/home.js' %}"></script>
+  <script src="{% static_v 'js/modals/profile.js' %}"></script>
+{% endblock %}

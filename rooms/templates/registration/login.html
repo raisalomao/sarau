@@ -1,0 +1,139 @@
+{% load static sarau_extras %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>[sarau]</title>
+  <script src="{% static_v 'js/shared/theme.js' %}"></script>
+  {% include "assets/_base_styles.html" %}
+  {% include "assets/_favicon.html" %}
+  <link rel="stylesheet" href="{% static_v 'css/pages/login.css' %}">
+  <link rel="stylesheet" href="{% static_v 'css/base/theme.css' %}">
+</head>
+<body>
+  <div class="login-page">
+    <header class="topbar">
+      <a href="{% url 'home' %}" class="logo">[sarau]<span class="dot">.</span></a>
+    </header>
+
+    <div class="login-center-wrap">
+      <div class="login-center">
+        <div class="login-art">
+          <img src="{% static_v 'img/sarau-240.png' %}" srcset="{% static_v 'img/sarau-240.png' %} 2x, {% static_v 'img/sarau-360.png' %} 3x" alt="sarau" width="120" height="120">
+        </div>
+
+        <h1 class="login-headline">Na sua velocidade<br>junto e em qualquer tom</h1>
+
+        <button type="button" class="login-btn" id="signupBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M1.5 21a7.5 7.5 0 0 1 15 0"/><path d="M19 8v6M16 11h6"/></svg>
+          Criar conta
+        </button>
+
+        <button type="button" class="login-btn" id="appleBtn" disabled aria-disabled="true" title="Em breve" data-configured="{{ apple_configured|yesno:'true,false' }}" data-href="/accounts/apple/login/">
+          <svg width="18" height="22" viewBox="0 0 18 22" xmlns="http://www.w3.org/2000/svg" class="shrink-0 scale-100" fill="currentColor"><path d="M12.084 3.42383C11.3643 4.29395 10.1611 4.93848 9.20508 4.93848C9.08691 4.93848 8.97949 4.91699 8.91504 4.90625C8.9043 4.85254 8.87207 4.69141 8.87207 4.51953C8.87207 3.42383 9.43066 2.32812 10.043 1.64062C10.8057 0.738281 12.0947 0.0722656 13.1689 0.0292969C13.1904 0.147461 13.2012 0.297852 13.2012 0.448242C13.2012 1.54395 12.7393 2.62891 12.084 3.42383ZM12.8359 5.16406C13.4375 5.16406 15.6182 5.22852 17.0469 7.28027C16.918 7.37695 14.7588 8.60156 14.7588 11.3301C14.7588 14.4775 17.5088 15.6055 17.5947 15.627C17.584 15.7021 17.1543 17.1523 16.1445 18.6455C15.2314 19.9453 14.2754 21.2666 12.8359 21.2666C11.3857 21.2666 11.0098 20.418 9.35547 20.418C7.72266 20.418 7.14258 21.2666 5.83203 21.2666C4.5 21.2666 3.57617 20.0742 2.52344 18.5918C1.28809 16.8408 0.299805 14.123 0.299805 11.5449C0.299805 7.41992 2.98535 5.16406 5.63867 5.16406C7.03516 5.16406 8.19531 6.1416 9.08691 6.1416C9.9248 6.1416 11.2354 5.16406 12.8359 5.16406Z"></path></svg>
+          Continuar com Apple
+        </button>
+
+        <button type="button" class="login-toggle" id="showFormBtn">Entrar com usuário e senha</button>
+
+        <p class="login-footer">Ao continuar, você concorda com os <u>Termos</u> e <u>Políticas de Privacidade</u></p>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- modal: entrar com usuário e senha -->
+  <div class="modal-overlay login-modal-overlay" id="loginModal" hidden>
+    <div class="modal-card centered login-modal" role="dialog" aria-modal="true" aria-labelledby="loginModalTitle">
+      <h2 id="loginModalTitle">Entrar</h2>
+      <p class="modal-sub">Bom te ver de novo!</p>
+
+      <form method="post" id="loginForm" novalidate>
+        {% csrf_token %}
+
+        <label class="login-field">
+          <span class="login-field-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+          </span>
+          <input type="text" class="modal-field" name="username" id="id_username" placeholder="Usuário" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        </label>
+
+        <label class="login-field">
+          <span class="login-field-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          </span>
+          <input type="password" class="modal-field" name="password" id="id_password" placeholder="Senha" autocomplete="current-password" required>
+          <button type="button" class="login-field-toggle" id="togglePasswordBtn" aria-label="Mostrar senha" aria-pressed="false">
+            <svg class="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg class="eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 5.2A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-2.6 3.5M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7c1.9 0 3.6-.6 5-1.5"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3 3l18 18"/></svg>
+          </button>
+        </label>
+
+        <div class="modal-error" role="alert">{% if form.errors %}Usuário ou senha incorretos.{% endif %}</div>
+        <input type="hidden" name="next" value="{{ next }}">
+
+        <hr class="login-modal-sep">
+
+        <div class="modal-actions-stacked">
+          <button type="submit" class="modal-btn-full is-primary login-submit" id="loginSubmitBtn">
+            <span class="login-submit-label">Entrar</span>
+            <span class="login-spinner" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="modal-btn-full is-ghost" data-close-modal>Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- modal: criar conta (usuário e senha) -->
+  <div class="modal-overlay login-modal-overlay" id="signupModal" hidden>
+    <div class="modal-card centered login-modal" role="dialog" aria-modal="true" aria-labelledby="signupModalTitle">
+      <h2 id="signupModalTitle">Criar conta</h2>
+      <p class="modal-sub">Escolha um usuário e uma senha.</p>
+
+      <form method="post" action="{% url 'signup' %}" id="signupForm" novalidate>
+        {% csrf_token %}
+
+        <label class="login-field">
+          <span class="login-field-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+          </span>
+          <input type="text" class="modal-field" name="username" id="signup_username" placeholder="Usuário" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="150" value="{{ signup_username|default:'' }}" required>
+        </label>
+
+        <label class="login-field">
+          <span class="login-field-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          </span>
+          <input type="password" class="modal-field" name="password1" id="signup_password1" placeholder="Senha" autocomplete="new-password" required>
+        </label>
+
+        <label class="login-field">
+          <span class="login-field-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><path d="m9.5 16 1.8 1.8 3.2-3.6"/></svg>
+          </span>
+          <input type="password" class="modal-field" name="password2" id="signup_password2" placeholder="Confirmar senha" autocomplete="new-password" required>
+        </label>
+
+        <div class="modal-error" role="alert">{{ signup_error|default:'' }}</div>
+
+        <hr class="login-modal-sep">
+
+        <div class="modal-actions-stacked">
+          <button type="submit" class="modal-btn-full is-primary login-submit" id="signupSubmitBtn">
+            <span class="login-submit-label">Criar conta</span>
+            <span class="login-spinner" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="modal-btn-full is-ghost" data-close-modal>Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    window.SARAU_LOGIN_CTX = { hasErrors: {{ form.errors|yesno:"true,false" }}, signupError: {{ signup_error|yesno:"true,false" }} };
+  </script>
+  <script src="{% static_v 'js/pages/login.js' %}"></script>
+</body>
+</html>

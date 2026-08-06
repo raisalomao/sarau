@@ -1,0 +1,143 @@
+/* QR da sala: moldura de leitura, código de convite e ação de fechar. */
+.modal-card.qr-modal-card {
+  position: relative;
+  max-width: 344px;
+  padding: 0;
+  border-radius: 14px;
+  text-align: center;
+}
+
+.qr-modal-body { padding: 26px 20px 22px; }
+
+.qr-modal-card h2 {
+  margin: 0 24px 7px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.qr-modal-description {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.qr-modal-close {
+  position: absolute;
+  top: 13px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+
+.qr-modal-close:hover { background: var(--surface-hover); color: var(--text); }
+
+.qr-scan-frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 168px;
+  height: 168px;
+  margin: 28px auto 32px;
+}
+
+.qr-frame-corner {
+  position: absolute;
+  width: 15px;
+  height: 15px;
+  border: solid var(--sarau-playhead);
+  pointer-events: none;
+}
+
+.qr-frame-corner.is-top-left { top: 0; left: 0; border-width: 1px 0 0 1px; border-radius: 5px 0 0; }
+.qr-frame-corner.is-top-right { top: 0; right: 0; border-width: 1px 1px 0 0; border-radius: 0 5px 0 0; }
+.qr-frame-corner.is-bottom-left { bottom: 0; left: 0; border-width: 0 0 1px 1px; border-radius: 0 0 0 5px; }
+.qr-frame-corner.is-bottom-right { bottom: 0; right: 0; border-width: 0 1px 1px 0; border-radius: 0 0 5px; }
+
+.qr-modal-link {
+  display: block;
+  border-radius: 7px;
+  background: #fff;
+  border: 1px solid #e5e5e5;
+  padding: 7px;
+}
+
+.qr-modal-img {
+  display: block;
+  width: 144px;
+  height: 144px;
+  border-radius: 2px;
+}
+
+/* Faixa discreta: mantém o contraste dos módulos do QR. */
+.qr-scan-beam {
+  position: absolute;
+  top: 50%;
+  left: -22px;
+  right: -22px;
+  height: 62px;
+  pointer-events: none;
+  border-top: 1px solid color-mix(in srgb, var(--sarau-playhead) 70%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--sarau-playhead) 16%, transparent), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 24%, #000 76%, transparent);
+}
+
+.qr-code-divider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 22px;
+  color: var(--text-dim);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.qr-code-divider::before,
+.qr-code-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.qr-room-code {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.qr-code-character {
+  display: grid;
+  place-items: center;
+  flex: 0 1 36px;
+  min-width: 0;
+  height: 38px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.qr-code-separator { flex: 0 0 12px; color: var(--text-faint); }
+
+.qr-modal-actions {
+  padding: 18px 60px 20px;
+  border-top: 1px solid var(--border);
+}
+
+.qr-modal-actions .modal-btn-full { height: 42px; font-size: 13px; border-radius: var(--radius-full);}
+
+@media (hover: none), (pointer: coarse) {
+  .qr-modal-close { top: 8px; right: 7px; width: 40px; height: 40px; }
+}

@@ -1,0 +1,15 @@
+{% comment %}
+Modal genérico de confirmação, com a mesma cara do "Deletar sala".
+Deletar, sair da sala e limpar fila passam por aqui em vez de usarem o
+confirm() do navegador.
+{% endcomment %}
+<div class="modal-overlay" id="confirmModal" hidden>
+  <div class="modal-card centered" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+    <h2 id="confirmModalTitle">Tem certeza?</h2>
+    <p class="modal-sub" id="confirmModalSub"></p>
+    <div class="modal-actions-stacked">
+      <button class="modal-btn-full is-red" id="confirmModalOk">Confirmar</button>
+      <button class="modal-btn-full is-secondary" data-close-modal>Cancelar</button>
+    </div>
+  </div>
+</div>
