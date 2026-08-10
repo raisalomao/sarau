@@ -1,0 +1,217 @@
+/* =========================================================
+   Avatar de quem subiu a faixa (antes ficava solto ao lado
+   do botão "Configurações de som", sem dizer nada sobre a fila)
+   ========================================================= */
+.track-uploader {
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+  /* mesma caixa do kebab (--track-icon-size), pra os dois alinharem
+     exatamente e o avatar parar de dominar a linha */
+  width: var(--track-icon-size, 22px);
+  height: var(--track-icon-size, 22px);
+  margin: 0 10px 0 12px;
+  border-radius: var(--radius-full);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 8.5px;
+  /* font-weight: 700; */
+  letter-spacing: 0.02em;
+  /* color: hsl(var(--avatar-hue, 220) 85% 88%); */
+  /* background: hsl(var(--avatar-hue, 220) 38% 26%); */
+  border: 1px solid hsl(0deg 0% 100%);
+  user-select: none;
+
+  /* fica de fundo: é informação de apoio, não o assunto da linha.
+     Passar o mouse na faixa (ou no próprio avatar) traz ele de volta. */
+  opacity: 0.2;
+  transition: transform 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+}
+
+.user-avatar-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  background: var(--surface);
+}
+
+/* as faixas que você mesmo subiu ganham o anel de destaque da marca */
+/* "Mostrar ícone dos participantes" desligada. Só dentro da lista: o
+   modal de perfil reaproveita `.track-uploader` e não pode sumir junto. */
+.track-list.hide-uploaders .track-uploader {
+  display: none;
+}
+
+.track-uploader.is-mine {
+  color: #072026;
+  background: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 70%, #ffffff);
+  box-shadow: 0 0 0 2px rgba(95, 209, 255, 0.15);
+}
+
+@media (hover: hover) {
+  .track-item:hover .track-uploader {
+    opacity: 0.7;
+  }
+}
+
+@media (hover: hover) {
+  .track-uploader:hover {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+.track-item.is-current .track-uploader {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.12);
+}
+
+/* kebab e avatar dividem a mesma medida (`--track-icon-size`), então a
+   linha da faixa não muda de altura quando um dos dois falta */
+
+/* =========================================================
+   Arrastar arquivos pra tela
+   ========================================================= */
+/* Precisa existir: `display: flex` da regra abaixo vence o `display: none`
+   que o navegador aplica ao atributo [hidden], e o overlay nascia visível
+   ao abrir a sala. */
+.drop-overlay[hidden] {
+  display: none;
+}
+
+/* A dica fica NO RODAPÉ, e não em cima da página: quem arrasta precisa
+   continuar vendo as faixas pra escolher onde soltar. Quem responde
+   "onde?" é a moldura tracejada no alvo (`.is-drop-target`, abaixo); a
+   pílula responde "o que vai acontecer?".
+
+   `pointer-events: none` no invólucro inteiro: uma camada fixa por cima
+   da página engoliria os eventos de `dragover`, e o alvo debaixo dela
+   nunca acenderia. */
+.drop-overlay {
+  position: fixed;
+  left: 0;
+  right: 0;
+  /* acima do tocador flutuante (bottom: 24px + ~54px de altura) */
+  bottom: 96px;
+  z-index: 900;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  animation: drop-overlay-in 0.14s ease-out;
+}
+
+@keyframes drop-overlay-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.drop-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  max-width: min(560px, calc(100vw - 32px));
+  padding: 11px 18px;
+  border-radius: var(--radius-full, 999px);
+  border: 1px solid var(--border);
+  background: rgba(28, 28, 30, 0.92);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.drop-pill svg { color: var(--accent); flex-shrink: 0; }
+
+.drop-pill span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --- a moldura do alvo ------------------------------------------------
+   `outline` e não `border`: a moldura nasce e morre no meio de um gesto,
+   e uma borda mudaria a caixa do elemento — a lista inteira pularia dois
+   pixels a cada vez que o cursor entra e sai de uma faixa.
+
+   Tracejada de propósito: a linha cheia já quer dizer outra coisa nesta
+   lista (`drag-over-replace`, arrastar UMA FAIXA por cima de outra). O
+   tracejado é o arquivo que vem de FORA. */
+.room-layout.is-drop-target {
+  outline: 2px dashed var(--accent);
+  outline-offset: 18px;
+  border-radius: var(--radius-lg);
+}
+
+.track-item.is-drop-target {
+  outline: 2px dashed var(--accent);
+  outline-offset: 1px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+/* estado "subindo" na linha da faixa */
+.track-item.is-uploading { cursor: default; }
+
+/* A barra de progresso saiu: a porcentagem e a velocidade no lugar da data
+   já contam o mesmo, sem acrescentar um elemento que muda de tamanho no
+   meio da lista. */
+
+/* --- fila vazia = área de envio -----------------------------------------
+   Sem faixa, a sala mostra só o título e esta caixa tracejada. Play,
+   aleatório e a linha "Adicionar faixas / Personalizar" somem até a
+   primeira faixa entrar (a linha de upload já remove #emptyQueueState,
+   então eles voltam assim que o envio começa). */
+.room-main:has(#emptyQueueState) .header-controls,
+.room-main:has(#emptyQueueState) .actions-row {
+  display: none;
+}
+
+.queue-dropzone {
+  gap: 12px;
+  min-height: 250px;
+  margin: 8px var(--room-inset-right, 0) 0 var(--room-inset, 0);
+  padding: 32px 20px;
+  border: 2px dashed color-mix(in srgb, var(--text) 22%, transparent);
+  border-radius: 28px;
+  color: var(--text-dim);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.queue-dropzone-icon {
+  width: 34px;
+  height: 23px;
+  color: var(--text-dim);
+}
+
+.queue-dropzone p {
+  margin: 0;
+  font-size: 14px;
+}
+
+.queue-dropzone .queue-dropzone-btn {
+  flex: 0 0 auto;
+  padding: 11px 14px;
+  margin-top: 4px;
+}
+
+/* arrastando arquivo pra sala vazia: acende a caixa em vez da moldura
+   em volta da sala inteira — o alvo já está desenhado. */
+.room-layout.is-drop-target:has(#emptyQueueState) {
+  outline: none;
+}
+
+.room-layout.is-drop-target .queue-dropzone {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+
+/* esperando vaga pra subir (o envio é de dois em dois): a linha já está
+   na lista, mas mais apagada que as que estão subindo agora */
+.track-item.is-queued { opacity: 0.55; }
+.track-item.is-queued .track-date.is-uploading svg { display: none; }

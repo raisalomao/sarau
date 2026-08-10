@@ -1,0 +1,229 @@
+    .track-list-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      padding-right: 6px;
+    }
+
+    .track-list-header span {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-faint);
+    }
+
+    .track-item.is-dragging {
+      opacity: 0.4;
+    }
+
+    .track-item.drag-over-top {
+      border-top: 2px solid var(--accent);
+    }
+
+    .track-item.drag-over-bottom {
+      border-bottom: 2px solid var(--accent);
+    }
+
+    /* Soltar EM CIMA (substituir a versão) é outro gesto que soltar ENTRE
+       (reordenar), então é outro desenho: a linha inteira acende, em vez
+       de uma guia aparecer numa borda. A moldura cheia diz "é ESTA faixa
+       que vai mudar"; a guia fina diz "vai entrar aqui no meio". */
+    .track-item.drag-over-replace {
+      box-shadow: inset 0 0 0 2px var(--accent);
+      background: color-mix(in srgb, var(--accent) 12%, transparent);
+      border-radius: 10px;
+    }
+
+    /* Enquanto se arrasta, nada de seleção de texto: o gesto é longo e sem
+       isto ele ia pintando os nomes das faixas pelo caminho. */
+    body.sarau-arrastando {
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Só ENQUANTO arrasta o cursor vira mão fechada. Parado ele continua
+       sendo o dedinho: o que se faz numa faixa é clicar pra tocar, e
+       arrastar é a segunda coisa — anunciar a segunda o tempo todo
+       esconderia a primeira.
+
+       Nada de `touch-action` aqui: no toque a lista continua rolando com o
+       dedo, como sempre, e quem quiser reordenar usa o mouse. Travar a
+       rolagem pra ganhar o arraste seria uma troca ruim num lugar onde
+       rolar é o que mais se faz. */
+    .track-item.is-dragging,
+    .queue-track-item.is-dragging {
+      cursor: grabbing;
+    }
+
+    .track-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin-left: 0;
+      /* Garanta que não existam regras de max-height ou overflow-y aqui! */
+    }
+
+    .track-list::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .track-list::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .track-list::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 3px;
+    }
+
+    .track-list::-webkit-scrollbar-thumb:hover {
+      background: var(--surface-hover);
+    }
+
+    .track-item {
+      display: flex;
+      align-items: center;
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+      transition: background 0.15s ease;
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+
+    @media (hover: hover) {
+      .track-item:hover {
+        background: #252525;
+      }
+    }
+
+    .track-num {
+      width: 32px;
+      color: var(--text-dim);
+      font-size: 13.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      margin-right: 12px;
+      justify-content: center;
+    }
+
+    .track-num-playing {
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 2.5px;
+      width: 18px;
+      height: 16px;
+    }
+
+    /* No hover, o número vira um play: a linha inteira já é clicável, e o
+       ícone diz o que vai acontecer sem precisar de um botão a mais.
+       Só no ponteiro fino — no toque não existe "passar por cima", e o
+       ícone ficaria preso na última linha tocada. */
+    .track-num-play {
+      display: none;
+      color: var(--text);
+    }
+
+    @media (hover: hover) {
+      .track-item:hover:not(.is-current) .track-num-digit {
+        display: none;
+      }
+
+      .track-item:hover:not(.is-current) .track-num-play {
+        display: block;
+      }
+
+      /* "Deixar as pessoas mudarem o som" desligada: clicar na linha não
+         troca a faixa, então o número não promete um play que não vem. */
+      .track-list.is-change-locked .track-item:hover:not(.is-current) .track-num-digit {
+        display: inline;
+      }
+
+      .track-list.is-change-locked .track-item:hover:not(.is-current) .track-num-play {
+        display: none;
+      }
+    }
+
+    .track-item.is-current:not(.is-paused) .track-num-digit {
+      display: none;
+    }
+
+    .track-item.is-current:not(.is-paused) .track-num-playing {
+      display: flex;
+    }
+
+    .track-num-playing i {
+      display: block;
+      width: 2px;
+      background: #ffffff;
+      border-radius: 1px;
+      animation: track-bar-bounce 0.9s ease-in-out infinite;
+    }
+
+    .track-num-playing i:nth-child(1) { height: 40%; animation-delay: -0.6s; }
+    .track-num-playing i:nth-child(2) { height: 100%; animation-delay: -0.2s; }
+    .track-num-playing i:nth-child(3) { height: 60%; animation-delay: -0.8s; }
+    .track-num-playing i:nth-child(4) { height: 80%; animation-delay: -0.4s; }
+    .track-num-playing i:nth-child(5) { height: 50%; animation-delay: -1.0s; }
+
+    @keyframes track-bar-bounce {
+      0%, 100% { transform: scaleY(0.3); }
+      50% { transform: scaleY(1); }
+    }
+
+    .track-info {
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .track-title {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .track-date {
+      font-size: 12.5px;
+      color: var(--text-faint);
+      margin-top: 4px;
+    }
+
+    /* tamanho único pro kebab e pro avatar de quem subiu */
+    .track-list { --track-icon-size: 22px; }
+
+    .track-action {
+      flex-shrink: 0;
+      width: var(--track-icon-size, 22px);
+      height: var(--track-icon-size, 22px);
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      background: none;
+      border: none;
+      border-radius: var(--radius-full);
+      cursor: pointer;
+
+      /* sempre visível: antes só aparecia no hover, o que no touch
+         significava um botão que não existia */
+      opacity: 1;
+      transition: color 0.15s ease, background 0.15s ease;
+    }
+
+    .track-action svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    @media (hover: hover) {
+      .track-action:hover {
+        color: var(--text);
+        background: rgba(255, 255, 255, 0.08);
+      }
+    }
+
