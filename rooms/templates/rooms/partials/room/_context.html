@@ -1,0 +1,73 @@
+{% load static sarau_extras %}
+{% comment %}
+Estado inicial da sala entregue ao JavaScript (window.SARAU_CONTEXT).
+
+Fica separado porque é DADO, não marcação: quem mexe na fila ou no
+player procura por aqui, e o room_detail.html continua sendo só a
+montagem da página.
+{% endcomment %}
+{# json_script escapa o conteúdo com segurança — nome de sala é texto de usuário #}
+{{ room_json|json_script:"roomData" }}
+{{ covers_json|json_script:"roomCoversData" }}
+{# a fila inicial vem do MESMO serializer que o WebSocket usa (escrever este array à mão já custou dois campos esquecidos) #}
+{{ initial_queue|json_script:"initialQueue" }}
+
+<script>
+  window.SARAU_CONTEXT = {
+    csrfToken: '{{ csrf_token }}',
+    roomId: '{{ room.id }}',
+    isHost: {{ is_host|yesno:"true,false" }},
+    currentUserId: {{ request.user.id }},
+    roomCoverHue: {{ room.cover_tiles.0|default:220 }},
+    currentTrackId: {{ state.track_id|default_if_none:"null" }},
+    trackUrls: {
+      {% for rt in room_tracks %}{{ rt.track.id }}: '{{ rt.track.file.url }}',{% endfor %}
+    },
+    queue: JSON.parse(document.getElementById('initialQueue').textContent),
+    {# os AudioWorklets são carregados por URL, com o hash de versão #}
+    pitchWorkletUrl: '{% static_v "js/audio/worklets/pitch_shifter.js" %}',
+    {# o esticador de tempo do Studio (ver audio/worklets/time_stretch.js) #}
+    timeStretchWorkletUrl: '{% static_v "js/audio/worklets/time_stretch.js" %}',
+    {# ícones 3D dos efeitos sonoros (Fluent Emoji 3D, Microsoft, licença MIT) #}
+    fxIcons: {
+      airhorn: '{% static_v "img/sfx/airhorn.webp" %}',
+      impacto: '{% static_v "img/sfx/impacto.webp" %}',
+      riser: '{% static_v "img/sfx/riser.webp" %}',
+      scratch: '{% static_v "img/sfx/scratch.webp" %}',
+      palmas: '{% static_v "img/sfx/palmas.webp" %}',
+      laser: '{% static_v "img/sfx/laser.webp" %}',
+      sino: '{% static_v "img/sfx/sino.webp" %}',
+      rimshot: '{% static_v "img/sfx/rimshot.webp" %}',
+    },
+    currentUsername: '{{ request.user.username|escapejs }}',
+    {# cor e iniciais de quem está logado: sem isso a linha de upload em progresso mostrava um avatar cinza fixo #}
+    currentUserHue: {{ current_user_hue }},
+    currentUserInitials: '{{ current_user_initials|escapejs }}',
+    currentUserPhotoUrl: '{{ current_user_photo_url|escapejs }}',
+    totalDurationMs: {{ total_duration_ms|default:0 }},
+    isPinned: {{ room.is_pinned|yesno:"true,false" }},
+    homeUrl: '{% url "home" %}',
+    roomCode: '{{ room.code }}',
+    {# regras da sala, usadas pelo modal de configurações #}
+    guestLimit: {{ room.guest_limit }},
+    trackLimit: {% if room.track_limit %}{{ room.track_limit }}{% else %}null{% endif %},
+    guestsCanDeleteTracks: {{ room.guests_can_delete_tracks|yesno:'true,false' }},
+    guestsCanAdjustSync: {{ room.guests_can_adjust_sync|yesno:'true,false' }},
+    {# Studio: a aba aparece pro host sempre, e pros convidados só com a colaboração ligada #}
+    studioCollabEnabled: {{ room.studio_collab_enabled|yesno:'true,false' }},
+    showCover: {{ room.show_cover|yesno:'true,false' }},
+    {# "Aura Music Sync": a auréola de cor atrás da capa #}
+    auraMusicSync: {{ room.aura_music_sync|yesno:'true,false' }},
+    {# permissões de faixa: o host sempre pode; o convidado, só com estas ligadas #}
+    guestsCanExportTracks: {{ room.guests_can_export_tracks|yesno:'true,false' }},
+    guestsCanRenameTracks: {{ room.guests_can_rename_tracks|yesno:'true,false' }},
+    guestsCanReplaceTracks: {{ room.guests_can_replace_tracks|yesno:'true,false' }},
+    {# "Deixar as pessoas mudarem o som": convidado troca a faixa que está tocando? #}
+    guestsCanChangeTracks: {{ room.guests_can_change_tracks|yesno:'true,false' }},
+    {# "Mostrar ícone dos participantes": o avatar de quem subiu, ao lado de cada faixa #}
+    showUploaderAvatars: {{ room.show_uploader_avatars|yesno:'true,false' }},
+    knownMemberIds: [{% for uid in all_member_ids %}{{ uid }},{% endfor %}],
+    room: JSON.parse(document.getElementById('roomData').textContent),
+    covers: JSON.parse(document.getElementById('roomCoversData').textContent),
+  };
+</script>

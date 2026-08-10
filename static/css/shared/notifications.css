@@ -1,0 +1,81 @@
+/* --- painel de notificações --- */
+.notif-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  background: #ff6b6b;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  min-width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 3px;
+}
+
+.notif-panel {
+  width: 260px;
+  padding: 10px;
+}
+
+.notif-panel-title {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-faint);
+  padding: 4px 6px 10px;
+}
+
+.notif-empty {
+  font-size: 13px;
+  color: var(--text-dim);
+  padding: 6px;
+  margin: 0;
+}
+
+.notif-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 6px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.notif-item:hover {
+  background: var(--surface-hover);
+}
+
+.notif-item-time {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--text-faint);
+  flex-shrink: 0;
+}
+
+/* As abas continuam LADO A LADO no celular: empilhadas, três rótulos
+   curtos viravam três linhas altas e empurravam pra fora da tela o que
+   a aba mostra — que é o conteúdo que interessa. O que cede aqui é a
+   folga (padding e fonte), não o formato: em linha elas seguem lendo-se
+   como um seletor, e é assim que a pessoa sabe que são alternativas
+   entre si. */
+@media (max-width: 480px) {
+  .modal-tabs {
+    gap: 4px;
+    padding-bottom: 10px;
+    margin-bottom: 18px;
+  }
+
+  .modal-tab {
+    padding: 8px 6px;
+    font-size: 12px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load static sarau_extras %}
+
+{% block title %}Sala cheia — sarau{% endblock %}
+
+{% block extra_css %}
+  {% include "assets/_room_styles.html" %}
+{% endblock %}
+
+{% block content %}
+  <div class="app">
+    <header class="topbar">
+      <a href="{% url 'home' %}" class="logo"><span style="color: var(--text-dim);">[sarau]</span><span class="dot">.</span> / {{ request.user.username }}</a>
+    </header>
+
+    <div class="empty-state" style="margin-top: 80px;">
+      <h2>Sala cheia</h2>
+      <p>
+        "{{ room.name }}" atingiu o limite de {{ room.guest_limit }} convidado{{ room.guest_limit|pluralize }}
+        definido por quem criou a sala. Peça pra abrirem uma vaga e tente de novo.
+      </p>
+      <p style="margin-top: 22px;">
+        <a href="{% url 'home' %}" class="modal-btn primary" style="text-decoration: none;">Voltar</a>
+      </p>
+    </div>
+  </div>
+{% endblock %}

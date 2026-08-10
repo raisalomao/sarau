@@ -1,0 +1,506 @@
+/* =========================================================================
+   Tocador flutuante no celular: pílula e ficha
+   =========================================================================
+   No desktop a barra mostra tudo de uma vez porque há largura pra isso.
+   Num celular não há: espremer capa, nome, onda, tempo e seis botões numa
+   faixa de 370px dá alvos de 20px e uma onda que não dá pra arrastar.
+
+   Então no celular o MESMO elemento tem dois estados:
+
+   * **pílula** (fechado): capa com o play por cima, nome, onda e o botão
+     da fila. É o que se olha de relance enquanto se rola a lista — quem
+     toca, o que toca, onde está e como abrir a fila;
+   * **ficha** (aberto): toca-se na pílula e ela cresce numa ficha que
+     ocupa a tela, com a capa grande, a onda larga, o tempo e o resto dos
+     controles (anterior, próxima, aleatório, volume).
+
+   É um elemento só, remontado por `order` e `flex-wrap` — e não duas
+   marcações parecidas. A onda, o arraste de posição, a agulha e a fila
+   continuam sendo os mesmos nós, com os mesmos ouvintes: nada precisa ser
+   redesenhado nem re-ligado ao trocar de estado, e não existe a chance de
+   um estado mostrar um valor e o outro mostrar outro.
+
+   Quem abre e fecha é `static/js/room/player/mobile.js`.
+   ====================================================================== */
+@media (max-width: 768px) {
+  /* A página não rola pra os lados — e isso aqui não é zelo, é o que
+     segura tudo no lugar.
+
+     A auréola da capa é um QUADRADO que gira (`sarau-ambient-drift`), e a
+     caixa de um quadrado girando cresce até √2 vezes no meio da volta: a
+     largura do documento ficava indo e voltando sozinha, uns 20px, a cada
+     quadro. Num celular, largura de documento maior que a da tela é o que
+     faz o navegador medir todo `position: fixed` pelo documento — então
+     os modais, o tocador e os menus balançavam junto com a auréola, sem
+     parar, enquanto o Aura Music Sync estivesse ligado.
+
+     `clip` e não `hidden`: `hidden` criaria uma caixa de rolagem e
+     quebraria o `position: sticky` da topbar. O eixo vertical continua
+     `visible`, então a página rola normalmente. E a auréola não perde
+     nada: ela continua vazando pra fora da capa, só não empurra mais a
+     largura da página. */
+  html,
+  body {
+    overflow-x: clip;
+  }
+
+  /* ------------------------------------------------ pílula (fechado) */
+  .bottom-bar-row .floating-player,
+  .floating-player {
+    /* desfaz o empilhamento da faixa <=960px: aqui a barra é uma linha
+       só, e o que não cabe nela mudou de casa (foi pra ficha) */
+    flex-wrap: nowrap;
+    gap: 10px;
+    padding: 6px 8px 6px 6px;
+    border-radius: 999px;
+  }
+
+  .floating-player-art {
+    width: 46px;
+    height: 46px;
+  }
+
+  /* Altura da pílula: capa de 46px + 6px e 1px de borda por lado. */
+  .bottom-bar-row .floating-player:not([hidden]) ~ .fab-wrap .fab {
+    width: 60px;
+    height: 60px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  /* o play mora EM CIMA da capa, como num app de música: são o mesmo
+     gesto ("tocar isto") e ocupam um lugar só numa barra estreita.
+     `position: static` no contêiner dos botões é o que faz o absoluto
+     aqui se medir pela barra inteira, e não pelo grupo de botões. */
+  /* Reserva só os 40px da fila + 6px de espaço. O restante cresce na
+     mesma proporção que os títulos, deixando nome e onda com metade
+     cada um do espaço disponível, mesmo ao lado do botão de criar sala. */
+  .floating-player-buttons {
+    position: static;
+    flex: 1 1 46px;
+    width: auto;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  /* pelo id, e não pela classe, porque o botão já é endereçado por id lá
+     em cima (`#floatingPlayPause`, em sarau.css) — uma regra de classe
+     perderia dele e o tamanho daqui não valeria. */
+  .floating-player:not(.is-expanded) #floatingPlayPause {
+    position: absolute;
+    left: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 46px;
+    height: 46px;
+    min-width: 46px;
+    padding: 0;
+    border-radius: 50%;
+
+    /* véu escuro só o suficiente pra o ícone branco se separar de
+       qualquer capa — inclusive de uma capa clara */
+    background-color: rgba(0, 0, 0, 0.3);
+    color: #fff;
+  }
+
+  .floating-player:not(.is-expanded) #floatingPlayPause svg {
+    width: 16px;
+    height: auto;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
+  }
+
+  /* Nome e sala dividem a largura igualmente com a onda. */
+  .floating-player-info {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    margin-right: 0;
+    gap: 1px;
+  }
+
+  .floating-player-title,
+  .floating-player-sub {
+    max-width: 100%;
+  }
+
+  /* Os títulos desaparecem suavemente na ponta, sem reticências. */
+  .floating-player:not(.is-expanded) .floating-player-title,
+  .floating-player:not(.is-expanded) .floating-player-sub {
+    text-overflow: clip;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  }
+
+  .floating-player-buttons .waveform-container {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 34px;
+    margin: 0;
+  }
+
+  /* o que não cabe na pílula aparece na ficha */
+  .floating-player:not(.is-expanded) .floating-time,
+  .floating-player:not(.is-expanded) #floatingPrevBtn,
+  .floating-player:not(.is-expanded) #floatingNextBtn,
+  .floating-player:not(.is-expanded) #floatingShuffleBtn,
+  .floating-player:not(.is-expanded) .volume-wrap,
+  .floating-player:not(.is-expanded) .floating-player-handle {
+    display: none;
+  }
+
+  #floatingQueueBtn {
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    padding: 9px;
+  }
+
+  /* ------------------------------------------------- ficha (aberto) */
+  .bottom-bar-row .floating-player.is-expanded,
+  .floating-player.is-expanded {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    top: 12px;
+    margin-block: auto;
+    transform: none;
+    height: max-content;
+    width: auto;
+    max-width: none;
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+
+    flex-direction: column;
+    align-items: stretch;
+    flex-wrap: nowrap;
+    gap: 18px;
+    padding: 24px 18px;
+    border-radius: 28px;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    isolation: isolate;
+
+    /* um a mais que o fundo escuro (149): os dois são irmãos, e sem isto
+       o fundo cobriria a própria ficha */
+    z-index: 150;
+    animation: sarau-ficha-sobe 0.2s cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+
+  /* Fundo do cartão centralizado. */
+  .floating-player.is-expanded::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 28px;
+    background: linear-gradient(145deg, #303030, #252525);
+    border: 1px solid var(--border);
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  @keyframes sarau-ficha-sobe {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .floating-player.is-expanded .floating-player-handle {
+    display: none;
+  }
+
+  /* nome e sala sobem pro topo e deixam de ser link: o link vai PRA
+     SALA, e quem está com a ficha aberta já está nela — o toque ali
+     seria uma recarga no lugar de fechar */
+  .floating-player.is-expanded .floating-player-info {
+    order: -2;
+    width: 100%;
+    flex: 0 0 auto;
+    align-items: center;
+    text-align: center;
+    pointer-events: none;
+    text-decoration: none;
+    margin: 0;
+    gap: 3px;
+  }
+
+  .floating-player.is-expanded .floating-player-title {
+    font-size: 17px;
+    font-weight: 600;
+    white-space: normal;
+    overflow: visible;
+    text-indent: 0;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* O hover de links não deve sublinhar o título após um toque no mobile. */
+  .floating-player a.floating-player-info .floating-player-title,
+  .floating-player a.floating-player-info:hover .floating-player-title {
+    text-decoration: none;
+  }
+
+  .floating-player.is-expanded .floating-player-sub {
+    font-size: 13px;
+    white-space: normal;
+  }
+
+  /* a capa vira o disco grande — o mesmo nó, então ela continua girando
+     com a música e parando no lugar quando pausa */
+  .floating-player.is-expanded .floating-player-art {
+    order: -1;
+    width: clamp(72px, min(64vw, calc(100dvh - 440px)), 260px);
+    height: clamp(72px, min(64vw, calc(100dvh - 440px)), 260px);
+    margin: 8px auto 12px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+  }
+
+  .floating-player.is-expanded .floating-player-buttons {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr 64px 1fr 1fr;
+    order: 0;
+    width: 100%;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    justify-items: center;
+    align-items: center;
+    gap: 14px 6px;
+  }
+
+  /* onda e tempo tomam uma linha inteira cada; o resto dos botões cai na
+     linha de baixo sozinho */
+  .floating-player.is-expanded .waveform-container {
+    order: -3;
+    grid-column: 1 / -1;
+    width: 100%;
+    height: 40px;
+    min-width: 0;
+  }
+
+  .floating-player.is-expanded #waveformSvg {
+    overflow: hidden;
+    border-radius: 6px;
+  }
+
+  .floating-player.is-expanded .floating-time {
+    order: -2;
+    grid-column: 1 / -1;
+    text-align: center;
+    margin: 0;
+    font-size: 12px;
+  }
+
+  /* a fila é o primeiro da linha, como na pílula: mesma ordem de leitura
+     nos dois estados */
+  .floating-player.is-expanded #floatingQueueBtn {
+    order: -1;
+  }
+
+  .floating-player.is-expanded .floating-transport-btn {
+    position: static;
+    transform: none;
+    width: 46px;
+    height: 46px;
+    padding: 10px;
+    background: none;
+    color: #fff;
+  }
+
+  /* o play é o maior da linha: é o botão que se procura sem olhar */
+  .floating-player.is-expanded #floatingPlayPause {
+    position: static;
+    transform: none;
+    width: 64px;
+    height: 64px;
+    min-width: 64px;
+    padding: 0;
+    background-color: transparent;
+    color: #fff;
+  }
+
+  .floating-player.is-expanded #floatingPlayPause svg {
+    width: 28px;
+    height: auto;
+    filter: none;
+  }
+
+  .floating-player.is-expanded #floatingPrevBtn svg,
+  .floating-player.is-expanded #floatingNextBtn svg,
+  .floating-player.is-expanded #floatingShuffleBtn svg,
+  .floating-player.is-expanded #floatingQueueBtn svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  .floating-player.is-expanded .volume-wrap {
+    display: none;
+  }
+
+  @media (max-height: 650px) {
+    .bottom-bar-row .floating-player.is-expanded,
+    .floating-player.is-expanded {
+      gap: 8px;
+    }
+    .floating-player.is-expanded .floating-player-art {
+      margin: 0 auto;
+    }
+  }
+
+  @media (max-height: 500px) {
+    .bottom-bar-row .floating-player.is-expanded,
+    .floating-player.is-expanded {
+      gap: 4px;
+      bottom: 12px;
+      max-height: calc(100dvh - 24px);
+      padding-bottom: 16px;
+    }
+
+    .floating-player.is-expanded .floating-player-title { font-size: 15px; }
+    .floating-player.is-expanded .floating-player-sub { font-size: 11px; }
+    .floating-player.is-expanded .floating-player-art { width: 64px; height: 64px; }
+    .floating-player.is-expanded .floating-player-buttons {
+      grid-template-columns: 1fr 1fr 44px 1fr 1fr;
+      gap: 6px;
+    }
+    .floating-player.is-expanded .waveform-container { height: 28px; }
+    .floating-player.is-expanded #floatingPlayPause {
+      width: 44px;
+      height: 44px;
+      min-width: 44px;
+    }
+  }
+
+  /* Nome de faixa em UMA linha, com reticências.
+     Quebrado em duas (era o `overflow-wrap: anywhere` da faixa de 960px),
+     cada faixa tinha uma altura diferente e a lista virava um serrilhado:
+     onde estava o número, o avatar e o "..." mudava de linha pra linha, e
+     percorrer dez faixas com o polegar exigia ler cada uma pra achar o
+     fim dela. Cortado, todas as linhas têm a mesma altura e os pontos de
+     toque ficam sempre no mesmo lugar.
+
+     Onde cortar é o navegador quem decide (`text-overflow: ellipsis`), e
+     não uma contagem de caracteres: o corte cai exatamente na largura
+     disponível, que muda com o aparelho, com a fonte do sistema e com o
+     tamanho de letra que a pessoa escolheu. Contar caracteres erraria nos
+     três casos — e "W" e "i" não ocupam o mesmo espaço.
+
+     O `min-width: 0` no contêiner é o que deixa isso funcionar: numa
+     linha flex, um filho se recusa a ficar menor que o conteúdo, e sem
+     ele o nome empurraria o avatar e o menu pra fora da tela em vez de
+     ser cortado. O nome inteiro continua a um toque, no modal da faixa. */
+  .track-title {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    overflow-wrap: normal;
+    display: block;
+    min-width: 0;
+  }
+
+  /* A coluna do nome para ANTES do avatar, e não colada nele.
+
+     Os 30px reservados aqui cortam o nome um pouco mais cedo — "eternal
+     love intro e major…" no lugar de "eternal love intro e major 1…" — e
+     de quebra as reticências deixam de encostar na bolinha de quem subiu
+     a faixa. Nome de faixa comprido aqui é quase sempre nome + tom + bpm,
+     e o começo é o que identifica; um "1" solto no fim não diz nada.
+
+     O valor foi medido com a Inter de verdade, na largura de tela real:
+     abaixo de 26px o "1" de "130" volta a caber, acima de 34px o corte
+     entra no meio de "major". */
+  .track-info {
+    min-width: 0;
+    margin-right: 30px;
+  }
+
+  /* O play da sala é o maior alvo da tela depois da capa: é o botão que
+     se procura sem olhar. 43px vinham do desktop, onde ele divide a linha
+     com o embaralhar — que aqui não existe mais. */
+  .play-btn {
+    width: 54px;
+    height: 54px;
+    border-radius: 18px;
+  }
+
+  .play-btn svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* O embaralhar da sala (o que fica debaixo da capa) sai do celular.
+     Ele é um ajuste de sessão, não um gesto de toda hora, e ali dividia a
+     linha do título com o play — dois alvos pequenos e parecidos, um ao
+     lado do outro. Continua no tocador, na ficha, junto do resto do
+     transporte: é lá que se mexe em como a fila anda. */
+  #shuffleBtn {
+    display: none;
+  }
+
+  /* o "+" e a pílula alinham pelo CENTRO: a linha alinhava por baixo, e
+     como os dois têm alturas diferentes (44 e 64px) o botão parecia
+     descer em relação à barra.
+
+     A folga de 12px é a da referência: a barra flutua um pouco mais
+     larga que o conteúdo (24px) de propósito — ela está POR CIMA da
+     página, não dentro da coluna dela. */
+  .bottom-bar-row {
+    align-items: center;
+    padding: 0 12px;
+  }
+
+  /* com a ficha aberta o "Criar uma sala" sairia flutuando por cima dela */
+  .bottom-bar-row:has(.floating-player.is-expanded) .fab-wrap {
+    display: none;
+  }
+
+  /* A linha do rodapé vive na camada 60 e a topbar, na 110: sem subir a
+     linha, a barra do topo ficava nítida por cima do fundo escuro — e,
+     pior, continuava clicável, então o toque ali não fechava a ficha,
+     acionava os botões dela. Sobe a LINHA (é ela que faz a camada; subir
+     só a ficha não a tiraria de dentro) e ainda assim abaixo dos modais,
+     que são 200. */
+  .bottom-bar-row:has(.floating-player.is-expanded) {
+    z-index: 150;
+  }
+}
+
+/* O puxador nasce escondido em todo lugar: ele é peça da ficha do
+   celular, e no desktop aparecia como um tracinho solto na ponta
+   esquerda da barra. Quem o mostra é só o estado `is-expanded`, dentro da
+   faixa de celular. */
+.floating-player-handle {
+  display: none;
+}
+
+/* O fundo escuro atrás da ficha. Existe por dois motivos: separar a ficha
+   da página (ela é opaca, mas a lista atrás competia pela atenção) e dar
+   o alvo de "fechar" que todo mundo tenta primeiro — tocar fora.
+
+   Ele é criado pelo JS e vive na LINHA do rodapé, junto do tocador. Dentro
+   do tocador não podia: a barra tem `backdrop-filter`, e um ancestral com
+   filtro vira o bloco de contenção dos filhos `position: fixed` — o fundo
+   cobriria a barra em vez da tela. */
+.player-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  pointer-events: auto;
+  touch-action: none;
+
+  /* acima da topbar (110) e da página, abaixo dos modais (200). Quando a
+     barra está dentro da linha do rodapé quem decide é o z-index dela
+     (ver acima); este valor vale pro caso de a barra estar solta. */
+  z-index: 149;
+  animation: sarau-fade-in 0.18s ease;
+}

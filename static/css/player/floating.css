@@ -1,0 +1,275 @@
+/* --- tocador flutuante --- */
+.floating-player {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 24px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  background: linear-gradient(#40404080, #28282880), #282828cc;
+  border: 1px solid var(--border);
+  border-radius: 40px;
+  padding: 6px 8px 6px 6px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 -2px 4px rgba(0, 0, 0, 0);
+  width: 789px;
+}
+
+html[data-theme=dark] .bg-playbar {
+    background: linear-gradient(#40404080, #28282880), #282828cc;
+}
+
+.shadow-2xl {
+    --tw-shadow: 0px 4px 10px var(--tw-shadow-color, #0003);
+    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+}
+
+.backdrop-blur-2xl {
+  --tw-backdrop-blur: blur(27px);
+  -webkit-backdrop-filter: var(--tw-backdrop-blur,) var(--tw-backdrop-brightness,) var(--tw-backdrop-contrast,) var(--tw-backdrop-grayscale,) var(--tw-backdrop-hue-rotate,) var(--tw-backdrop-invert,) var(--tw-backdrop-opacity,) var(--tw-backdrop-saturate,) var(--tw-backdrop-sepia,);
+  backdrop-filter: var(--tw-backdrop-blur, ) var(--tw-backdrop-brightness, ) var(--tw-backdrop-contrast, ) var(--tw-backdrop-grayscale, ) var(--tw-backdrop-hue-rotate, ) var(--tw-backdrop-invert, ) var(--tw-backdrop-opacity, ) var(--tw-backdrop-saturate, ) var(--tw-backdrop-sepia, );
+}
+
+.floating-player[hidden] {
+  display: none;
+}
+
+/* A capa gira como um disco enquanto a faixa toca.
+   `animation-play-state: paused` congela NO LUGAR em vez de voltar ao
+   começo — é o que dá a sensação de disco parando, e não de reset. */
+.floating-player-art {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  position: relative;
+
+  /* a duração vem do JS (--disco-volta): em 2x o disco gira o dobro, como
+     um vinil de verdade */
+  animation: sarau-disco-gira var(--disco-volta, 6s) linear infinite;
+  animation-play-state: paused;
+}
+
+.floating-player-art.is-spinning {
+  animation-play-state: running;
+}
+
+/* furo do meio: sem ele a rotação de uma imagem quadrada recortada em
+   círculo quase não se percebe */
+/* .floating-player-art::after {
+  content: '';
+  position: absolute;
+  inset: 42%;
+  border-radius: 50%;
+  background: #0d0d0e;
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.12);
+} */
+
+@keyframes sarau-disco-gira {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .floating-player-art { animation: none; }
+}
+
+.floating-player-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  /* O nome ocupa o espaço que antes era só margem até a waveform: a soma
+     (largura + margem) continua 138px, então a waveform não encolhe. */
+  margin-right: 4px;
+  width: 134px;
+}
+
+/* No desktop o nome fica mais perto da capa: 12px em vez dos 24px do
+   `gap` da barra. Os 12px devolvidos vão pra largura do nome, então a
+   waveform continua do mesmo tamanho. (No celular a barra tem layout
+   próprio, em mobile.css.) */
+@media (min-width: 769px) {
+  .floating-player-info {
+    margin-left: -12px;
+    width: 146px;
+  }
+}
+
+.floating-player-title {
+  font-size: 13px;
+  /* font-weight: 700; */
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  /* Sem reticências: o texto some suavemente na ponta direita. */
+  text-overflow: clip;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  max-width: 140px;
+  width: 100%;
+  transition: text-indent 0.4s ease;
+}
+
+/* Rolando, o texto também entra pela esquerda — some nas duas pontas. */
+.floating-player-title.is-scrolling {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 16px, #000 calc(100% - 24px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 16px, #000 calc(100% - 24px), transparent);
+  text-indent: var(--scroll-dist);
+  transition: text-indent var(--scroll-dur) linear;
+}
+
+.floating-player-sub {
+  font-size: 11px;
+  color: #c0c0c0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  max-width: 140px;
+  width: 100%;
+}
+
+.floating-player-buttons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+}
+
+.floating-transport-btn {
+  background: none;
+  border: none;
+  color: #ffffff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  border-radius: 50%;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+@media (hover: hover) {
+  .floating-transport-btn:hover {
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.08);
+  }
+}
+
+.floating-transport-btn.play {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.floating-transport-btn.play:hover {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.floating-transport-btn.active {
+  color: var(--accent);
+}
+
+#floatingShuffleBtn.active {
+  color: var(--sarau-playhead);
+}
+
+
+/* --- waveform no player flutuante (estilo SoundCloud) --- */
+.floating-waveform {
+  cursor: pointer;
+  border-radius: 4px;
+  flex-shrink: 0;
+  touch-action: none;
+  margin-right: 20px;
+  margin-left: 20px;
+}
+
+.floating-time {
+  font-size: 11px;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+  margin-right: 10px;
+  margin-left: 16px;  
+}
+
+
+/* --- a linha do rodapé: o tocador flutuante e "Criar uma sala" -------
+   Um grupo só, centralizado junto. A linha é criada pelo navigation.js
+   (ela precisa sobreviver à troca sala <-> menu principal, como o próprio
+   tocador) e o menu principal empresta o seu `.fab-wrap` pra dentro dela
+   enquanto está na tela. Sem sala aberta não existe linha nenhuma, e o
+   botão volta a ser o flutuante centralizado de sempre. */
+.bottom-bar-row {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 24px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  pointer-events: none;
+}
+
+.bottom-bar-row .floating-player,
+.bottom-bar-row .fab-wrap {
+  /* `relative`, e não `static`: a fila é posicionada em relação À BARRA
+     (ver `.queue-popover`), e um item estático devolveria essa referência
+     pra linha — que ocupa a tela inteira, e aí a fila voltaria a se
+     alinhar com a viewport em vez de com a barra. Pra o layout da linha,
+     `relative` e `static` são a mesma coisa. */
+  position: relative;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  transform: none;
+  pointer-events: auto;
+}
+
+/* Ao LADO da barra ele é redondo, só com o "+": o rótulo repetiria em
+   texto o que o ícone já diz, e faria o par não caber num celular. */
+.bottom-bar-row .fab {
+  padding: 18px;
+  gap: 0;
+  border-radius: 50%;
+}
+
+.bottom-bar-row .fab .fab-label { display: none; }
+.bottom-bar-row .fab svg { width: 20px; height: 20px; }
+
+/* Sem barra na tela (nada tocando), ele volta a ser a pílula com rótulo —
+   sozinho no rodapé, um "+" redondo não diria o que cria. O seletor é o
+   irmão escondido: quem manda é o `[hidden]` do tocador, sem JS nenhum. */
+.bottom-bar-row .floating-player[hidden] ~ .fab-wrap .fab {
+  padding: 20px 26px;
+  gap: 8px;
+  border-radius: 32px;
+}
+
+.bottom-bar-row .floating-player[hidden] ~ .fab-wrap .fab .fab-label { display: inline; }
+.bottom-bar-row .floating-player[hidden] ~ .fab-wrap .fab svg { width: 16px; height: 16px; }
+
+/* No celular a barra tem largura fixa por CSS; ao lado do botão ela passa
+   a dividir a linha, senão o par vazaria a tela. */
+@media (max-width: 760px) {
+  .bottom-bar-row {
+    gap: 10px;
+    padding: 0 16px;
+  }
+
+  .bottom-bar-row .floating-player {
+    width: auto;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .bottom-bar-row .fab { padding: 15px; }
+  .bottom-bar-row .fab svg { width: 18px; height: 18px; }
+}
+

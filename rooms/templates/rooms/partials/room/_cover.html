@@ -1,0 +1,68 @@
+    {% comment %}
+    "Mostrar capa" (Configurações da sala) some com esta coluna inteira, e
+    não só com a foto: o quadro vazio com o gradiente continuaria comendo
+    400px da tela. A decisão vem do servidor pra não haver um piscar de
+    capa antes do JavaScript rodar — e `room.update` liga e desliga ao vivo
+    pra quem já está na sala (ver `aplicaMostrarCapa`).
+    {% endcomment %}
+    <aside class="room-sidebar{% if not room.show_cover %} is-hidden{% endif %}" id="roomSidebar">
+      {% comment %}
+      Auréola de cor atrás da capa (o "modo ambiente" do YouTube). É um
+      irmão da capa, e não um filho: dentro dela seria recortado pelo
+      `overflow: hidden` que mantém a foto no quadrado.
+      {% endcomment %}
+      {% comment %}
+      A capa é fixa na tela no desktop (e volta a rolar no celular). Quem
+      recebe o `position: fixed` é este invólucro, não a coluna: a coluna
+      continua no fluxo segurando os 400px de largura, senão a lista de
+      faixas escorregaria pra debaixo dela.
+
+      E de propósito sem `left`: um elemento fixo sem coordenada horizontal
+      fica onde ficaria naturalmente. Assim ele acompanha a centralização
+      do layout sem precisar recalcular a margem em `vw` — conta que erra
+      pela largura da barra de rolagem.
+      {% endcomment %}
+      <div class="room-cover-fixed">
+      {% comment %}
+      "Aura Music Sync" desligado nasce escondido pelo SERVIDOR: ligado no
+      HTML e apagado pelo JavaScript, a auréola piscava uma vez a cada
+      carregamento de página numa sala que pediu pra não tê-la.
+
+      O MATIZ também vem do servidor, pelo mesmo motivo: é o matiz da capa
+      gerada (o mesmo `hue` dos ladrilhos ali embaixo), e escrito aqui ele
+      já está valendo antes de qualquer script rodar. Sem isso a auréola
+      nascia no azul/roxo/teal que o CSS tinha como padrão e só virava a
+      cor da sala quando o JavaScript alcançava — uma piscada de cor
+      errada a cada carregamento, em toda sala.
+      {% endcomment %}
+      {% comment %}
+      E some junto com a capa: a auréola é a luz que escapa por TRÁS dela,
+      então com "Mostrar capa" desligada não há atrás de quê. O `hidden`
+      aqui é só o desenho; quem impede o laço de energia de rodar à toa é o
+      `auraLigada()` de room/player/ambient.js.
+      {% endcomment %}
+      <div class="room-cover-ambient" id="roomCoverAmbient" aria-hidden="true"
+           style="--amb-hue: {{ room.cover_tiles.0|default:220 }}"
+           {% if not room.aura_music_sync or not room.show_cover %}hidden{% endif %}></div>
+
+      <div class="room-cover-large {% if room.cover_tiles|length <= 1 %}single{% endif %} {% if room_cover_url %}has-photo{% endif %}"
+           id="roomCoverLarge">
+        {% if room.cover_tiles %}
+          {% for hue in room.cover_tiles %}
+            <div class="cover-tile" style="background: linear-gradient(145deg, hsl({{ hue }} 45% 24%), hsl({{ hue }} 25% 9%));"></div>
+          {% endfor %}
+        {% else %}
+          <div class="cover-tile" style="background: linear-gradient(145deg, var(--surface-hover), var(--bg));"></div>
+        {% endif %}
+
+        <!-- a capa enviada cobre os ladrilhos; sem imagem, fica escondida
+             e o gradiente da sala continua aparecendo -->
+        <img class="room-cover-photo" id="roomCoverPhoto" alt="Capa da sala"
+             {% if room_cover_url %}src="{{ room_cover_url }}"{% else %}hidden{% endif %}>
+
+        {% if is_host %}
+          <button class="cover-change-btn" id="changeCoverBtn">Alterar capa</button>
+        {% endif %}
+      </div>
+      </div>
+    </aside>

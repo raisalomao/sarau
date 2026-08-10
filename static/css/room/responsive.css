@@ -1,0 +1,226 @@
+/* =========================================================
+   RESPONSIVIDADE (MOBILE)
+   ========================================================= */
+@media (max-width: 768px) {
+  /* 1. Layout Principal */
+  .room-layout {
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    margin-top: 20px;
+  }
+
+  /* 2. Capa da Sala: no celular ela DESCE junto com a página — a tela é
+     estreita e uma capa presa comeria metade dela. */
+  /* A COLUNA DO CONTEÚDO ESTICA.
+     `.room-layout` vira coluna com `align-items: center` no celular, e
+     item de flex centralizado tem a largura do próprio conteúdo: a lista
+     de faixas ficava do tamanho do nome de faixa mais comprido. Numa sala
+     de nomes curtos, o nome da sala, os botões e a lista apareciam numa
+     faixa estreita no meio da tela enquanto a capa (que tem `width:
+     100%`) ia de ponta a ponta — o desencontro que se vê na foto. */
+  .room-main {
+    width: 100%;
+  }
+
+  /* A capa recua um pouco MAIS que o resto (17px de cada lado): ela é a
+     única coisa quadrada e maciça da tela, e coladinha na mesma linha do
+     texto pesava demais. O resto — nome, botões, faixas — fica na folga
+     de 24px do `.app`.
+
+     A conta é a largura do conteúdo menos 34px, e não um número fixo,
+     pra o recuo continuar proporcional em qualquer aparelho. O teto de
+     360px é pra tela grande (celular deitado, tablet pequeno), onde a
+     capa viraria meia página. */
+  .room-sidebar {
+    width: calc(100% - 34px);
+    max-width: 360px;
+  }
+
+  /* `relative`, não `static`: a auréola é `position: absolute` e se mede
+     pelo primeiro ancestral posicionado. Solta, ela ia parar na tela
+     inteira e crescia 6% ALÉM dela — abrindo rolagem horizontal, que por
+     sua vez alarga o "viewport de layout" do celular, que faz a auréola
+     (medida por ele) crescer de novo. Duas ou três voltas desse laço e a
+     página ficava centenas de pixels mais larga que a tela, levando junto
+     todo modal `position: fixed` pra fora da direita. */
+  .room-cover-fixed {
+    position: relative;
+    width: 100%;
+
+    /* as duas coordenadas do desktop precisam ser desfeitas junto:
+       `top` passa a valer de novo com `relative` (empurraria a capa 131px
+       pra baixo) e a margem de 21px, que lá centraliza a auréola, aqui
+       empurrava a coluna inteira pra fora da tela pela direita. */
+    top: auto;
+    margin-left: 0;
+  }
+
+  /* A auréola no celular precisa CABER.
+     No desktop ela estoura a capa de propósito (é o vazamento de luz que
+     dá o efeito), mas numa tela de 390px esse mesmo estouro tingia a
+     página inteira e empurrava o layout. Aqui ela fica presa à capa, com
+     desfoque e opacidade menores. */
+  .room-cover-ambient {
+    inset: -6%;
+    filter: blur(28px) saturate(1.25);
+    opacity: calc(var(--amb-glow, 0.18) * 0.65);
+  }
+
+  /* 3. Sem recuo no celular: a tela já é estreita.
+     Os DOIS lados zeram juntos — com só o esquerdo zerado sobrava um
+     recuo de 24px à direita, e a lista de faixas, o título e os botões
+     ficavam todos deslocados pra esquerda dentro da tela. */
+  .room-main {
+    --room-inset: 0px;
+    --room-inset-right: 0px;
+  }
+
+  /* Centraliza título da sala */
+  .room-header {
+    /* flex-direction: column; */
+    gap: 16px;
+    /* text-align: center; */
+  }
+
+  /* 4. Empilha os botões de adicionar e som */
+  .actions-row {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .add-track-btn {
+    width: 100%;
+  }
+
+  /* A moldura de "solte aqui" encosta nas bordas da tela no celular: com
+     os 18px de folga do desktop, o tracejado saía do lado visível. */
+  .room-layout.is-drop-target {
+    outline-offset: 6px;
+  }
+
+  /* 5. Player Flutuante */
+  .floating-player {
+    width: calc(100% - 80px); /* Borda lateral flutuante */
+    gap: 8px;
+    border-radius: 24px;
+  }
+
+  /* A waveform é o principal alvo de toque no mobile (é por ela que se
+     arrasta a música), então ela fica com o espaço que sobrar em vez de
+     uma largura fixa de 100px. */
+  .floating-player-buttons {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .waveform-container {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 80px;
+    margin-left: 6px;
+    margin-right: 6px;
+  }
+
+  /* Diminui a foto do player flutuante */
+  .floating-player-art {
+    width: 36px;
+    height: 36px;
+  }
+
+  /* 6. Topbar: "[sarau]. / fulano" vira botão de voltar
+     ------------------------------------------------------------------
+     No celular o nome do host come metade da barra e ainda briga com os
+     três botões da direita. Aqui o próprio link vira um ícone com a
+     mesma cara dos outros (.icon-btn).
+
+     É o MESMO elemento, não um botão novo: assim ele continua sendo o
+     `#leaveRoomLink`, que já leva pra home, descarta as configurações de
+     som e encerra o player ao sair. Um botão novo precisaria repetir
+     tudo isso no JS.
+
+     O seletor é o id (e não `.logo`) de propósito: este arquivo também é
+     carregado no home, e lá o logo tem que continuar sendo o logo. */
+  #leaveRoomLink {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border-radius: var(--radius-md);
+    background: #252525;
+    border: 1px solid var(--border);
+    color: var(--text);
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    /* engole o texto do logo — inclusive os <span> de dentro, que
+       herdam o tamanho da fonte */
+    font-size: 0;
+    line-height: 0;
+    transition: background 0.15s ease, transform 0.1s ease;
+  }
+
+  /* o ícone entra como máscara pintada por `currentColor`: assim ele
+     acompanha a cor do link (e qualquer hover/active) em vez de ficar
+     preso a um preto chapado dentro do data URI */
+  #leaveRoomLink::before {
+    content: '';
+    width: 20px;
+    height: 20px;
+    background-color: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.30518 9.46191C5.3125 9.21289 5.40039 9.00049 5.59814 8.81006L11.311 3.22168C11.4648 3.06055 11.6699 2.97998 11.9043 2.97998C12.3804 2.97998 12.7539 3.34619 12.7539 3.82227C12.7539 4.05664 12.6587 4.26904 12.4976 4.4375L7.34863 9.46191L12.4976 14.4863C12.6587 14.6475 12.7539 14.8599 12.7539 15.0942C12.7539 15.5776 12.3804 15.9438 11.9043 15.9438C11.6699 15.9438 11.4648 15.8633 11.311 15.7021L5.59814 10.1138C5.40039 9.92334 5.30518 9.71094 5.30518 9.46191Z'/%3E%3C/svg%3E") center / 20px 20px no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.30518 9.46191C5.3125 9.21289 5.40039 9.00049 5.59814 8.81006L11.311 3.22168C11.4648 3.06055 11.6699 2.97998 11.9043 2.97998C12.3804 2.97998 12.7539 3.34619 12.7539 3.82227C12.7539 4.05664 12.6587 4.26904 12.4976 4.4375L7.34863 9.46191L12.4976 14.4863C12.6587 14.6475 12.7539 14.8599 12.7539 15.0942C12.7539 15.5776 12.3804 15.9438 11.9043 15.9438C11.6699 15.9438 11.4648 15.8633 11.311 15.7021L5.59814 10.1138C5.40039 9.92334 5.30518 9.71094 5.30518 9.46191Z'/%3E%3C/svg%3E") center / 20px 20px no-repeat;
+  }
+
+  #leaveRoomLink:hover {
+    background: var(--surface-hover);
+  }
+
+  #leaveRoomLink:active {
+    transform: scale(0.96);
+  }
+}
+
+/* o painel do EQ encolhe no mobile, mas continua alto o bastante pra dar
+   pra pegar as bolinhas com o dedo */
+@media (max-width: 720px) {
+  .eq-panel-title { font-size: 21px; }
+  .eq-visualizer { height: 150px; }
+}
+
+/* Ajuste extra para telas muito estreitas (ex: iPhone SE) */
+@media (max-width: 380px) {
+  .eq-visualizer { height: 130px; }
+  .waveform-container {
+    min-width: 64px; /* Waveform ainda menor, mas continua arrastável */
+  }
+}
+
+/* Botãozinho de "fechar" no canto do modal. Nasceu no antigo "Mais
+   informações" (hoje o Studio) e ficou: o modal de Configurações da
+   sala usa o mesmo. */
+.track-info-icon-btn {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.track-info-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+/* seta que indica submenu no menu da sala */
+.room-menu .menu-chevron {
+  margin-left: auto;
+  opacity: 0.45;
+}
+

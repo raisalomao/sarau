@@ -1,0 +1,41 @@
+{% load sarau_extras %}
+{% comment %}
+Ordem dos scripts clássicos da sala, que compartilham escopo.
+context.js declara o estado; boot.js inicializa após todos os módulos.
+Arraste e painel de EQ vêm antes dos seus consumidores. O Studio vem
+após o player e a waveform. A suíte rooms.tests.test_structure verifica
+a inclusão de todos os módulos e a ordem efetiva de carregamento.
+{% endcomment %}
+<script src="{% static_v 'js/room/context.js' %}"></script>
+<script src="{% static_v 'js/room/tracks/drag.js' %}"></script>
+<script src="{% static_v 'js/room/tracks/list.js' %}"></script>
+<script src="{% static_v 'js/room/player/playback.js' %}"></script>
+<script src="{% static_v 'js/room/sound/eq_panel.js' %}"></script>
+<script src="{% static_v 'js/room/sound/equalizer.js' %}"></script>
+<script src="{% static_v 'js/room/sound/effects.js' %}"></script>
+<script src="{% static_v 'js/room/identity.js' %}"></script>
+<script src="{% static_v 'js/room/menus/room.js' %}"></script>
+<script src="{% static_v 'js/room/modals/rename.js' %}"></script>
+<script src="{% static_v 'js/room/modals/settings.js' %}"></script>
+<script src="{% static_v 'js/room/menus/membership.js' %}"></script>
+<script src="{% static_v 'js/room/menus/track.js' %}"></script>
+<script src="{% static_v 'js/room/tracks/sort.js' %}"></script>
+<script src="{% static_v 'js/room/tracks/exports.js' %}"></script>
+<script src="{% static_v 'js/room/menus/share.js' %}"></script>
+<script src="{% static_v 'js/room/modals/queue.js' %}"></script>
+<script src="{% static_v 'js/room/tracks/uploads.js' %}"></script>
+<script src="{% static_v 'js/room/tracks/actions.js' %}"></script>
+<script src="{% static_v 'js/room/player/volume.js' %}"></script>
+<script src="{% static_v 'js/room/player/waveform.js' %}"></script>
+<script src="{% static_v 'js/room/player/ambient.js' %}"></script>
+<script src="{% static_v 'js/room/player/seek.js' %}"></script>
+<script src="{% static_v 'js/room/player/mobile.js' %}"></script>
+<script src="{% static_v 'js/room/notifications.js' %}"></script>
+<script src="{% static_v 'js/room/studio/engine.js' %}"></script>
+<script src="{% static_v 'js/room/studio/session.js' %}"></script>
+<script src="{% static_v 'js/room/studio/timeline.js' %}"></script>
+<script src="{% static_v 'js/room/studio/mixer.js' %}"></script>
+<script src="{% static_v 'js/room/studio/metronome.js' %}"></script>
+<script src="{% static_v 'js/room/studio/equalizer.js' %}"></script>
+<script src="{% static_v 'js/room/studio/stems.js' %}"></script>
+<script src="{% static_v 'js/room/boot.js' %}"></script>

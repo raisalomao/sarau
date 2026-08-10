@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% load static humanize sarau_extras %}
+
+{% block title %}{{ room.name }} — sarau{% endblock %}
+
+{% block extra_css %}
+  {% include "assets/_room_styles.html" %}
+{% endblock %}
+
+{% block content %}
+  <div class="app" style="padding-bottom: 160px;">
+    {% include "rooms/partials/room/_topbar.html" %}
+    {% include "rooms/partials/room/_notifications_panel.html" %}
+    {% include "rooms/partials/menus/_share.html" %}
+    {% include "rooms/partials/modals/_qr.html" %}
+    {% include "rooms/partials/menus/_room.html" %}
+    {% include "rooms/partials/room/_drop_overlay.html" %}
+    {% include "rooms/partials/room/_sync_prompt.html" %}
+    <main class="room-layout">
+      {% include "rooms/partials/room/_cover.html" %}
+      {% include "rooms/partials/room/_main.html" %}
+    </main>
+  </div>
+
+  {% include "rooms/partials/menus/_track.html" %}
+  {% include "rooms/partials/menus/_sort.html" %}
+  {% include "rooms/partials/modals/_studio.html" %}
+  {% include "rooms/partials/modals/_room_settings.html" %}
+  {% include "rooms/partials/modals/_profile.html" %}
+  {% include "rooms/partials/menus/_queue.html" %}
+  {% include "rooms/partials/modals/_join_other_room.html" %}
+  {% include "rooms/partials/modals/_rename.html" %}
+  {% include "rooms/partials/modals/_confirm.html" %}
+  {% include "rooms/partials/modals/_cover.html" %}
+  {% include "rooms/partials/menus/_cover_options.html" %}
+  {% include "rooms/partials/room/_floating_player.html" %}
+  {% include "rooms/partials/modals/_sound_settings.html" %}
+{% endblock %}
+
+{% block scripts %}
+  <script src="{% static_v 'js/pages/home.js' %}"></script>
+  <script src="{% static_v 'js/audio/player.js' %}"></script>
+
+  {% include "rooms/partials/room/_context.html" %}
+  {# análise musical (BPM/tonalidade) usada pelo modal de informações #}
+  <script src="{% static_v 'js/audio/analysis.js' %}"></script>
+  <script src="{% static_v 'js/audio/effects.js' %}"></script>
+  <script src="{% static_v 'js/audio/ambient.js' %}"></script>
+  {% include "rooms/partials/room/_scripts.html" %}
+  <script src="{% static_v 'js/modals/profile.js' %}"></script>
+  <script src="{% static_v 'js/modals/cover.js' %}"></script>
+{% endblock %}

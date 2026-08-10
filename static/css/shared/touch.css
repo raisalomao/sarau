@@ -1,0 +1,83 @@
+/* =========================================================================
+   Celular: alvo de toque, zoom de campo e o que a tela recorta
+   =========================================================================
+   Três regras que valem pra todo o app e não cabiam em nenhum componente:
+
+   1. **Dedo não é ponteiro.** Num mouse, um botão de 28px é um alvo
+      confortável; num toque, 40px é o piso pra não errar. O corte é por
+      `pointer: coarse` (e não por largura) de propósito: quem decide é o
+      APARELHO de entrada — um tablet largo com dedo precisa do alvo
+      grande, um notebook estreito com mouse não.
+
+   2. **Campo com fonte abaixo de 16px faz o iOS dar zoom** ao receber o
+      foco, e a página fica torta até o teclado fechar. O jeito de não ter
+      esse salto é o campo já nascer com 16px no toque.
+
+   3. **A tela tem cantos e um risco do sistema.** Com
+      `viewport-fit=cover` (ver templates/base.html) o conteúdo vai até a
+      borda física, então o que fica encostado embaixo respeita
+      `env(safe-area-inset-*)` pra não ficar debaixo do risco do iPhone.
+   ====================================================================== */
+@media (hover: none), (pointer: coarse) {
+  .icon-btn,
+  .room-kebab,
+  .modal-btn,
+  .modal-tab,
+  .cover-modal-close,
+  .track-info-icon-btn,
+  .profile-logout-btn,
+  .cover-action-btn,
+  .cover-done-btn,
+  .room-settings-tab,
+  .queue-close-btn,
+  .queue-section-action,
+  .studio-btn,
+  .fx-btn,
+  .login-btn,
+  .login-toggle {
+    min-height: 40px;
+  }
+
+  .icon-btn,
+  .room-kebab,
+  .cover-modal-close,
+  .track-info-icon-btn,
+  .queue-close-btn {
+    min-width: 40px;
+  }
+
+  /* link com cara de botão continua sendo inline: sem virar caixa, ele
+     ignora qualquer altura mínima e o alvo fica só do tamanho da letra */
+  a.modal-btn,
+  a.modal-btn-full {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* O link de opções da capa ganha área de toque sem virar botão. */
+  .cover-options-link {
+    padding: 10px 6px;
+    display: inline-block;
+  }
+
+  /* o realce cinza do toque atrasa a resposta e destoa do resto: o
+     `:active` de cada botão já diz que o toque pegou */
+  a, button, .room-card, .track-item {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  input:not([type=range]):not([type=checkbox]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* A folga de baixo some em quem tem gesto de sistema (iPhone sem botão):
+   sem isto o último item da lista fica atrás da barra do telefone. */
+@supports (padding: env(safe-area-inset-bottom)) {
+  .modal-overlay {
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+  }
+}
