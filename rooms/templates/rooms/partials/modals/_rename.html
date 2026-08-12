@@ -1,0 +1,20 @@
+{% comment %}
+Renomear: um modal só, usado pela SALA e por uma FAIXA.
+
+São a mesma pergunta ("qual o nome novo?") com o mesmo formato de
+resposta, e duplicar o modal significaria manter dois de tudo — inclusive
+do erro e do Enter que confirma. Quem abre decide o título, o texto de
+apoio e o que fazer no Salvar (ver `openRenameModal`).
+{% endcomment %}
+<div class="modal-overlay" id="renameModal" hidden>
+  <div class="modal-card centered" role="dialog" aria-modal="true" aria-labelledby="renameModalTitle">
+    <h2 id="renameModalTitle">Renomear sala</h2>
+    <p class="modal-sub" id="renameModalSub">Todo mundo que está na sala vê o novo nome na hora.</p>
+    <input type="text" class="modal-field" id="renameInput" maxlength="200" autocomplete="off" placeholder="Nome da sala">
+    <div class="modal-error" id="renameError"></div>
+    <div class="modal-actions-stacked">
+      <button class="modal-btn-full is-secondary" id="renameConfirmBtn">Salvar</button>
+      <button class="modal-btn-full is-ghost" data-close-modal>Cancelar</button>
+    </div>
+  </div>
+</div>

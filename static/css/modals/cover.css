@@ -1,0 +1,392 @@
+/* =========================================================
+   SELETOR DE CAPA DA SALA
+   =========================================================
+   Layout do modal: miniaturas das capas recentes na lateral
+   esquerda, a capa em foco grande no centro, a data + "Opções"
+   logo abaixo dela e as ações (Upload / Câmera / Concluído) no
+   rodapé.
+   ========================================================= */
+html:has(#coverModal:not([hidden])) {
+  overflow: hidden;
+}
+
+.modal-card.cover-modal-card {
+  max-width: 580px;
+  height: min(660px, calc(100dvh - 40px));
+  max-height: calc(100dvh - 40px);
+  display: flex;
+  flex-direction: column;
+  padding: 22px 24px 20px;
+  overflow: hidden;
+}
+
+.cover-modal-head {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.cover-modal-head h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.cover-modal-close {
+  background: transparent;
+  border: none;
+  color: var(--text-dim);
+  cursor: pointer;
+  padding: 6px;
+  border-radius: var(--radius-full);
+  display: inline-flex;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.cover-modal-close:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.cover-modal-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  align-items: stretch;
+  gap: 18px;
+}
+
+/* --- miniaturas recentes ---
+   A coluna guarda a largura MESMO VAZIA. Sem isso, uma sala recém-criada
+   (sem capa nenhuma) deixava a coluna com 0px, o palco ficava 70px mais
+   largo e — como o preview é quadrado (`aspect-ratio: 1`) — 70px mais
+   ALTO. O modal nascia grande e encolhia sozinho assim que a primeira
+   capa entrava. */
+.cover-recents {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 0 0 52px;   /* mesma largura de .cover-thumb */
+  padding-top: 2px;
+}
+
+.cover-thumb {
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: pointer;
+  background: var(--surface);
+  border: 2px solid transparent;
+  transition: border-color 0.15s ease, transform 0.12s ease, opacity 0.15s ease;
+  opacity: 0.72;
+}
+
+.cover-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+@media (hover: hover) {
+  .cover-thumb:hover {
+    opacity: 1;
+    transform: translateY(-1px);
+  }
+}
+
+/* a capa em uso agora fica marcada com o contorno claro */
+.cover-thumb.is-current,
+.cover-thumb.is-focused {
+  opacity: 1;
+  border-color: rgba(255, 255, 255, 0.9);
+}
+
+/* --- capa em foco --- */
+.cover-stage {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* O quadrado cabe na largura E na altura restantes, sem empurrar o rodapé. */
+.cover-media {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+
+.cover-preview {
+  position: relative;
+  width: min(100cqw, 100cqh);
+  aspect-ratio: 1;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #101012;
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cover-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cover-preview-empty {
+  font-size: 13px;
+  color: var(--text-faint);
+}
+
+.cover-added-row {
+  flex-shrink: 0;
+  margin: 12px 0 0;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--text-dim);
+}
+
+.cover-options-link {
+  background: none;
+  border: none;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  padding: 0 0 0 8px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cover-options-link:hover {
+  color: var(--accent);
+}
+
+/* --- câmera --- */
+/* o vídeo ocupa o lugar do preview enquanto a câmera está ligada */
+.cover-stage.is-camera > .cover-media,
+.cover-stage.is-camera .cover-added-row {
+  display: none;
+}
+
+.cover-camera {
+  --camera-controls-height: 40px;
+  --camera-controls-gap: 12px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+}
+
+.cover-camera > .cover-media {
+  container-type: normal;
+}
+
+/* Vídeo e botões usam a mesma largura, inclusive em janelas baixas. */
+.cover-camera video,
+.cover-camera-actions {
+  width: min(100cqw, calc(100cqh - var(--camera-controls-height) - var(--camera-controls-gap)));
+}
+
+.cover-camera video {
+  height: min(100cqw, calc(100cqh - var(--camera-controls-height) - var(--camera-controls-gap)));
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 12px;
+  background: #000;
+  display: block;
+
+  /* Espelhado, como um espelho de verdade: é assim que a pessoa espera se
+     ver. A captura aplica o MESMO espelho (ver modals/cover.js), então a
+     foto sai idêntica ao que estava na tela — o que se via não pode ser
+     diferente do que foi salvo. */
+  transform: scaleX(-1);
+  transform: scaleX(-1);   /* espelhado: é assim que a pessoa se vê */
+}
+
+.cover-camera-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-self: center;
+  height: var(--camera-controls-height);
+  gap: 8px;
+  margin-top: var(--camera-controls-gap);
+}
+
+.cover-camera-actions .cover-action-btn {
+  flex: 1;
+  min-width: 0;
+  justify-content: center;
+}
+
+/* --- rodapé --- */
+.cover-modal-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #3a3a3a;
+}
+
+.cover-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  background: #2c2c2c;
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  padding: 10px 16px;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.cover-action-btn:hover:not(:disabled) {
+  background: #363636;
+}
+
+.cover-action-btn.ghost {
+  background: transparent;
+  border-color: var(--border);
+  color: var(--text-dim);
+}
+
+.cover-action-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.cover-action-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.cover-done-btn {
+  margin-left: auto;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  padding: 10px 22px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.cover-done-btn:hover {
+  background: #e1e1e1;
+}
+
+/* o menu "Opções" abre por cima do modal (o .room-menu padrão fica em
+   z-index 150, abaixo do overlay de modal, que é 200) */
+#coverOptionsMenu {
+  z-index: 260;
+}
+
+.cover-modal-error {
+  flex-shrink: 0;
+  margin: 10px 0 0;
+  min-height: 0;
+  text-align: center;
+}
+
+.cover-modal-error:empty {
+  display: none;
+}
+
+/* enquanto o upload está em curso, o modal inteiro fica "ocupado".
+   A classe é posta no overlay (#coverModal), não no card — é ele que o JS
+   tem em mãos. */
+#coverModal.is-busy {
+  cursor: progress;
+}
+
+#coverModal.is-busy .cover-preview,
+#coverModal.is-busy .cover-recents {
+  opacity: 0.6;
+}
+
+@media (max-width: 600px) {
+  .modal-card.cover-modal-card {
+    height: min(660px, calc(100dvh - 24px));
+    max-height: calc(100dvh - 24px);
+    padding: 16px;
+  }
+}
+
+@media (max-width: 520px) and (min-height: 521px) {
+  .cover-modal-body {
+    flex-direction: column-reverse;
+    align-items: center;
+    gap: 14px;
+  }
+
+  /* no celular as recentes viram uma fileira embaixo da capa */
+  .cover-recents {
+    flex-direction: row;
+    padding-top: 0;
+    min-height: 52px;
+  }
+
+  .cover-stage {
+    width: 100%;
+  }
+
+  .cover-modal-actions {
+    flex-wrap: wrap;
+  }
+
+  .cover-done-btn {
+    width: 100%;
+    margin-left: 0;
+    order: 3;
+  }
+
+  .cover-action-btn {
+    flex: 1;
+    justify-content: center;
+  }
+}
+
+@media (max-height: 520px) {
+  #coverModal { padding: 12px; }
+  .modal-card.cover-modal-card {
+    height: calc(100dvh - 24px);
+    max-height: calc(100dvh - 24px);
+    padding: 12px 16px;
+  }
+  .cover-modal-head { margin-bottom: 8px; }
+  .cover-modal-body { gap: 12px; }
+  .cover-recents { flex-basis: 32px; gap: 6px; }
+  .cover-thumb { width: 32px; height: 32px; }
+  .cover-added-row { margin-top: 6px; }
+  .cover-camera { --camera-controls-gap: 6px; }
+  .cover-modal-actions { margin-top: 10px; padding-top: 10px; }
+}
+
+@media (max-width: 380px) {
+  .cover-modal-actions .cover-action-btn,
+  .cover-done-btn { padding: 9px 10px; font-size: 12px; }
+}
+
+

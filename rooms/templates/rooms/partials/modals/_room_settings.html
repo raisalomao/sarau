@@ -1,0 +1,256 @@
+{% comment %}
+Configurações da sala — só o host abre.
+
+Duas abas, porque são duas conversas diferentes: "Sala" é como a sala é
+(quanta gente cabe, quantas faixas, se a capa aparece) e "Permissões" é o
+que os OUTROS podem fazer nela. Empilhadas numa coluna só, os quatro
+interruptores de permissão faziam o modal passar da altura da tela.
+
+Os dois limites ficam lado a lado pelo mesmo motivo: são dois números
+curtos, e um embaixo do outro só gastava altura.
+
+Renomear NÃO fica aqui — o nome se edita direto no título da sala, que é
+onde ele está à vista.
+
+Um único botão "Salvar", no rodapé ao lado de "Deletar sala", vale pelas
+duas abas: os ajustes costumam ser revistos juntos, e um botão por aba
+faria parecer que cada uma salva sozinha.
+{% endcomment %}
+<div class="modal-overlay" id="roomSettingsModal" hidden>
+  <div class="modal-card room-settings-card" role="dialog" aria-modal="true" aria-labelledby="roomSettingsTitle">
+    <header class="room-settings-head">
+      <h2 id="roomSettingsTitle">Configurações da sala</h2>
+      <button class="track-info-icon-btn" data-close-modal aria-label="Fechar">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </header>
+
+    <div class="room-settings-tabs">
+      <button type="button" class="room-settings-tab active" data-settings-tab="sala">Sala</button>
+      <button type="button" class="room-settings-tab" data-settings-tab="permissoes">Permissões</button>
+    </div>
+
+    <div class="room-settings-body">
+      <!-- ABA 1: como a sala é -->
+      <div class="room-settings-pane active" id="settings-pane-sala">
+        <!-- os dois limites dividem a linha -->
+        <div class="room-settings-duo">
+          <section class="room-settings-group">
+            <label class="room-settings-label" for="settingsGuestLimit">
+              Limite de convidados
+              <!-- <span class="room-settings-value" id="settingsGuestLimitVal"></span> -->
+            </label>
+            <input type="number" class="modal-field" id="settingsGuestLimit" min="1" max="100" step="1" value="100">
+          </section>
+
+          <section class="room-settings-group">
+            <label class="room-settings-label" for="settingsTrackLimit">Limite de faixas</label>
+            <input type="number" class="modal-field" id="settingsTrackLimit" min="1" max="9999"
+                   placeholder="Sem limite" autocomplete="off">
+          </section>
+        </div>
+
+        {% comment %}
+        Os interruptores da sala moram num cartão com rolagem, igual ao de
+        Permissões: soltos, os três empurravam os botões pra fora da tela.
+        O cartão mostra duas opções por vez (a altura é medida em
+        `ajustaAlturaDasListas`, porque cada explicação quebra num número
+        diferente de linhas).
+        {% endcomment %}
+        <section class="room-settings-list">
+          <div class="room-settings-switch-row">
+            <div>
+              <span class="room-settings-label">Mostrar capa</span>
+              <p class="room-settings-hint">
+                Desligado, a sala esconde a capa grande e a lista de faixas
+                ocupa a tela inteira. Vale pra todo mundo na sala.
+              </p>
+            </div>
+            <button type="button" class="sarau-switch" id="settingsShowCover"
+                    role="switch" aria-checked="true" aria-label="Mostrar capa">
+              <span class="sarau-switch-dot"></span>
+            </button>
+          </div>
+
+          {% comment %}
+          "Aura Music Sync" fica logo abaixo de "Mostrar capa" porque é a
+          mesma região da tela: uma é a foto, a outra é a luz que escapa por
+          trás dela. Nasce LIGADA — é como a sala foi desenhada; o
+          interruptor existe pra quem prefere o fundo parado.
+
+          E fica logo abaixo também porque DEPENDE dela: a auréola é a luz de
+          trás da capa, então sem capa na tela não há onde ela aparecer. Com
+          "Mostrar capa" desligada este interruptor apaga e fica sem clique
+          (ver `pintaDependenciaDaAura`) — o valor dele continua guardado e
+          volta a valer quando a capa voltar.
+          {% endcomment %}
+          <div class="room-settings-switch-row" id="settingsAuraRow">
+            <div>
+              <span class="room-settings-label">Aura Music Sync</span>
+              <p class="room-settings-hint">
+                A auréola de cor atrás da capa, que muda de acordo com as
+                principais cores da capa. Desligada, o fundo fica parado.
+              </p>
+              <p class="room-settings-hint" id="settingsAuraDep" hidden>
+                Precisa da capa: com "Mostrar capa" desligada, a auréola
+                fica desligada junto.
+              </p>
+            </div>
+            <button type="button" class="sarau-switch is-on" id="settingsAuraSync"
+                    role="switch" aria-checked="true" aria-label="Aura Music Sync">
+              <span class="sarau-switch-dot"></span>
+            </button>
+          </div>
+
+          {% comment %}
+          "Mostrar ícone dos participantes": o avatar de quem subiu cada
+          faixa. Fica em "Sala" e não em "Permissões" porque não é algo que
+          os outros FAZEM — é como a lista aparece, igual à capa.
+          {% endcomment %}
+          <div class="room-settings-switch-row">
+            <div>
+              <span class="room-settings-label">Mostrar ícone dos participantes</span>
+              <p class="room-settings-hint">
+                O círculo com as iniciais de quem adicionou cada faixa, ao
+                lado do menu dela. Desligado, a lista fica só com o nome e a
+                data. Vale pra todo mundo na sala.
+              </p>
+            </div>
+            <button type="button" class="sarau-switch is-on" id="settingsShowAvatars"
+                    role="switch" aria-checked="true" aria-label="Mostrar ícone dos participantes">
+              <span class="sarau-switch-dot"></span>
+            </button>
+          </div>
+        </section>
+      </div>
+
+      {% comment %}
+      ABA 2: o que os convidados podem fazer.
+
+      Todas dizem respeito a convidados — o host pode tudo, sempre, e por
+      isso nenhuma delas tem um "menos" pra ele. Desligadas, a sala
+      funciona como antes de existirem — por isso "Deixar as pessoas mudarem
+      o som" é a única que nasce LIGADA: trocar de faixa sempre foi livre.
+
+      As permissões moram num cartão só, separadas por fios, e não em
+      caixas soltas. Soltas, cada uma parecia um ajuste com vida própria e
+      o olho tinha de reagrupá-las pra perceber que são a MESMA pergunta
+      repetida ("o que um convidado pode fazer?"). No cartão, o
+      fundo comum responde isso de graça e o fio só diz onde uma acaba e a
+      outra começa.
+      {% endcomment %}
+      <div class="room-settings-pane" id="settings-pane-permissoes">
+        <section class="room-settings-list" data-visible-options="3">
+          <div class="room-settings-switch-row">
+            <div>
+              <span class="room-settings-label">Deixar as pessoas mudarem o som</span>
+              <p class="room-settings-hint">
+                Ligado, qualquer pessoa na sala troca a faixa que está tocando.
+                Desligado, as pessoas continuam adicionando músicas, mas só
+                você passa de uma pra outra.
+              </p>
+            </div>
+            <button type="button" class="sarau-switch is-on" id="settingsGuestChange"
+                    role="switch" aria-checked="true" aria-label="Deixar as pessoas mudarem o som">
+              <span class="sarau-switch-dot"></span>
+            </button>
+          </div>
+
+          <div class="room-settings-switch-row">
+            <div>
+              <span class="room-settings-label">Permitir exclusão de faixas</span>
+              <p class="room-settings-hint">
+                Ligado, qualquer pessoa na sala pode remover qualquer faixa.
+                Desligado, cada uma só remove o que subiu.
+              </p>
+            </div>
+            <button type="button" class="sarau-switch" id="settingsGuestDelete"
+                    role="switch" aria-checked="false" aria-label="Permitir exclusão de faixas">
+              <span class="sarau-switch-dot"></span>
+            </button>
+          </div>
+
+          <div class="room-settings-switch-row">
+            <div>
+              <span class="room-settings-label">Permitir renomear faixas</span>
+              <p class="room-settings-hint">
+                Ligado, qualquer pessoa na sala muda o nome de qualquer faixa.
+                O arquivo não é alterado — o nome é da sala.
+              </p>
+            </div>
+            <button type="button" class="sarau-switch" id="settingsGuestRename"
+                    role="switch" aria-checked="false" aria-label="Permitir renomear faixas">
+              <span class="sarau-switch-dot"></span>
+            </button>
+          </div>
+
+          <div class="room-settings-switch-row">
+            <div>
+              <span class="room-settings-label">Permitir substituir faixas</span>
+              <p class="room-settings-hint">
+                Ligado, qualquer pessoa na sala arrasta uma música por cima de outra
+                e troca o arquivo dela. Desligado, cada uma só substitui o
+                que subiu.
+              </p>
+            </div>
+            <button type="button" class="sarau-switch" id="settingsGuestReplace"
+                    role="switch" aria-checked="false" aria-label="Permitir substituir faixas">
+              <span class="sarau-switch-dot"></span>
+            </button>
+          </div>
+
+          <div class="room-settings-switch-row">
+            <div>
+              <span class="room-settings-label">Permitir exportar faixas</span>
+              <p class="room-settings-hint">
+                Ligado, qualquer pessoa na sala baixa o arquivo de qualquer
+                faixa. Quem subiu já tem o seu.
+              </p>
+            </div>
+            <button type="button" class="sarau-switch" id="settingsGuestExport"
+                    role="switch" aria-checked="false" aria-label="Permitir exportar faixas">
+              <span class="sarau-switch-dot"></span>
+            </button>
+          </div>
+
+          <div class="room-settings-switch-row">
+            <div>
+              <span class="room-settings-label">Permitir colaboração de studio</span>
+              <p class="room-settings-hint">
+                Ligado, qualquer pessoa na sala abre o Studio e edita qualquer
+                faixa: gravar por cima, cortar e aplicar efeitos.
+                Desligado, o Studio fica só com você.
+              </p>
+            </div>
+            <button type="button" class="sarau-switch" id="settingsStudioCollab"
+                    role="switch" aria-checked="false" aria-label="Permitir colaboração de studio">
+              <span class="sarau-switch-dot"></span>
+            </button>
+          </div>
+
+          <div class="room-settings-switch-row">
+            <div>
+              <span class="room-settings-label">Permitir ajuste de sincronização</span>
+              <p class="room-settings-hint">
+                Mostra aos convidados o ajuste de sincronia do fone.
+                Cada pessoa ajusta apenas o próprio áudio. Ao desligar,
+                os ajustes voltam a zero.
+              </p>
+            </div>
+            <button type="button" class="sarau-switch" id="settingsGuestSync"
+                    role="switch" aria-checked="false" aria-label="Permitir ajuste de sincronização">
+              <span class="sarau-switch-dot"></span>
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <div class="modal-error" id="settingsError"></div>
+    </div>
+
+    <footer class="room-settings-actions">
+      <button type="button" class="modal-btn-full is-red" id="settingsDeleteRoomBtn">Deletar sala</button>
+      <button type="button" class="modal-btn-full is-white" id="settingsSaveBtn">Salvar</button>
+    </footer>
+  </div>
+</div>

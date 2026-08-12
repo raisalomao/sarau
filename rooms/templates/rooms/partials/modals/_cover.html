@@ -1,0 +1,60 @@
+{% comment %}
+Capa da sala: upload, câmera e as capas recentes desta sala.
+{% endcomment %}
+<div class="modal-overlay" id="coverModal" hidden>
+  <div class="modal-card cover-modal-card" role="dialog" aria-modal="true" aria-labelledby="coverModalTitle">
+    <header class="cover-modal-head">
+      <h2 id="coverModalTitle">Capa</h2>
+      <button class="cover-modal-close" data-close-modal aria-label="Fechar">
+        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </header>
+
+    <div class="cover-modal-body">
+      <!-- as 3 capas mais recentes desta sala, com a atual em destaque -->
+      <div class="cover-recents" id="coverRecents" role="list" aria-label="Capas recentes"></div>
+
+      <div class="cover-stage">
+        <div class="cover-media">
+          <div class="cover-preview" id="coverPreview">
+            <img id="coverPreviewImg" alt="Capa selecionada" hidden>
+            <span class="cover-preview-empty" id="coverPreviewEmpty">Sem capa ainda</span>
+          </div>
+        </div>
+
+        <p class="cover-added-row">
+          <span id="coverAddedLabel">Nenhuma imagem</span>
+          <button type="button" class="cover-options-link" id="coverOptionsBtn">Opções</button>
+        </p>
+
+        <!-- câmera: aparece no lugar do preview quando o usuário escolhe
+             tirar a foto na hora -->
+        <div class="cover-camera" id="coverCamera" hidden>
+          <div class="cover-media">
+            <video id="coverCameraVideo" playsinline muted autoplay></video>
+          </div>
+          <div class="cover-camera-actions">
+            <button type="button" class="cover-action-btn" id="coverShotBtn">Tirar foto</button>
+            <button type="button" class="cover-action-btn ghost" id="coverCameraCancelBtn">Cancelar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cover-modal-error modal-error" id="coverError"></div>
+
+    <footer class="cover-modal-actions">
+      <button type="button" class="cover-action-btn" id="coverUploadBtn">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+        Upload
+      </button>
+      <button type="button" class="cover-action-btn" id="coverCameraBtn">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+        Câmera
+      </button>
+      <button type="button" class="cover-done-btn" data-close-modal>Concluído</button>
+    </footer>
+
+    <input type="file" id="coverFileInput" accept="image/*" hidden>
+  </div>
+</div>

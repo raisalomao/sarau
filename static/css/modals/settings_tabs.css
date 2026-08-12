@@ -1,0 +1,98 @@
+/* --- abas e layout do modal de configurações da sala ------------------ */
+/* Duas conversas diferentes: como a sala É e o que os outros PODEM fazer
+   nela. Empilhados numa coluna só, os interruptores faziam o modal passar
+   da altura da tela. */
+.room-settings-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  margin-bottom: 18px;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.room-settings-tab {
+  flex: 1;
+  border: none;
+  border-radius: 9px;
+  padding: 8px 10px;
+  background: transparent;
+  color: var(--text-dim);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.room-settings-tab.active {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.room-settings-pane {
+  display: none;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.room-settings-pane.active {
+  display: flex;
+}
+
+/* os dois limites dividem a linha: são dois números curtos, e um embaixo
+   do outro só gastava altura */
+.room-settings-duo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  align-items: start;
+}
+
+@media (max-width: 460px) {
+  .room-settings-duo {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+}
+
+
+/* o espaço do erro só existe quando há erro: vazio, ele empurrava o
+   rodapé pra baixo e o modal parecia ter um buraco */
+#settingsError:empty {
+  display: none;
+}
+
+/* Sem realce de hover: o título é um título, e piscar um fundo a cada
+   passada do mouse fazia o nome da faixa parecer um botão. O campo só se
+   revela quando está de fato em edição (no foco) — antes disso, o cursor
+   de texto já é o convite. */
+.studio-track-title.is-editable {
+  cursor: text;
+}
+
+.studio-track-title.is-editable:focus {
+  background: rgba(255, 255, 255, 0.09);
+}
+
+/* Personalizar: Equalizador e Efeitos com a MESMA altura. As abas ocupam
+   a mesma célula da grade — a célula tem a altura da mais alta — e só a
+   ativa aparece. Com display:none nas outras, o modal mudava de tamanho a
+   cada troca de aba. A aba "Sons" (#tab-efeitos) está fora do modal por
+   enquanto, então não entra na conta. */
+#soundSettingsModal .sound-tab-panels {
+  display: grid;
+}
+#soundSettingsModal .sound-tab-panels > .modal-tab-content {
+  grid-area: 1 / 1;
+  display: block;
+  visibility: hidden;
+  pointer-events: none;
+}
+#soundSettingsModal .sound-tab-panels > .modal-tab-content.active {
+  visibility: visible;
+  pointer-events: auto;
+}
+#soundSettingsModal .sound-tab-panels > #tab-efeitos {
+  display: none;
+}
