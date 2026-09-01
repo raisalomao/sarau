@@ -1,0 +1,118 @@
+/* =========================================================================
+   Movimento: um vocabulário só de entrada/saída
+   =========================================================================
+   Tudo que abre (menu, modal, aba, painel) usa estes keyframes, então a
+   sensação é a mesma no desktop e no mobile. As distâncias são curtas de
+   propósito (4–8px): a animação avisa de onde a coisa veio sem atrasar o
+   clique seguinte.
+   ====================================================================== */
+
+@keyframes sarau-pop-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes sarau-pop-out {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(-4px) scale(0.98); }
+}
+
+@keyframes sarau-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes sarau-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes sarau-modal-out {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(6px) scale(0.98); }
+}
+
+/* aba entrando pela direita (avançou uma aba) e pela esquerda (voltou) */
+@keyframes sarau-tab-in-right {
+  from { opacity: 0; transform: translateX(10px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes sarau-tab-in-left {
+  from { opacity: 0; transform: translateX(-10px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes sarau-page-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes sarau-pop-in-centered {
+  from { opacity: 0; transform: translateX(-50%) translateY(-6px) scale(0.97); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+}
+
+@keyframes sarau-pop-out-centered {
+  from { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+  to { opacity: 0; transform: translateX(-50%) translateY(-4px) scale(0.98); }
+}
+
+
+
+
+/* --- fechamento animado ---------------------------------------------
+   `[hidden]` é `display: none !important`, ou seja: um elemento escondido
+   não anima. Por isso o JS adiciona `.is-closing`, espera o `animationend`
+   e só então marca `hidden`. Estes seletores têm 2 classes de
+   especificidade de propósito — assim vencem o `animation` da regra base
+   de qualquer folha carregada depois. */
+.room-menu.is-closing,
+.volume-popover.is-closing {
+  animation: sarau-pop-out-centered 0.13s ease forwards;
+}
+
+.modal-overlay.is-closing {
+  animation: sarau-fade-out 0.14s ease forwards;
+}
+
+.modal-overlay.is-closing .modal-card {
+  animation: sarau-modal-out 0.14s ease forwards;
+}
+
+.modal-overlay {
+  animation: sarau-fade-in 0.16s ease;
+}
+
+/* o alfinete que nasce sem recarregar a página aparece com um pulinho:
+   sem isso ele simplesmente materializa e é fácil não notar */
+.room-pin-icon.is-new {
+  animation: sarau-pin-in 0.24s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+
+.volume-popover {
+  transform-origin: bottom center;
+  animation: sarau-pop-in-centered 0.16s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+/* --- transição de página (entrar e sair de uma aba) ------------------
+   O `transform` fica no `.app`, NUNCA no `body`: um ancestral com
+   transform vira bloco de contenção dos filhos `position: fixed`, e o
+   tocador flutuante (`bottom: 22px`) passaria a se medir pelo fim da
+   página em vez da tela — um salto visível a cada navegação. O tocador
+   flutuante fica fora do `.app`; os menus e modais que estão dentro
+   nascem `hidden` e esta animação só roda uma vez, no carregamento, então
+   ali o transform não alcança ninguém posicionado. */
+body {
+  animation: sarau-fade-in 0.24s ease;
+}
+
+.app {
+  animation: sarau-page-in 0.3s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+body.sarau-leaving {
+  opacity: 0;
+  transition: opacity 0.13s ease;
+}
+
