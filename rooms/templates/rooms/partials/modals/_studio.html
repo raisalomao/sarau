@@ -1,0 +1,279 @@
+{% load sarau_extras %}
+{% comment %}
+Studio: gravar por cima da faixa, cortar trechos e aplicar efeitos por
+camada.
+
+Abre pelo menu de três pontinhos DA FAIXA — é sobre aquela faixa, não
+sobre a sala, e foi por isso que saiu de "Personalizar". Enquanto está
+aberto, quem está editando sai do sincronismo da sala (ver `abreStudio`):
+ninguém edita uma música que o transporte de outra pessoa está arrastando.
+
+É a segunda exceção ao padrão de modais (a primeira é "Configurações de
+Som"): tem layout próprio, em duas colunas no desktop — a onda e o
+transporte de um lado, as camadas e os efeitos do outro. Não há "Fechar":
+as duas saídas são "Cancelar" (descarta o que não foi salvo) e
+"Salvar".
+{% endcomment %}
+<div class="modal-overlay" id="studioModal" hidden>
+  <div class="modal-card studio-card" role="dialog" aria-modal="true" aria-labelledby="studioTrackTitle">
+    <header class="studio-head">
+      <button type="button" class="studio-btn is-ghost" id="studioCancelBtn">Cancelar</button>
+      <span class="studio-head-name">Studio</span>
+      <button type="button" class="studio-btn is-save" id="studioSaveBtn">Salvar</button>
+    </header>
+
+    <div class="studio-grid">
+      <!-- coluna da esquerda: a faixa, a onda e o transporte -->
+      <div class="studio-col">
+        <div class="studio-track">
+          {% comment %}
+          O título É o campo de renomear, como o nome da sala lá em cima:
+          clica e edita ali mesmo. O `contenteditable` é ligado pelo
+          JavaScript, e só pra quem tem a permissão (ver
+          `pintaPermissoesDaFaixa`) — nascer editável no HTML prometeria a
+          um convidado uma edição que o servidor vai recusar.
+          {% endcomment %}
+          {% comment %}
+          Sem `title` e sem realce de hover: a dica cobria o próprio nome
+          que se está lendo, e o cursor de texto já diz que dá pra editar.
+          {% endcomment %}
+          <h3 class="studio-track-title" id="studioTrackTitle" spellcheck="false">—</h3>
+          <p class="studio-track-sub" id="studioTrackSub"></p>
+          <div class="studio-chips">
+            <span class="studio-chip" id="studioChipKey">—</span>
+            <span class="studio-chip" id="studioChipBpm">— BPM</span>
+            <span class="studio-chip" id="studioChipSpecs">—</span>
+          </div>
+        </div>
+
+        {% comment %}
+        A onda inteira num canvas só: base em cima (branco), camadas
+        embaixo (vermelho), mais o cursor central, a seleção do mouse e
+        os trechos cortados. São cinco desenhos que mudam no mesmo quadro —
+        como elementos HTML separados, seria o mesmo cálculo repetido 60
+        vezes por segundo só pra mover um `style.left`.
+        {% endcomment %}
+        <div class="studio-stage">
+          <div class="studio-clock">
+            <span id="studioTimeNow">00:00.00</span><span id="studioTimeTotal">00:00</span>
+          </div>
+          <canvas class="studio-wave" id="studioWave"></canvas>
+        </div>
+        <div class="studio-timeline-tools">
+          {# ações de corte e zoom na mesma linha, logo abaixo da onda #}
+          <div class="studio-cut-actions">
+            <button type="button" class="studio-btn is-ghost" id="studioCutBtn" disabled hidden>Apagar</button>
+            <button type="button" class="studio-btn is-ghost" id="studioJoinBtn" hidden>Juntar</button>
+            <button type="button" class="studio-btn is-ghost" id="studioRestoreBtn" hidden>Desfazer</button>
+          </div>
+          <div class="studio-zoom">
+            <button type="button" class="studio-zoom-btn" id="studioZoomOut" aria-label="Diminuir zoom">−</button>
+            <output id="studioZoomValue" aria-label="Tempo visível na waveform">12 s</output>
+            <button type="button" class="studio-zoom-btn" id="studioZoomIn" aria-label="Aumentar zoom">+</button>
+          </div>
+        </div>
+        {% comment %}
+        Speed, Pitch e Varispeed valem pra MÚSICA INTEIRA (todas as camadas
+        andam juntas, senão a gravação sairia do tempo da faixa), então
+        ficam aqui, junto da onda e do transporte, e não nas abas de efeito
+        — que são da camada selecionada. O volume de cada camada fica na
+        linha dela, em Camadas.
+        {% endcomment %}
+        <section class="studio-mistura">
+          <p class="studio-ajustes-grupo is-mistura">
+            Música inteira <span class="studio-ajustes-nota">Todas as camadas</span>
+          </p>
+          <div class="studio-row">
+            <label class="studio-row-label" for="studioSpeed">Speed</label>
+            <input type="range" id="studioSpeed" min="-1" max="1" step="0.01" value="0">
+            <span class="studio-row-value" id="studioSpeedVal">1.00x</span>
+          </div>
+          <div class="studio-row">
+            <label class="studio-row-label" for="studioPitch">Pitch</label>
+            <input type="range" id="studioPitch" min="-12" max="12" step="1" value="0">
+            <span class="studio-row-value" id="studioPitchVal">0 st</span>
+          </div>
+          <div class="studio-row is-switch">
+            <div>
+              <span class="studio-row-label">Varispeed</span>
+            </div>
+            <button type="button" class="sarau-switch is-on" id="studioVarispeed"
+                    role="switch" aria-checked="true" aria-label="Varispeed">
+              <span class="sarau-switch-dot"></span>
+            </button>
+          </div>
+        </section>
+        <div class="studio-transport">
+          <button type="button" class="studio-icon-btn" id="studioRewindBtn" aria-label="Voltar ao início">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+              <polygon points="18 4 8 12 18 20"></polygon><rect x="5" y="4" width="2.4" height="16"></rect>
+            </svg>
+          </button>
+          {# o ícone é trocado por `studioPintaTransporte` conforme o estado #}
+          <button type="button" class="studio-icon-btn is-play" id="studioPlayBtn" aria-label="Tocar">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20"></polygon></svg>
+          </button>
+
+          {% comment %}
+          Metrônomo, à esquerda do gravar — que é onde ele serve: quem vai
+          gravar por cima liga o clique junto com a música. O andamento é o
+          BPM DA FAIXA (o mesmo do chip ali em cima), então ele não é um
+          controle a mais pra acertar.
+
+          Nasce desabilitado e só acende com a faixa TOCANDO e com BPM
+          detectado: um pulso contando sozinho com o transporte parado não
+          marca o tempo de nada. Sem `title` — o ícone já diz o que é, e a
+          caixinha aparecia bem em cima da onda.
+          {% endcomment %}
+          <div class="studio-stems">
+            <button type="button" class="studio-icon-btn" id="stemsBtn" aria-label="Separar stems" title="Separar stems">
+              <svg width="20" height="20" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg" fill="currentColor" aria-hidden="true"><path d="M12.2891 4.42969C11.7891 4.03906 11.9531 3.54687 12.5703 3.36719L15.7812 2.41406C16.2812 2.26562 16.6562 2.5625 16.6328 3.07812L16.5078 6.42187C16.4844 7.0625 16.0469 7.33594 15.5547 6.95312L14.6875 6.28906C13.6094 7.88281 11.5078 9.63281 10.2422 9.98437L10.2422 10.0156C11.5 10.3594 13.6172 12.125 14.6953 13.7187L15.6406 13.0312C16.1484 12.6641 16.5781 12.9531 16.5781 13.5937L16.6016 16.9453C16.6094 17.4609 16.2187 17.7422 15.7266 17.5781L12.5469 16.5312C11.9375 16.3281 11.7891 15.8281 12.3047 15.4609L13.3047 14.7344L13.25 14.6484C12.1641 12.9531 9.60937 10.8516 7.78906 10.8437L3.49219 10.8437C2.86719 10.8437 2.53125 10.5469 2.53125 10C2.53125 9.45312 2.86719 9.15625 3.49219 9.15625L7.78906 9.15625C9.60937 9.15625 12.1641 7.04687 13.25 5.35156L13.3281 5.23437L12.2891 4.42969Z"></path></svg>
+              <span class="studio-stems-spinner" id="stemsSpinner" aria-label="Separando stems" hidden></span>
+            </button>
+          </div>
+          <button type="button" class="studio-icon-btn is-metro" id="studioMetroBtn"
+                  data-click-src="{% static_v 'audio/Metronome2.wav' %}"
+                  aria-label="Metrônomo" aria-pressed="false" disabled>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+                 stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9.2 3h5.6l3.4 18H5.8z"></path>
+              <line x1="7.1" y1="14" x2="16.9" y2="14"></line>
+              <line x1="12" y1="13" x2="16" y2="5.5"></line>
+            </svg>
+          </button>
+
+          <button type="button" class="studio-rec-btn" id="studioRecBtn" aria-label="Gravar uma camada nova" aria-pressed="false"></button>
+        </div>
+      </div>
+
+      <!-- coluna da direita: camadas e efeitos da camada selecionada -->
+      <div class="studio-col">
+        <section class="studio-section studio-layers-section">
+          <div class="studio-section-head">
+            <h4>Camadas</h4>
+            <span class="studio-section-hint" id="studioLayerCount"></span>
+          </div>
+          <div class="studio-layers-slot" id="studioLayersSlot">
+            <div class="studio-layers-curtain" id="studioLayersCurtain">
+              <div class="studio-layers" id="studioLayers"></div>
+              <button type="button" class="studio-layers-handle" id="studioLayersHandle"
+                      aria-label="Expandir camadas" aria-controls="studioLayers" aria-expanded="false" hidden>
+                <span aria-hidden="true"></span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="studio-section">
+          <div class="studio-section-head">
+            <h4>Efeitos</h4>
+            <span class="studio-section-hint" id="studioFxTarget">faixa original</span>
+          </div>
+
+          <div class="studio-fx-tabs">
+            <button type="button" class="studio-fx-tab active" data-studio-fx="eq">Equalizador</button>
+            <button type="button" class="studio-fx-tab" data-studio-fx="delay">Delay</button>
+            <button type="button" class="studio-fx-tab" data-studio-fx="reverb">Reverb</button>
+          </div>
+
+          {% comment %}
+          Os quatro painéis vivem num invólucro de altura mínima fixa (ver
+          `.studio-fx-panels`), com o rodapé de bypass/mistura e a legenda
+          DENTRO dele.
+
+          Sem isso, cada aba redesenhava o modal num tamanho diferente — o
+          Equalizador tem um canvas, Ajustes tem quatro linhas, Delay tem
+          duas — e o painel inteiro pulava a cada troca: o próximo botão
+          que a pessoa ia clicar mudava de lugar embaixo do cursor. O piso
+          é a altura da aba mais alta, que é a do Equalizador.
+          {% endcomment %}
+          <div class="studio-fx-panels">
+
+          {% comment %}
+          Equalizador da CAMADA. É o MESMO painel do modal de som — mesma
+          ficha, mesmas bolinhas, mesmo Bypass, mesmo código
+          (static/js/room/sound/eq_panel.js) — sem os knobs de Grave/Médio/Agudo:
+          as bolinhas já são o controle, e ter os dois aqui seria o mesmo
+          ajuste em dois lugares.
+
+          O que NÃO é compartilhado é o valor: lá se ajusta o seu par de
+          fones, aqui se ajusta a camada, que entra no arquivo ao salvar.
+          {% endcomment %}
+          <div class="studio-fx-body active" id="studio-fx-eq">
+            {% comment %}
+            A ficha da banda em foco: que filtro ela é, em que frequência
+            está e quanto está levantando ou cortando.
+
+            Sem ela, as três bolinhas eram três alturas sem unidade — dava
+            pra ouvir a diferença, nunca pra repetir o ajuste nem comparar
+            com outra camada. A frequência aparece porque é ela que diz
+            QUAL região está sendo mexida; o Q só aparece no filtro de pico,
+            que é o único onde ele quer dizer alguma coisa (numa prateleira
+            não há sino pra estreitar).
+            {% endcomment %}
+            <div class="sarau-eq-ficha">
+              <span class="sarau-eq-banda" id="studioEqBanda">Prateleira grave</span>
+              <div class="sarau-eq-valores">
+                <span id="studioEqHz">320 Hz</span>
+                <span class="sarau-eq-db" id="studioEqDb">0.0 dB</span>
+                <span id="studioEqQ" hidden>Q: 0.9</span>
+              </div>
+            </div>
+            {% comment %}
+            O Bypass fica DENTRO do palco, no canto inferior esquerdo, igual
+            ao de "Personalizar": é um interruptor do que está desenhado
+            ali, não uma ação do modal. Como vive dentro da aba do
+            equalizador, some junto com ela — não precisa de nada no JS pra
+            escondê-lo nas outras abas.
+            {% endcomment %}
+            <div class="studio-eq-stage">
+              <canvas class="studio-eq" id="studioEq"></canvas>
+              <button type="button" class="eq-bypass-btn" id="studioEqBypass"
+                      aria-pressed="false">Bypass</button>
+            </div>
+          </div>
+
+          <div class="studio-fx-body" id="studio-fx-delay">
+            <div class="studio-row">
+              <label class="studio-row-label" for="studioDelayTime">Tempo</label>
+              <input type="range" id="studioDelayTime" min="10" max="1500" step="10" value="320">
+              <span class="studio-row-value" id="studioDelayTimeVal">320 ms</span>
+            </div>
+            <div class="studio-row">
+              <label class="studio-row-label" for="studioDelayFeedback">Repetições</label>
+              <input type="range" id="studioDelayFeedback" min="0" max="90" step="1" value="25">
+              <span class="studio-row-value" id="studioDelayFeedbackVal">25 %</span>
+            </div>
+          </div>
+
+          <div class="studio-fx-body" id="studio-fx-reverb">
+            <div class="studio-row">
+              <label class="studio-row-label" for="studioReverbSize">Size</label>
+              <input type="range" id="studioReverbSize" min="0" max="100" step="1" value="45">
+              <span class="studio-row-value" id="studioReverbSizeVal">45 %</span>
+            </div>
+            <div class="studio-row">
+              <label class="studio-row-label" for="studioReverbDamping">Damping</label>
+              <input type="range" id="studioReverbDamping" min="0" max="100" step="1" value="50">
+              <span class="studio-row-value" id="studioReverbDampingVal">50 %</span>
+            </div>
+          </div>
+
+          {% comment %}
+          Bypass e mistura valem pro efeito que está aberto — o mesmo par de
+          controles, não um por efeito. Somem no Volume, que não tem o que
+          misturar.
+          {% endcomment %}
+          <div class="studio-fx-foot" id="studioFxFoot">
+            <button type="button" class="studio-bypass" id="studioFxBypass" aria-pressed="true">Bypass</button>
+            <input type="range" id="studioFxMix" min="0" max="100" step="1" value="0" aria-label="Mistura do efeito">
+            <span class="studio-row-value" id="studioFxMixVal">0 %</span>
+          </div>
+          </div>
+        </section>
+
+        <div class="modal-error" id="studioError"></div>
+      </div>
+    </div>
+  </div>
+</div>

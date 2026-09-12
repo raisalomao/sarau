@@ -1,0 +1,273 @@
+/* --- seções da coluna da direita --------------------------------------- */
+.studio-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.studio-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.studio-section-head h4 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.studio-section-hint {
+  font-size: 11px;
+  color: var(--text-faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 55%;
+}
+
+/* --- linhas de controle ------------------------------------------------ */
+.studio-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.studio-row-label {
+  width: 80px;
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-dim);
+}
+
+.studio-row input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  accent-color: #ffffff;
+}
+
+.studio-row-value {
+  width: 62px;
+  flex-shrink: 0;
+  text-align: right;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+/* --- lista de camadas -------------------------------------------------- */
+/* O espaço reservado é fixo. Só a cortina cresce, sobre os efeitos:
+   a coluna e o equalizador não mudam de posição ou tamanho ao arrastar. */
+.studio-layers-section {
+  --studio-layers-height: 110px;
+  --studio-curtain-background: #191919;
+  position: relative;
+  z-index: 1;
+}
+
+.studio-layers-slot {
+  position: relative;
+  height: var(--studio-layers-height);
+  flex-shrink: 0;
+}
+
+.studio-layers-curtain {
+  position: absolute;
+  inset: 0 0 auto;
+  background: var(--studio-curtain-background);
+  overflow: hidden;
+  box-shadow: none;
+}
+
+/* O rodapé inteiro é opaco, inclusive nas laterais da pequena barra.
+   Recolhido cabe no vão entre seções; aberto faz parte da cortina. */
+.studio-layers-handle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 14px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--studio-curtain-background);
+  color: var(--text-dim);
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.studio-layers-curtain.is-expanded .studio-layers-handle { height: 24px; }
+.studio-layers-handle[hidden] { display: none; }
+.studio-layers-handle span {
+  width: 40px;
+  height: 4px;
+  border-radius: 4px;
+  background: currentColor;
+}
+.studio-layers-handle:hover,
+.studio-layers-curtain.is-dragging .studio-layers-handle { color: var(--text); }
+.studio-layers-handle:focus-visible { outline: none; color: var(--sarau-playhead); }
+html[data-theme="light"] .studio-layers-section { --studio-curtain-background: var(--surface); }
+
+.studio-layers {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: var(--studio-layers-open-height, var(--studio-layers-height));
+  flex-shrink: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* barra fina e discreta: ela vive dentro de um painel escuro e não deve
+   competir com o conteúdo */
+.studio-layers::-webkit-scrollbar {
+  width: 6px;
+}
+
+.studio-layers::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.studio-layers::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.studio-layer {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+/* a camada selecionada é o assunto de todo o resto do painel, então ela é
+   marcada com a mesma cor da onda: branco pra base, vermelho pra gravação */
+.studio-layer.is-selected {
+  border-color: rgba(239, 68, 68, 0.55);
+  background: rgba(239, 68, 68, 0.08);
+}
+
+.studio-layer.is-selected.is-base {
+  border-color: rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.studio-layer-pick {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border: none;
+  background: none;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+
+.studio-layer-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-layer-meta {
+  font-size: 11px;
+  color: var(--text-faint);
+}
+
+.studio-layer-btn {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text-dim);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.studio-layer-btn.is-on {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.studio-layer-btn.is-danger:hover {
+  background: rgba(239, 68, 68, 0.22);
+  color: #fca5a5;
+}
+
+
+/* Janela baixa (notebook): a lista mostra UMA camada por vez e rola pras
+   outras. Os ~58px da segunda linha vão pro painel de Efeitos, que sobe e
+   deixa o equalizador aparecer inteiro. A altura continua fixa, então o
+   modal segue sem crescer quando se adiciona camada. */
+@media (max-height: 780px) {
+  .studio-layers-section { --studio-layers-height: 52px; }
+}
+
+/* volume na própria linha da camada (tirado de Ajustes): o nome encolhe
+   com reticências, o slider fica com a largura que sobra */
+/* Colunas FIXAS, pra o slider de volume começar e terminar no mesmo x
+   em todas as camadas: o nome tem uma largura só (a do texto mais
+   longo entre as camadas), o slider fica com o resto e, na faixa
+   original, um espaço vazio do tamanho da lixeira segura o fim dele no
+   mesmo lugar das gravações. Nome longo demais ganha reticências. */
+.studio-layer-pick {
+  /* a largura é a do texto MAIS LONGO entre as camadas, medida no JS
+     (studioAlinhaCamadas) — a mesma pra todas, e nem um pixel a mais: o
+     que sobra vai pro slider */
+  flex: 0 0 var(--studio-nome-camada, 34%);
+  max-width: 55%;
+}
+.studio-layer-vol {
+  flex: 1 1 auto;
+  min-width: 40px;
+  accent-color: #ffffff;
+}
+.studio-layer-btn.is-vazio { display: inline-block; visibility: hidden; pointer-events: none; }
+.studio-layer:not(.is-base) .studio-layer-vol { accent-color: #ef4444; }
+.studio-layer-meta { white-space: nowrap; }
+.studio-layer-vol-val {
+  width: 38px;
+  flex-shrink: 0;
+  text-align: right;
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+/* a porcentagem vira campo no duplo clique (digitar o volume exato) */
+.studio-layer-vol-val { cursor: text; user-select: none; }
+.studio-layer-vol-campo {
+  width: 38px;
+  padding: 2px 3px;
+  border: 1px solid var(--text-dim);
+  border-radius: 6px;
+  background: #141416;
+  color: var(--text);
+  font: inherit;
+  text-align: right;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.studio-layer-vol-campo::-webkit-outer-spin-button,
+.studio-layer-vol-campo::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.studio-layer-vol-campo:focus { outline: none; }

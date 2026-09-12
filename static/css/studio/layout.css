@@ -1,0 +1,342 @@
+/* =========================================================================
+   Studio (modal próprio, aberto pelo menu da faixa)
+   =========================================================================
+   Gravar por cima da faixa, cortar trechos e aplicar efeitos POR CAMADA.
+   No desktop são duas colunas: a onda e o transporte de um lado, as
+   camadas e os efeitos do outro — assim o que se escuta e o que se ajusta
+   ficam à vista ao mesmo tempo, sem rolagem no meio do trabalho. Abaixo de
+   860px vira uma coluna só, na mesma ordem.
+   ====================================================================== */
+
+/* Um tamanho só. O painel não cresce nem encolhe: é o mesmo retângulo em
+   toda abertura e em toda aba, porque um modal que muda de altura embaixo
+   do cursor faz o próximo clique cair em outro lugar. */
+.modal-card.studio-card {
+  width: 100%;
+  max-width: 920px;
+  /* toda a altura que o overlay oferece (ele reserva 20px de cada lado).
+     O `92vh` de antes deixava uma faixa de tela sobrando e mesmo assim
+     fazia o painel ganhar barra de rolagem numa janela baixa. */
+  max-height: calc(100vh - 40px);
+  text-align: left;
+  padding: 20px 22px 22px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* a linha de erro só ocupa espaço quando há erro: vazia, ela empurrava o
+   fim do modal pra baixo e deixava uma faixa sobrando embaixo do painel */
+#studioError:empty {
+  display: none;
+}
+
+.studio-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 22px;
+  margin-top: 16px;
+}
+
+.studio-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* a coluna da capa some por completo quando "Mostrar capa" está desligada:
+   um quadro vazio continuaria ocupando 400px da tela */
+.room-sidebar.is-hidden {
+  display: none;
+}
+
+/* --- cabeçalho: Cancelar / Studio / Salvar ----------------------------- */
+.studio-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.studio-head-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--text-dim);
+}
+
+.studio-btn {
+  border: none;
+  border-radius: 10px;
+  padding: 9px 16px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+}
+
+.studio-btn.is-ghost {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+}
+
+.studio-btn.is-ghost:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+/* amarelo só no "Salvar": é a única ação do painel que sai do navegador */
+.studio-btn.is-save {
+  background: var(--sarau-playhead);
+  color: #1a1a1a;
+}
+
+.studio-btn.is-save:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.studio-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.studio-cut-actions {
+  display: flex;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+/* botões curtos, da altura dos de zoom, lado a lado */
+.studio-cut-actions .studio-btn {
+  height: 32px;
+  padding: 0 14px;
+  white-space: nowrap;
+}
+
+/* --- identificação da faixa -------------------------------------------- */
+.studio-track {
+  text-align: center;
+}
+
+.studio-track-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  /* o título é o campo de renomear (mesmo gesto do nome da sala): o
+     inline-block faz o realce abraçar o texto em vez de virar uma barra
+     da largura da coluna */
+  display: inline-block;
+  max-width: 100%;
+  outline: none;
+  border-radius: 8px;
+  padding: 2px 8px;
+  transition: background 0.15s ease;
+}
+
+.studio-track-sub {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.studio-chips {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.studio-chip {
+  padding: 5px 12px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.07);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* --- a onda ------------------------------------------------------------ */
+/* O respiro é do PALCO, não do desenho: com a onda colada nas bordas, o
+   pico mais alto encostava na moldura e parecia cortado. O canvas mede a
+   si mesmo, então o padding daqui já entra em todas as contas de pixel
+   por segundo — não há uma segunda margem escondida no JavaScript. */
+.studio-stage {
+  /* sem caixa: a onda vai de ponta a ponta, com a régua em cima */
+  position: relative;
+  overflow: hidden;
+}
+
+.studio-wave {
+  display: block;
+  width: 100%;
+  height: 168px;          /* 18px de régua + 150px de onda */
+  cursor: text;          /* o gesto principal aqui é selecionar um trecho */
+  touch-action: none;
+}
+
+/* O tempo preciso fica sobre o cursor; algarismos de largura fixa evitam
+   que os centésimos façam o relógio saltar durante a reprodução. */
+.studio-clock {
+  /* por cima da régua do canvas (STUDIO_REGUA em timeline.js), nos vãos
+     que ela deixa no centro e na direita */
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 18px;
+  pointer-events: none;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+#studioTimeNow { grid-column: 2; }
+#studioTimeTotal { grid-column: 3; justify-self: end; color: var(--text-dim); }
+.studio-timeline-tools { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 8px; }
+.studio-zoom { display: flex; align-items: center; gap: 6px; }
+.studio-zoom-btn {
+  width: 32px; height: 32px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--surface-hover); color: var(--text); font-size: 18px; cursor: pointer;
+}
+.studio-zoom-btn:disabled { opacity: 0.4; cursor: default; }
+#studioZoomValue { min-width: 38px; text-align: center; color: var(--text-dim); font-size: 11px; }
+#studioTimeNow.is-selecao {
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--sarau-playhead);
+  color: #111;
+  font-weight: 600;
+}
+
+/* a dica vira instrução quando há uma seleção esperando o Delete */
+#studioHint.is-armed {
+  color: var(--sarau-playhead);
+}
+
+/* --- transporte -------------------------------------------------------- */
+.studio-transport {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* Pé da coluna, colado no fundo: o fim destes botões é a mesma linha
+     em que termina o painel de efeitos à direita (o equalizador desce
+     até ela). A legenda que ficava embaixo dos efeitos saiu, e com ela a
+     folga de 26px que este padding compensava. */
+  margin-top: auto;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--border);
+}
+
+.studio-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 44px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.studio-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.studio-icon-btn.is-play {
+  flex: 1;
+}
+
+.studio-icon-btn.is-play.is-playing {
+  background: var(--text);
+  color: var(--bg);
+}
+
+/* Metrônomo: fica no amarelo do cursor quando ligado, porque é a mesma
+   coisa que o cursor marca — o tempo. Sem BPM detectado ele apaga em vez
+   de sumir: o lugar continua ali, e a faixa pode ser analisada depois. */
+.studio-icon-btn.is-metro.is-on {
+  background: var(--sarau-playhead);
+  color: #1a1a1a;
+}
+
+.studio-icon-btn.is-metro:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.studio-icon-btn.is-metro:disabled:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.studio-rec-btn {
+  width: 46px;
+  height: 44px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: rgba(239, 68, 68, 0.16);
+  cursor: pointer;
+  position: relative;
+  transition: background 0.15s ease;
+}
+
+.studio-rec-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #ef4444;
+}
+
+.studio-rec-btn:hover {
+  background: rgba(239, 68, 68, 0.26);
+}
+
+/* gravando: o círculo vira quadrado (parar), sem trocar o ícone no DOM */
+.studio-rec-btn.is-recording {
+  background: #ef4444;
+  animation: studio-pisca 1.4s ease-in-out infinite;
+}
+
+.studio-rec-btn.is-recording::after {
+  border-radius: 3px;
+  width: 13px;
+  height: 13px;
+  background: #ffffff;
+}
+
+@keyframes studio-pisca {
+  50% { filter: brightness(0.7); }
+}
+
+/* tom/BPM diferentes do original (Speed ou Pitch mexidos): o chip ganha
+   um contorno, pra ficar claro que é o valor ALTERADO, não o medido */
+.studio-chip.is-changed {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 35%, transparent);
+}
+
+/* Speed, Pitch e Varispeed (a música inteira) moram na coluna da onda,
+   logo acima do transporte. Ela é que desce até o fundo (margin-top:
+   auto) e o transporte vem colado nela, pelo mesmo vão da coluna. */
+.studio-mistura {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: auto;
+}
+.studio-mistura + .studio-transport { margin-top: 0; }
