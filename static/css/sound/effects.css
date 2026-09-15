@@ -1,0 +1,73 @@
+/* =========================================================================
+   Efeitos sonoros
+   ====================================================================== */
+
+.fx-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 22px;
+}
+
+.fx-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 14px 6px 11px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-dim);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+
+.fx-btn:hover {
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--text);
+}
+
+.fx-btn:active {
+  transform: scale(0.96);
+}
+
+/* o pulso dura o tempo do efeito: enquanto se ouve, o botão fica aceso */
+.fx-btn.is-playing {
+  background: #ffffff;
+  color: #101010;
+  border-color: transparent;
+}
+
+.fx-emoji {
+  font-size: 20px;
+  line-height: 1;
+}
+
+/* ícone 3D: um pouco maior que o emoji, pra ler o volume e a luz */
+.fx-icone {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  transition: transform 0.15s ease;
+}
+
+.fx-btn:hover .fx-icone {
+  transform: scale(1.08);
+}
+
+.fx-nome {
+  letter-spacing: 0.01em;
+}
+
+@media (max-width: 480px) {
+  .fx-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+

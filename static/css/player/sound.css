@@ -1,0 +1,266 @@
+/* --- popover de volume --- */
+/* --- popover de volume (Container em formato de pílula) --- */
+.volume-wrap {
+  position: relative;
+  display: flex;
+}
+
+/* A pílula ENGLOBA o botão em vez de flutuar acima dele: ela desce até
+   atrás do ícone (o `padding-bottom` é justamente o espaço onde o botão
+   fica), então os dois viram uma peça só — e é o que dá sentido a clicar
+   no ícone pra mutar sem sair do controle. */
+.volume-popover {
+  position: absolute;
+  bottom: -7px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #252525;
+  border: 1px solid var(--border);
+  border-radius: 40px;
+  padding: 18px 0 46px;   /* os 46px de baixo são o assento do ícone */
+  width: 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+  z-index: 100;
+}
+
+/* o botão precisa ficar POR CIMA da pílula, senão o clique cairia nela */
+#volumeBtn {
+  position: relative;
+  z-index: 101;
+}
+
+/* O traço do ícone identifica o mudo, mantendo o branco dos controles. */
+#volumeBtn.is-muted {
+  color: #fff;
+}
+
+#volumeBtn .volume-icon-on,
+#volumeBtn .volume-icon-off {
+  width: 24px;
+  height: 24px;
+}
+
+.volume-popover[hidden] {
+  display: none;
+}
+
+/* Esconde o texto da porcentagem (100%) para ficar minimalista como na foto */
+.volume-popover span {
+  display: none;
+}
+
+/* --- Estilizando a barra do volume em si --- */
+.volume-popover input[type="range"] {
+  -webkit-appearance: none; /* Remove o estilo padrão do navegador */
+  appearance: none;
+  writing-mode: vertical-lr;
+  direction: rtl;
+  width: 4px; /* Deixa a trilha bem fininha */
+  height: 100px; /* Altura do controle */
+  border-radius: 2px;
+  outline: none;
+  cursor: pointer;
+
+  /* A parte preenchida acende em amarelo. `appearance: none` apaga o
+     preenchimento nativo, então ele é refeito com um gradiente de duas
+     paradas no mesmo ponto — o JS só atualiza `--vol-pct`. */
+  background: linear-gradient(
+    to top,
+    var(--sarau-playhead) var(--vol-pct, 100%),
+    rgba(255, 255, 255, 0.15) var(--vol-pct, 100%)
+  );
+}
+
+/* A "bolinha" (thumb) para navegadores Chrome, Edge, Safari */
+.volume-popover input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--sarau-playhead);
+  cursor: pointer;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+/* A "bolinha" (thumb) para Firefox */
+.volume-popover input[type="range"]::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--sarau-playhead);
+  cursor: pointer;
+  border: none;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+/* Exemplo de ajuste no CSS para remover fundo branco */
+/* --- Apenas para os ícones dentro da barra do player flutuante --- */
+
+#floatingPlayPause {
+    background-color: transparent; 
+    color: #ffffff; 
+    border: none; 
+    
+    /* Mantemos um tamanho confortável para conseguir clicar (ex: 32px) */
+    height: 32px; 
+    min-width: 32px; 
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+/* É aqui que a mágica acontece: diminui o tamanho visual do ícone */
+#floatingPlayPause svg {
+    width: 14px; /* Troque de 12px para 10px ou 14px até achar o tamanho ideal */
+    height: auto;
+}
+/* --- ficha da banda em foco (os DOIS equalizadores) -------------------
+   Nome do filtro à esquerda, os números à direita, em caixas, como num
+   analisador. Aparece igual em "Personalizar" e no Studio: é o mesmo
+   painel, e um layout por lado seria a mesma tela desenhada duas vezes.
+
+   Os valores em numerais tabulares porque eles MUDAM enquanto se arrasta —
+   com largura variável, a caixa inteira pulsava a cada décimo de dB. */
+.sarau-eq-ficha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.sarau-eq-banda {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sarau-eq-valores {
+  display: flex;
+  align-items: stretch;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  overflow: hidden;
+}
+
+.sarau-eq-valores span {
+  padding: 5px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sarau-eq-valores span + span {
+  border-left: 1px solid var(--border);
+}
+
+.sarau-eq-valores span[hidden] {
+  display: none;
+}
+
+/* o ganho acende quando sai de zero: é o único dos três que a pessoa mexe */
+.sarau-eq-db.is-ativo {
+  color: var(--sarau-playhead, #fde047);
+}
+
+/* --- painel do equalizador ------------------------------------------
+   Título à esquerda, BYPASS à direita e o palco escuro embaixo. O canvas
+   desenha espectro, curva e bolinhas; o CSS cuida só da moldura. */
+.eq-panel {
+  margin-bottom: 22px;
+}
+
+.eq-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.eq-panel-title {
+  margin: 0;
+  font-size: 60px;
+  /* font-weight: 700; */
+  /* letter-spacing: -0.01em; */
+  color: var(--text);
+}
+
+.eq-stage {
+  position: relative;
+  border-radius: 20px;
+  background: #1d1d1d;
+  overflow: hidden;
+}
+
+.eq-visualizer {
+  display: block;
+  width: 100%;
+  height: 190px;
+  /* o arraste das bolinhas é por pointer events: sem isto o mobile rola a
+     página em vez de mexer na curva */
+  touch-action: none;
+  cursor: grab;
+}
+
+.eq-visualizer:active {
+  cursor: grabbing;
+}
+
+/* Bypass no canto inferior esquerdo do palco. Fica por cima do canvas, e
+   por isso é discreto: o desenho é o assunto, ele é o interruptor. */
+.eq-bypass-btn {
+  position: absolute;
+  left: 14px;
+  bottom: 12px;
+  z-index: 2;
+
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  padding: 7px 14px;
+  border-radius: 11px;
+  cursor: pointer;
+  border: none;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text-dim);
+  backdrop-filter: blur(6px);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.eq-bypass-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text);
+}
+
+.eq-bypass-btn.active {
+  background: #ffffff;
+  color: #101010;
+}
+
+/* --- estado "processando" nos botões do rodapé --- */
+.footer-btn.is-loading {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.footer-btn.is-loading svg {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
