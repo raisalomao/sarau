@@ -1,0 +1,94 @@
+/* =========================================================================
+   Fila "a seguir" dentro do modal de fila
+   =========================================================================
+   O que foi enfileirado à mão fica ACIMA da lista da sala, com cabeçalho
+   próprio: são duas coisas diferentes (o que vem a seguir x o que a sala
+   tem), e misturá-las foi justamente o problema de antes.
+   ====================================================================== */
+
+.queue-section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 6px 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.queue-section-action {
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--text-dim);
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+.queue-section-action:hover {
+  color: var(--text);
+}
+
+/* barrinha à esquerda: dá pra saber que a faixa está enfileirada sem ler
+   o cabeçalho, mesmo com a lista rolada */
+.queue-track-item.is-up-next {
+  border-left: 2px solid var(--accent);
+  padding-left: 10px;
+}
+
+/* selo de quantas faixas esperam, no botão de fila do tocador */
+#floatingQueueBtn {
+  position: relative;
+}
+
+.queue-count {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: #0b0b0c;
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 15px;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* =========================================================================
+   Quem está ouvindo agora
+   ====================================================================== */
+
+.room-presence {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* o ponto pulsa devagar: é o sinal de "ao vivo" que todo mundo já
+   reconhece, e sem ele o número parece um total guardado */
+.room-presence-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #4ade80;
+  animation: sarau-presence-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes sarau-presence-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.82); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .room-presence-dot { animation: none; }
+}
+

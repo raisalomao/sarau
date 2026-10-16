@@ -1,0 +1,233 @@
+/* =========================================================
+   Popover de Fila (Queue) flutuante
+   ========================================================= */
+.queue-popover {
+  /* Ancorada NA BARRA (ela é filha do `.floating-player` — ver
+     `_floating_player.html`), e não na viewport.
+
+     Era `fixed` com `left: 50%` e `width: 789px`: a mesma largura da barra
+     escrita à mão, e o mesmo centro. Funcionava só porque na sala a barra
+     está centralizada — no menu principal ela divide a linha do rodapé
+     com o "Criar uma sala", escorrega pra esquerda, e a fila ficava
+     desalinhada. Ancorada na barra, a caixa é a dela em qualquer lugar:
+     no desktop, no celular e com ou sem botão ao lado. */
+  position: absolute;
+  bottom: calc(100% + 12px);   /* 12px de respiro acima da barra */
+  /* -1px de cada lado: `absolute` mede a caixa INTERNA da barra, e a
+     barra tem 1px de borda. Sem isso a fila ficava 1px encolhida de cada
+     lado — invisível, mas "alinhada" tem de querer dizer alinhada. */
+  left: -1px;
+  right: -1px;
+  max-height: 50vh;
+  
+  /* Mesmo fundo de vidro escuro do player */
+  background: linear-gradient(#404040, #282828), #282828cc;
+  border-radius: 24px;
+  padding: 12px;
+  
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  z-index: 55; /* Fica em uma camada segura logo atrás dos modais, mas acima da página */
+  animation: sarau-page-in 0.2s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.queue-popover[hidden] {
+  display: none;
+}
+
+.queue-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 1rem;
+}
+
+.queue-close-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  border: none;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.queue-close-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.queue-header h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.queue-scroll-area {
+  flex-grow: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding-right: 8px;
+}
+
+/* A fila e as permissões da sala compartilham a mesma barra de rolagem. */
+.queue-scroll-area::-webkit-scrollbar,
+.room-settings-list::-webkit-scrollbar { width: 6px; }
+.queue-scroll-area::-webkit-scrollbar-track,
+.room-settings-list::-webkit-scrollbar-track { background: transparent; }
+.queue-scroll-area::-webkit-scrollbar-thumb,
+.room-settings-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 3px; }
+.queue-scroll-area::-webkit-scrollbar-thumb:hover,
+.room-settings-list::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.3); }
+
+.queue-track-item {
+  display: flex;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+@media (hover: hover) {
+  .queue-track-item:hover {
+    background: rgba(255, 255, 255, 0.05);
+  }
+}
+
+.queue-track-item.is-playing {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.queue-track-cover {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  margin-right: 16px;
+  flex-shrink: 0;
+}
+
+.queue-track-info {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.queue-track-title {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 2px;
+}
+
+.queue-track-sub {
+  font-size: 13px;
+  color: var(--text-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.queue-track-kebab {
+  background: rgba(255, 255, 255, 0.12);
+  border: none;
+  color: var(--text);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease, background 0.15s ease;
+  margin-left: 12px;
+}
+
+@media (hover: hover) {
+  .queue-track-item:hover .queue-track-kebab {
+    opacity: 1;
+  }
+}
+
+@media (hover: hover) {
+  .queue-track-kebab:hover {
+    background: rgba(255, 255, 255, 0.2);
+  }
+}
+
+@keyframes queue-pop-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Modifique a animação do queue-popover */
+.queue-popover {
+  /* ... mantenha o restante igual ... */
+  animation: queue-pop-in 0.2s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+/* Regras de arrasto dentro da fila */
+.queue-track-item.is-dragging { opacity: 0.4; }
+.queue-track-item.drag-over-top { border-top: 2px solid var(--accent); }
+.queue-track-item.drag-over-bottom { border-bottom: 2px solid var(--accent); }
+
+/* Rodapé do modal de som: um fio cinza separa o "Fechar" do conteúdo da
+   aba, que muda de altura de uma aba pra outra. */
+/* Anterior/próxima sem permissão de trocar a faixa (ver
+   `pintaTrocaDeFaixa`). Apagados, mas clicáveis: o clique explica o porquê. */
+.floating-transport-btn.is-locked {
+  opacity: 0.35;
+}
+
+.sound-settings-actions {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.control-note {
+  margin: 10px 0 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--text-faint);
+}
+
+/* o mesmo parágrafo vira aviso quando o navegador não tem AudioWorklet e
+   o pitch fica sem motor */
+.control-note.is-warning {
+  color: #ffb84d;
+}
+
+
+
+/* respeita quem pediu menos movimento no sistema */
+@media (prefers-reduced-motion: reduce) {
+  .sync-prompt-dot,
+  .track-num-playing i,
+  .drop-overlay { animation: none; }
+  .track-uploader,
+  .wave-line { transition: none; }
+  .modal-tabs::after { transition: none; }
+  /* a auréola fica, mas parada: a cor continua informando, o movimento é
+     que incomoda quem pediu menos animação */
+  .room-cover-ambient { animation: none; }
+}
+
+@media (max-width: 720px) {
+  .track-uploader { margin: 0 6px 0 8px; }
+  .sync-prompt { width: calc(100% - 32px); justify-content: center; }
+
+  /* botão de menu com alvo de toque decente */
+  .track-action { --track-icon-size: 24px; }
+}
+

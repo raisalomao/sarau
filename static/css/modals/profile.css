@@ -1,0 +1,158 @@
+/* --- modal de perfil -------------------------------------------------- */
+.modal-card.profile-card {
+  display: flex;
+  flex-direction: column;
+  max-width: 400px;
+  min-height: 0;
+  max-height: calc(100dvh - 40px);
+  padding: 28px;
+  overflow-y: auto;
+}
+
+.profile-content,
+.profile-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.profile-content {
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1;
+  align-content: start;
+  row-gap: 12px;
+}
+.profile-details,
+.profile-preferences { min-width: 0; }
+
+.profile-preferences {
+  grid-column: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.profile-preferences .profile-theme-toggle { margin: 0; }
+
+.profile-actions {
+  flex-shrink: 0;
+  margin-top: 32px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.profile-avatar-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: 20px 0;
+}
+
+/* o avatar aqui é grande: é a coisa que muda quando se troca o nome, e
+   mostrá-lo do tamanho da fila não deixaria ver a mudança */
+.track-uploader.profile-avatar {
+  width: 80px;
+  height: 80px;
+  font-size: 19px;
+  margin: 0;
+  opacity: 1;
+}
+
+.profile-photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.profile-photo-btn {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--surface-hover);
+  color: var(--text);
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.profile-photo-btn.is-remove {
+  background: transparent;
+  color: var(--text-dim);
+}
+
+.profile-photo-btn:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+
+.profile-photo-btn:disabled { opacity: 0.5; cursor: default; }
+.profile-photo-hint { margin: 0; color: var(--text-faint); font-size: 11px; }
+
+.profile-logout {
+  margin: 0;
+}
+
+.profile-logout-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: none;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-dim);
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.profile-logout-btn > svg { flex-shrink: 0; }
+
+.profile-logout-btn:hover {
+  color: #ff6b6b;
+  background: rgba(255, 107, 107, 0.1);
+}
+
+@media (max-width: 600px) {
+  .modal-card.profile-card {
+    max-width: 400px;
+    min-height: 0;
+    max-height: calc(100dvh - 24px);
+    padding: 24px 18px;
+  }
+
+  .profile-content { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .profile-preferences { gap: 12px; padding-top: 0; }
+  .profile-actions { gap: 12px; margin-top: 24px; }
+}
+
+/* Telas baixas (notebook ~768px de altura, com a barra do navegador sobra
+   ~600px): o perfil passava da altura e aparecia uma barra de rolagem
+   dentro do cartão. Aqui ele fica mais compacto pra caber inteiro. */
+@media (max-height: 760px) {
+  .modal-card.profile-card { padding: 22px 24px; }
+  .modal-card.profile-card h2 { margin-bottom: 0; }
+  .profile-avatar-row { gap: 8px; margin: 12px 0; }
+  .track-uploader.profile-avatar { width: 64px; height: 64px; font-size: 16px; }
+  .profile-content { row-gap: 8px; }
+  .profile-preferences { gap: 8px; }
+  .profile-logout-btn { min-height: 46px; padding: 10px 14px; }
+  .profile-actions { margin-top: 16px; padding-top: 14px; }
+  .profile-actions .modal-btn-full { height: 46px; }
+}
+
+/* Se mesmo assim não couber (janela bem baixa), o cartão continua
+   rolando, mas sem desenhar a barra de rolagem. */
+.modal-card.profile-card {
+  scrollbar-width: none;
+}
+.modal-card.profile-card::-webkit-scrollbar { display: none; }
