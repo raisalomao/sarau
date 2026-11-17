@@ -1,0 +1,20 @@
+# Nada disto entra na imagem.
+.git
+.gitignore
+.venv
+venv
+__pycache__
+*.pyc
+
+# segredos e estado local: o .env de desenvolvimento NÃO pode ir junto,
+# senão o load_dotenv() do settings.py o leria dentro do contêiner
+.env
+.env.*
+db.sqlite3*
+
+# dados e saídas: em produção a mídia vive num volume
+media
+staticfiles
+artifacts
+Claude outputs
+node_modules

@@ -1,0 +1,110 @@
+# Produção / testes reais numa VPS. O docker-compose.yml da raiz continua
+# sendo o de desenvolvimento (só Redis e Postgres).
+#
+#   docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build
+#
+# Com separação de stems (precisa de bastante RAM, ver docs/deploy.md):
+#
+#   docker compose --env-file .env.production -f docker-compose.prod.yml --profile stems up -d --build
+
+name: sarau-prod
+
+x-app: &app
+  build:
+    context: .
+    target: web
+  image: sarau-web
+  env_file: .env.production
+  environment:
+    DATABASE_URL: postgres://sarau:${POSTGRES_PASSWORD}@db:5432/sarau
+  restart: unless-stopped
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SARAU_DOMAIN: ${SARAU_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - static:/srv/static:ro
+      - media:/srv/media:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+
+  web:
+    <<: *app
+    # Um processo só: migra, publica os estáticos, zera as conexões que
+    # sobraram do processo anterior e sobe o Daphne.
+    command: >
+      sh -c "python manage.py migrate --noinput
+      && python manage.py collectstatic --noinput
+      && python manage.py reset_room_connections
+      && exec daphne -b 0.0.0.0 -p 8000 --proxy-headers sarau_project.asgi:application"
+    volumes:
+      - media:/app/media
+      - static:/app/staticfiles
+
+  # metadados e waveform (fila padrão)
+  worker:
+    <<: *app
+    command: celery -A sarau_project worker -Q celery -l info --concurrency=2
+    volumes:
+      - media:/app/media
+
+  # separação de stems: só sobe com `--profile stems`
+  stems:
+    <<: *app
+    profiles: ["stems"]
+    build:
+      context: .
+      target: stems
+    image: sarau-stems
+    command: python manage.py stems_worker
+    volumes:
+      - media:/app/media
+      # pesos do modelo: baixados uma vez, não a cada recriação
+      - torch_cache:/root/.cache/torch
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: sarau
+      POSTGRES_USER: sarau
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sarau -d sarau"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  db_data:
+  media:
+  static:
+  caddy_data:
+  caddy_config:
+  torch_cache:

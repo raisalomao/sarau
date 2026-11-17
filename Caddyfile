@@ -1,0 +1,27 @@
+# Proxy de produção do Sarau: HTTPS automático (Let's Encrypt), estáticos,
+# mídia com Range e o resto (páginas, API e WebSocket) para o Daphne.
+#
+# SARAU_DOMAIN vem do .env.production.
+
+{$SARAU_DOMAIN} {
+	# saída do `collectstatic`
+	handle_path /static/* {
+		root * /srv/static
+		encode zstd gzip
+		file_server
+	}
+
+	# Áudio, capas e ZIPs de stems. O file_server responde Range (206), que
+	# é o que deixa o <audio> buscar uma posição. Sem `encode` aqui de
+	# propósito: comprimir áudio troca o Content-Length por chunked e
+	# quebra a busca — o mesmo motivo do SmartGZipMiddleware.
+	handle_path /media/* {
+		root * /srv/media
+		file_server
+	}
+
+	# páginas, API e /ws/ (o reverse_proxy já trata o upgrade de WebSocket)
+	handle {
+		reverse_proxy web:8000
+	}
+}
