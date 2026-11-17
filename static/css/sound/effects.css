@@ -1,7 +1,3 @@
-/* =========================================================================
-   Efeitos sonoros
-   ====================================================================== */
-
 .fx-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -35,7 +31,6 @@
   transform: scale(0.96);
 }
 
-/* o pulso dura o tempo do efeito: enquanto se ouve, o botão fica aceso */
 .fx-btn.is-playing {
   background: #ffffff;
   color: #101010;
@@ -47,7 +42,6 @@
   line-height: 1;
 }
 
-/* ícone 3D: um pouco maior que o emoji, pra ler o volume e a luz */
 .fx-icone {
   width: 32px;
   height: 32px;
@@ -70,4 +64,3 @@
     grid-template-columns: repeat(3, 1fr);
   }
 }
-

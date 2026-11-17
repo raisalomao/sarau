@@ -1,14 +1,8 @@
-/* --- popover de volume --- */
-/* --- popover de volume (Container em formato de pílula) --- */
 .volume-wrap {
   position: relative;
   display: flex;
 }
 
-/* A pílula ENGLOBA o botão em vez de flutuar acima dele: ela desce até
-   atrás do ícone (o `padding-bottom` é justamente o espaço onde o botão
-   fica), então os dois viram uma peça só — e é o que dá sentido a clicar
-   no ícone pra mutar sem sair do controle. */
 .volume-popover {
   position: absolute;
   bottom: -7px;
@@ -17,7 +11,7 @@
   background: #252525;
   border: 1px solid var(--border);
   border-radius: 40px;
-  padding: 18px 0 46px;   /* os 46px de baixo são o assento do ícone */
+  padding: 18px 0 46px;
   width: 40px;
   display: flex;
   flex-direction: column;
@@ -26,13 +20,11 @@
   z-index: 100;
 }
 
-/* o botão precisa ficar POR CIMA da pílula, senão o clique cairia nela */
 #volumeBtn {
   position: relative;
   z-index: 101;
 }
 
-/* O traço do ícone identifica o mudo, mantendo o branco dos controles. */
 #volumeBtn.is-muted {
   color: #fff;
 }
@@ -47,26 +39,21 @@
   display: none;
 }
 
-/* Esconde o texto da porcentagem (100%) para ficar minimalista como na foto */
 .volume-popover span {
   display: none;
 }
 
-/* --- Estilizando a barra do volume em si --- */
 .volume-popover input[type="range"] {
-  -webkit-appearance: none; /* Remove o estilo padrão do navegador */
+  -webkit-appearance: none;
   appearance: none;
   writing-mode: vertical-lr;
   direction: rtl;
-  width: 4px; /* Deixa a trilha bem fininha */
-  height: 100px; /* Altura do controle */
+  width: 4px;
+  height: 100px;
   border-radius: 2px;
   outline: none;
   cursor: pointer;
 
-  /* A parte preenchida acende em amarelo. `appearance: none` apaga o
-     preenchimento nativo, então ele é refeito com um gradiente de duas
-     paradas no mesmo ponto — o JS só atualiza `--vol-pct`. */
   background: linear-gradient(
     to top,
     var(--sarau-playhead) var(--vol-pct, 100%),
@@ -74,7 +61,6 @@
   );
 }
 
-/* A "bolinha" (thumb) para navegadores Chrome, Edge, Safari */
 .volume-popover input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
@@ -86,7 +72,6 @@
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
 }
 
-/* A "bolinha" (thumb) para Firefox */
 .volume-popover input[type="range"]::-moz-range-thumb {
   width: 12px;
   height: 12px;
@@ -97,35 +82,24 @@
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
 }
 
-/* Exemplo de ajuste no CSS para remover fundo branco */
-/* --- Apenas para os ícones dentro da barra do player flutuante --- */
-
 #floatingPlayPause {
-    background-color: transparent; 
-    color: #ffffff; 
-    border: none; 
-    
-    /* Mantemos um tamanho confortável para conseguir clicar (ex: 32px) */
-    height: 32px; 
-    min-width: 32px; 
+    background-color: transparent;
+    color: #ffffff;
+    border: none;
+
+    height: 32px;
+    min-width: 32px;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
 }
 
-/* É aqui que a mágica acontece: diminui o tamanho visual do ícone */
 #floatingPlayPause svg {
-    width: 14px; /* Troque de 12px para 10px ou 14px até achar o tamanho ideal */
+    width: 14px;
     height: auto;
 }
-/* --- ficha da banda em foco (os DOIS equalizadores) -------------------
-   Nome do filtro à esquerda, os números à direita, em caixas, como num
-   analisador. Aparece igual em "Personalizar" e no Studio: é o mesmo
-   painel, e um layout por lado seria a mesma tela desenhada duas vezes.
 
-   Os valores em numerais tabulares porque eles MUDAM enquanto se arrasta —
-   com largura variável, a caixa inteira pulsava a cada décimo de dB. */
 .sarau-eq-ficha {
   display: flex;
   align-items: center;
@@ -169,14 +143,10 @@
   display: none;
 }
 
-/* o ganho acende quando sai de zero: é o único dos três que a pessoa mexe */
 .sarau-eq-db.is-ativo {
   color: var(--sarau-playhead, #fde047);
 }
 
-/* --- painel do equalizador ------------------------------------------
-   Título à esquerda, BYPASS à direita e o palco escuro embaixo. O canvas
-   desenha espectro, curva e bolinhas; o CSS cuida só da moldura. */
 .eq-panel {
   margin-bottom: 22px;
 }
@@ -192,8 +162,7 @@
 .eq-panel-title {
   margin: 0;
   font-size: 60px;
-  /* font-weight: 700; */
-  /* letter-spacing: -0.01em; */
+
   color: var(--text);
 }
 
@@ -208,8 +177,7 @@
   display: block;
   width: 100%;
   height: 190px;
-  /* o arraste das bolinhas é por pointer events: sem isto o mobile rola a
-     página em vez de mexer na curva */
+
   touch-action: none;
   cursor: grab;
 }
@@ -218,8 +186,6 @@
   cursor: grabbing;
 }
 
-/* Bypass no canto inferior esquerdo do palco. Fica por cima do canvas, e
-   por isso é discreto: o desenho é o assunto, ele é o interruptor. */
 .eq-bypass-btn {
   position: absolute;
   left: 14px;
@@ -250,7 +216,6 @@
   color: #101010;
 }
 
-/* --- estado "processando" nos botões do rodapé --- */
 .footer-btn.is-loading {
   opacity: 0.6;
   cursor: default;
@@ -263,4 +228,3 @@
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
-

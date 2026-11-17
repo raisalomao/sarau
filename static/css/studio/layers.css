@@ -1,4 +1,3 @@
-/* --- seções da coluna da direita --------------------------------------- */
 .studio-section {
   display: flex;
   flex-direction: column;
@@ -27,7 +26,6 @@
   max-width: 55%;
 }
 
-/* --- linhas de controle ------------------------------------------------ */
 .studio-row {
   display: flex;
   align-items: center;
@@ -58,9 +56,6 @@
   color: var(--text);
 }
 
-/* --- lista de camadas -------------------------------------------------- */
-/* O espaço reservado é fixo. Só a cortina cresce, sobre os efeitos:
-   a coluna e o equalizador não mudam de posição ou tamanho ao arrastar. */
 .studio-layers-section {
   --studio-layers-height: 110px;
   --studio-curtain-background: #191919;
@@ -82,8 +77,6 @@
   box-shadow: none;
 }
 
-/* O rodapé inteiro é opaco, inclusive nas laterais da pequena barra.
-   Recolhido cabe no vão entre seções; aberto faz parte da cortina. */
 .studio-layers-handle {
   display: flex;
   align-items: center;
@@ -123,8 +116,6 @@ html[data-theme="light"] .studio-layers-section { --studio-curtain-background: v
   overscroll-behavior: contain;
 }
 
-/* barra fina e discreta: ela vive dentro de um painel escuro e não deve
-   competir com o conteúdo */
 .studio-layers::-webkit-scrollbar {
   width: 6px;
 }
@@ -149,8 +140,6 @@ html[data-theme="light"] .studio-layers-section { --studio-curtain-background: v
   background: rgba(255, 255, 255, 0.03);
 }
 
-/* a camada selecionada é o assunto de todo o resto do painel, então ela é
-   marcada com a mesma cor da onda: branco pra base, vermelho pra gravação */
 .studio-layer.is-selected {
   border-color: rgba(239, 68, 68, 0.55);
   background: rgba(239, 68, 68, 0.08);
@@ -213,26 +202,11 @@ html[data-theme="light"] .studio-layers-section { --studio-curtain-background: v
   color: #fca5a5;
 }
 
-
-/* Janela baixa (notebook): a lista mostra UMA camada por vez e rola pras
-   outras. Os ~58px da segunda linha vão pro painel de Efeitos, que sobe e
-   deixa o equalizador aparecer inteiro. A altura continua fixa, então o
-   modal segue sem crescer quando se adiciona camada. */
 @media (max-height: 780px) {
   .studio-layers-section { --studio-layers-height: 52px; }
 }
 
-/* volume na própria linha da camada (tirado de Ajustes): o nome encolhe
-   com reticências, o slider fica com a largura que sobra */
-/* Colunas FIXAS, pra o slider de volume começar e terminar no mesmo x
-   em todas as camadas: o nome tem uma largura só (a do texto mais
-   longo entre as camadas), o slider fica com o resto e, na faixa
-   original, um espaço vazio do tamanho da lixeira segura o fim dele no
-   mesmo lugar das gravações. Nome longo demais ganha reticências. */
 .studio-layer-pick {
-  /* a largura é a do texto MAIS LONGO entre as camadas, medida no JS
-     (studioAlinhaCamadas) — a mesma pra todas, e nem um pixel a mais: o
-     que sobra vai pro slider */
   flex: 0 0 var(--studio-nome-camada, 34%);
   max-width: 55%;
 }
@@ -254,7 +228,6 @@ html[data-theme="light"] .studio-layers-section { --studio-curtain-background: v
   color: var(--text);
 }
 
-/* a porcentagem vira campo no duplo clique (digitar o volume exato) */
 .studio-layer-vol-val { cursor: text; user-select: none; }
 .studio-layer-vol-campo {
   width: 38px;

@@ -1,7 +1,3 @@
-/* =========================================================================
-   Modal de configurações da sala
-   ====================================================================== */
-
 .modal-card.room-settings-card {
   max-width: 480px;
   text-align: left;
@@ -59,8 +55,6 @@
   color: var(--text-faint);
 }
 
-/* campo + botão de salvar na mesma linha: cada ajuste é independente e
-   salva sozinho, então o botão pertence ao campo, não ao modal */
 .room-settings-inline {
   display: flex;
   gap: 10px;
@@ -73,26 +67,13 @@
   min-width: 0;
 }
 
-/* --- lista de permissões ---------------------------------------------
-   Um cartão só, com as linhas separadas por fios.
-
-   Eram cinco caixas soltas no fundo do modal, e cada uma parecia um ajuste
-   com vida própria: o olho precisava reagrupá-las pra perceber que são a
-   MESMA pergunta feita cinco vezes ("o que um convidado pode fazer?"). O
-   fundo comum responde isso sem texto nenhum.
-
-   O fio é `border-top` a partir da SEGUNDA linha (e não `border-bottom` em
-   todas menos a última): assim a regra não precisa saber qual é a última —
-   `:first-child` é uma pergunta que o CSS responde sozinho, e acrescentar
-   uma permissão nova amanhã não exige mexer aqui. */
 .room-settings-list {
   display: flex;
   flex-direction: column;
   background: #252525;
-  /* teto de reserva: a altura de verdade (duas na Sala, três nas Permissões) é medida
-     no JavaScript, em `ajustaAlturaDasListas` */
+
   max-height: 260px;
-  /* referência do `offsetTop` das linhas, que é o que a medição usa */
+
   position: relative;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
@@ -101,8 +82,7 @@
 
 .room-settings-list .room-settings-switch-row {
   padding: 14px 16px;
-  /* centrado, e não alinhado ao topo: o interruptor responde a linha
-     inteira (rótulo + explicação), não só à primeira palavra dela */
+
   align-items: center;
 }
 
@@ -110,7 +90,6 @@
   border-top: 1px solid var(--border);
 }
 
-/* a dica respira um pouco do rótulo; solta, ela colava na linha de cima */
 .room-settings-list .room-settings-hint {
   margin-top: 3px;
   max-width: 46ch;
@@ -123,8 +102,6 @@
   gap: 16px;
 }
 
-/* O fio cinza separa os botões do conteúdo da aba: sem ele, "Deletar
-   sala" e "Salvar" pareciam mais uma linha do cartão de cima. */
 .room-settings-actions {
   margin-top: 20px;
   padding-top: 20px;
@@ -133,14 +110,11 @@
   gap: 10px;
 }
 
-/* os dois dividem a linha: nenhum é mais "o" botão que o outro, e o
-   destrutivo fica claramente separado por cor, não por tamanho */
 .room-settings-actions .modal-btn-full {
   flex: 1;
   margin: 0;
 }
 
-/* --- interruptor ---------------------------------------------------- */
 .sarau-switch {
   flex-shrink: 0;
   width: 46px;
@@ -153,9 +127,6 @@
   transition: background 0.18s ease;
 }
 
-/* Ligado é VERDE, e não o azul do acento: o acento quer dizer "é aqui que
-   você está", e um interruptor não é um lugar — é um sim ou um não. Verde
-   se lê como sim sem precisar ler o rótulo ao lado. */
 .sarau-switch.is-on {
   background: var(--sarau-on);
 }
@@ -173,10 +144,6 @@
   transform: translateX(19px);
 }
 
-/* Interruptor que DEPENDE de outro (a auréola depende da capa): apagado e
-   sem cursor de clique, mas ainda na tela e ainda legível. Esconder a
-   linha faria a opção parecer que deixou de existir — e ela existe, só
-   está esperando a de cima. */
 .sarau-switch:disabled {
   cursor: not-allowed;
   opacity: 0.45;
@@ -186,12 +153,6 @@
   opacity: 0.55;
 }
 
-/* O interruptor fica NA LINHA do rótulo também no celular.
-   Empilhado (era o que esta faixa fazia), ele caía embaixo da explicação,
-   encostado à esquerda, e deixava de ser óbvio a qual ajuste responde —
-   ainda mais com dois deles seguidos, cada um com três linhas de texto.
-   Cabe deitado: o interruptor tem 46px e o texto quebra no que sobra.
-   É a mesma razão que já valia pro cartão de permissões. */
 @media (max-width: 480px) {
   .room-settings-switch-row {
     flex-direction: row;
@@ -203,4 +164,3 @@
     padding: 13px 14px;
   }
 }
-

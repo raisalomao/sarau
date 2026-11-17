@@ -1,11 +1,3 @@
-/* =========================================================================
-   Tooltip próprio
-   =========================================================================
-   O `title` nativo não dá pra posicionar nem limitar: ele aparece onde o
-   sistema quiser, some sozinho e chega a cobrir o botão que o gerou. Aqui
-   existe UM balão só na página inteira (impossível dois se sobreporem),
-   com a largura do texto até um teto, sempre encaixado dentro da tela.
-   ====================================================================== */
 .sarau-tooltip {
   position: fixed;
   z-index: 400;
@@ -22,7 +14,7 @@
   line-height: 1.35;
   text-align: center;
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
-  pointer-events: none;   /* nunca rouba o hover de quem o abriu */
+  pointer-events: none;
   opacity: 0;
   transform: translateY(-3px);
   transition: opacity 0.12s ease, transform 0.12s ease;
@@ -32,4 +24,3 @@
   opacity: 1;
   transform: translateY(0);
 }
-

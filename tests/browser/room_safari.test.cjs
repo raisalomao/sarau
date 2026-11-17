@@ -30,9 +30,9 @@ test(`${audioBrowser} guest keeps audible output without periodic rate changes o
   const login = async (page, username) => {
     await page.goto('http://127.0.0.1:8765/rooms/');
     await page.locator('#showFormBtn').click();
-    await page.locator('[name=username]').fill(username);
-    await page.locator('[name=password]').fill('browser-test-password');
-    await page.locator('button[type=submit]').click();
+    await page.locator('#loginForm [name=username]').fill(username);
+    await page.locator('#loginForm [name=password]').fill('browser-test-password');
+    await page.locator('#loginForm button[type=submit]').click();
     await page.waitForSelector('#sarauPage');
   };
   try {

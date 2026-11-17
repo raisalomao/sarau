@@ -1,13 +1,3 @@
-    /* =====================================================================
-       Waveform: a barra inteira é a área de arraste
-       =====================================================================
-       Antes existia um <input type="range"> invisível por cima. Ele
-       resolvia o clique, mas o arraste dependia do thumb (que ninguém
-       enxergava) e o `change` só chegava no fim. Agora o container ouve
-       pointer events direto: clicar salta pro ponto, arrastar percorre a
-       faixa pra frente e pra trás, e o mesmo código atende mouse, caneta
-       e toque.
-       ================================================================== */
     .waveform-container {
       position: relative;
       width: 160px;
@@ -15,8 +5,8 @@
       flex-shrink: 0;
       user-select: none;
       cursor: pointer;
-      touch-action: none;    /* sem isso o mobile rola a página no arraste */
-      color: #959595;        /* Cor base das barrinhas (currentColor) */
+      touch-action: none;
+      color: #959595;
       border-radius: 6px;
       transition: opacity 0.15s ease;
     }
@@ -26,8 +16,6 @@
       outline-offset: 3px;
     }
 
-    /* enquanto arrasta, a onda inteira acende um pouco: dá o retorno de
-       que o gesto foi capturado, mesmo com o dedo cobrindo a barra */
     .waveform-container.is-scrubbing {
       cursor: grabbing;
     }
@@ -44,14 +32,10 @@
       transition: opacity 0.12s linear;
     }
 
-    /* a agulha não tem transição: durante o arraste ela precisa colar no
-       dedo, e um atraso de 120ms aqui viraria borracha */
     .wave-head {
       pointer-events: none;
     }
 
-    /* alvo maior no toque sem mudar o desenho: a área clicável passa a
-       ter altura de dedo, a onda continua com 44px */
     .waveform-container::before {
       content: '';
       position: absolute;
@@ -86,7 +70,6 @@
       color: var(--sarau-playhead);
     }
 
-  /* --- Sistema de Abas do Modal --- */
   .modal-tabs {
     display: flex;
     gap: 8px;
@@ -106,7 +89,7 @@
     border-radius: var(--radius-md);
     transition: all 0.15s ease;
     font-family: inherit;
-    flex: 1; /* Faz os dois botões dividirem o espaço 50/50 */
+    flex: 1;
   }
 
   .modal-tab:hover {
@@ -119,14 +102,10 @@
     background: var(--text);
   }
 
-  /* Oculta as páginas inativas */
   .modal-tab-content {
     display: none;
   }
 
-  /* Mostra a página ativa. A direção da entrada segue a direção do
-     clique: ir pra aba da direita traz o conteúdo da direita, voltar
-     traz da esquerda. */
   .modal-tab-content.active {
     display: block;
     animation: sarau-tab-in-right 0.22s cubic-bezier(0.2, 0.8, 0.3, 1);
@@ -136,7 +115,6 @@
     animation-name: sarau-tab-in-left;
   }
 
-  /* indicador que desliza por baixo da aba ativa */
   .modal-tabs {
     position: relative;
   }
@@ -173,7 +151,6 @@
 
     @media (hover: hover) {
       .play-btn:hover {
-        /* transform: scale(1.05); */
         background: rgb(206, 206, 206);
       }
     }
@@ -184,11 +161,6 @@
       fill: currentColor;
     }
 
-    /* `width: 100%` junto com `margin-left: 24px` fazia a linha medir 24px
-       A MAIS que a coluna: ela vazava pela direita, e o botão de
-       "Configurações de som" terminava depois do botão de play, que fica
-       colado na borda. Sem a largura fixa, a linha ocupa o que sobra e as
-       duas bordas voltam a coincidir. */
     .actions-row {
       display: flex;
       gap: 16px;
@@ -197,8 +169,6 @@
       flex-wrap: wrap;
     }
 
-    /* os dois botões dividem a linha em partes iguais: o último termina
-       exatamente onde o play termina */
     .actions-row .add-track-btn {
       flex: 1;
       justify-content: center;
@@ -219,10 +189,9 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      
-      /* --- AS MUDANÇAS ESTÃO AQUI --- */
-      flex: 1; /* Faz os botões crescerem e dividirem o espaço igualmente */
-      white-space: nowrap; /* Evita que o texto do botão quebre em duas linhas */
+
+      flex: 1;
+      white-space: nowrap;
     }
 
     @media (hover: hover) {
@@ -276,4 +245,3 @@
       color: var(--text-dim);
       font-size: 10.5px;
     }
-

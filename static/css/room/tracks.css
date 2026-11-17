@@ -14,47 +14,56 @@
       color: var(--text-faint);
     }
 
-    .track-item.is-dragging {
-      opacity: 0.4;
+    .track-item.is-dragging,
+    .queue-track-item.is-dragging {
+      height: 0;
+      min-height: 0;
+      padding-top: 0;
+      padding-bottom: 0;
+      border-width: 0;
+      overflow: hidden;
+      visibility: hidden;
     }
 
-    .track-item.drag-over-top {
-      border-top: 2px solid var(--accent);
+    .track-list > .track-item.is-dragging {
+      margin-top: -2px;
     }
 
-    .track-item.drag-over-bottom {
-      border-bottom: 2px solid var(--accent);
+    .sarau-drag-slot {
+      flex-shrink: 0;
+      border-radius: var(--radius-md);
     }
 
-    /* Soltar EM CIMA (substituir a versão) é outro gesto que soltar ENTRE
-       (reordenar), então é outro desenho: a linha inteira acende, em vez
-       de uma guia aparecer numa borda. A moldura cheia diz "é ESTA faixa
-       que vai mudar"; a guia fina diz "vai entrar aqui no meio". */
+    .sarau-drag-ghost {
+      position: fixed;
+      z-index: 10000;
+      margin: 0;
+      pointer-events: none;
+      box-sizing: border-box;
+      background: #2a2a2a;
+      border-radius: var(--radius-md);
+      cursor: grabbing;
+      will-change: transform;
+    }
+
+    html[data-theme="light"] .sarau-drag-ghost {
+      background: var(--surface);
+    }
+
     .track-item.drag-over-replace {
       box-shadow: inset 0 0 0 2px var(--accent);
       background: color-mix(in srgb, var(--accent) 12%, transparent);
       border-radius: 10px;
     }
 
-    /* Enquanto se arrasta, nada de seleção de texto: o gesto é longo e sem
-       isto ele ia pintando os nomes das faixas pelo caminho. */
     body.sarau-arrastando {
       user-select: none;
       -webkit-user-select: none;
     }
 
-    /* Só ENQUANTO arrasta o cursor vira mão fechada. Parado ele continua
-       sendo o dedinho: o que se faz numa faixa é clicar pra tocar, e
-       arrastar é a segunda coisa — anunciar a segunda o tempo todo
-       esconderia a primeira.
-
-       Nada de `touch-action` aqui: no toque a lista continua rolando com o
-       dedo, como sempre, e quem quiser reordenar usa o mouse. Travar a
-       rolagem pra ganhar o arraste seria uma troca ruim num lugar onde
-       rolar é o que mais se faz. */
-    .track-item.is-dragging,
-    .queue-track-item.is-dragging {
-      cursor: grabbing;
+    body.sarau-arrastando,
+    body.sarau-arrastando * {
+      cursor: grabbing !important;
     }
 
     .track-list {
@@ -62,7 +71,6 @@
       flex-direction: column;
       gap: 2px;
       margin-left: 0;
-      /* Garanta que não existam regras de max-height ou overflow-y aqui! */
     }
 
     .track-list::-webkit-scrollbar {
@@ -118,10 +126,6 @@
       height: 16px;
     }
 
-    /* No hover, o número vira um play: a linha inteira já é clicável, e o
-       ícone diz o que vai acontecer sem precisar de um botão a mais.
-       Só no ponteiro fino — no toque não existe "passar por cima", e o
-       ícone ficaria preso na última linha tocada. */
     .track-num-play {
       display: none;
       color: var(--text);
@@ -136,8 +140,6 @@
         display: block;
       }
 
-      /* "Deixar as pessoas mudarem o som" desligada: clicar na linha não
-         troca a faixa, então o número não promete um play que não vem. */
       .track-list.is-change-locked .track-item:hover:not(.is-current) .track-num-digit {
         display: inline;
       }
@@ -192,7 +194,6 @@
       margin-top: 4px;
     }
 
-    /* tamanho único pro kebab e pro avatar de quem subiu */
     .track-list { --track-icon-size: 22px; }
 
     .track-action {
@@ -209,8 +210,6 @@
       border-radius: var(--radius-full);
       cursor: pointer;
 
-      /* sempre visível: antes só aparecia no hover, o que no touch
-         significava um botão que não existia */
       opacity: 1;
       transition: color 0.15s ease, background 0.15s ease;
     }
@@ -227,3 +226,16 @@
       }
     }
 
+    @keyframes sarau-faixa-entra {
+      from { opacity: 0; transform: translateY(-20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .track-list.is-entrando > .track-item {
+      animation: sarau-faixa-entra 0.6s cubic-bezier(0.25, 0.8, 0.3, 1) both;
+      animation-delay: calc(min(var(--entrada, 0), 10) * 90ms);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .track-list.is-entrando > .track-item { animation: none; }
+    }

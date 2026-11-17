@@ -1,7 +1,3 @@
-/* --- abas e layout do modal de configurações da sala ------------------ */
-/* Duas conversas diferentes: como a sala É e o que os outros PODEM fazer
-   nela. Empilhados numa coluna só, os interruptores faziam o modal passar
-   da altura da tela. */
 .room-settings-tabs {
   display: flex;
   gap: 6px;
@@ -40,8 +36,6 @@
   display: flex;
 }
 
-/* os dois limites dividem a linha: são dois números curtos, e um embaixo
-   do outro só gastava altura */
 .room-settings-duo {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -56,17 +50,10 @@
   }
 }
 
-
-/* o espaço do erro só existe quando há erro: vazio, ele empurrava o
-   rodapé pra baixo e o modal parecia ter um buraco */
 #settingsError:empty {
   display: none;
 }
 
-/* Sem realce de hover: o título é um título, e piscar um fundo a cada
-   passada do mouse fazia o nome da faixa parecer um botão. O campo só se
-   revela quando está de fato em edição (no foco) — antes disso, o cursor
-   de texto já é o convite. */
 .studio-track-title.is-editable {
   cursor: text;
 }
@@ -75,11 +62,6 @@
   background: rgba(255, 255, 255, 0.09);
 }
 
-/* Personalizar: Equalizador e Efeitos com a MESMA altura. As abas ocupam
-   a mesma célula da grade — a célula tem a altura da mais alta — e só a
-   ativa aparece. Com display:none nas outras, o modal mudava de tamanho a
-   cada troca de aba. A aba "Sons" (#tab-efeitos) está fora do modal por
-   enquanto, então não entra na conta. */
 #soundSettingsModal .sound-tab-panels {
   display: grid;
 }
@@ -92,7 +74,4 @@
 #soundSettingsModal .sound-tab-panels > .modal-tab-content.active {
   visibility: visible;
   pointer-events: auto;
-}
-#soundSettingsModal .sound-tab-panels > #tab-efeitos {
-  display: none;
 }

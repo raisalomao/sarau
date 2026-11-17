@@ -1,10 +1,4 @@
 {% load static sarau_extras %}
-{% comment %}
-Ícone do site em todas as páginas, a partir de static/img/sarau.png.
-O .ico cobre abas/favoritos (16–256px); os PNGs menores são cópias
-redimensionadas do sarau.png (o original tem 1254px / ~1,7MB, pesado
-demais pra ícone) — regenerar se a imagem mudar.
-{% endcomment %}
 <link rel="icon" type="image/x-icon" href="{% static_v 'img/sarau.ico' %}">
 <link rel="icon" type="image/png" sizes="192x192" href="{% static_v 'img/sarau-192.png' %}">
 <link rel="apple-touch-icon" sizes="180x180" href="{% static_v 'img/sarau-180.png' %}">

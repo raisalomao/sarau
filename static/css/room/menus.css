@@ -1,10 +1,6 @@
     .room-menu {
       z-index: 150;
 
-      /* Antes: `min-height: 160px` + `space-evenly`. O menu de faixa tem
-         UM botão e nascia com a altura de um menu de quatro, com o botão
-         boiando no meio. Agora a altura é a soma dos botões — o menu
-         acompanha quantos botões ele realmente tem. */
       width: max-content;
       min-width: 170px;
       max-width: min(280px, calc(100vw - 24px));
@@ -19,9 +15,9 @@
       animation: sarau-pop-in 0.16s cubic-bezier(0.2, 0.8, 0.3, 1);
 
       display: flex;
-      flex-direction: column;   /* Empilha os botões verticalmente */
+      flex-direction: column;
       gap: 2px;
-      align-items: stretch;     /* Estica os botões para ocuparem toda a largura do menu */
+      align-items: stretch;
     }
 
     .room-menu[hidden] {
@@ -53,13 +49,7 @@
       color: #ff6b6b;
     }
 
-    /* Enquanto sobe, o indicador fica DISCRETO: a linha ainda não é uma
-       faixa de verdade e não deve competir com as que já estão na fila.
-       Erro é a exceção — aí o texto acende em vermelho (.is-failed). */
     .track-date.is-uploading {
-      /* a MESMA cor do "Hoje"/"Ontem" das faixas prontas: a linha que sobe
-         ocupa o lugar da data, então usar outro tom fazia a lista parecer
-         de dois tipos */
       color: var(--text-faint);
       font-variant-numeric: tabular-nums;
       display: inline-flex;

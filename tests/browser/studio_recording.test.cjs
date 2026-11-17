@@ -12,9 +12,9 @@ test('recorded clicks stay aligned at zero and mid-track, including uploaded tak
   try {
     await page.goto('http://127.0.0.1:8765/rooms/');
     await page.locator('#showFormBtn').click();
-    await page.locator('[name=username]').fill('browser-test');
-    await page.locator('[name=password]').fill('browser-test-password');
-    await page.locator('button[type=submit]').click();
+    await page.locator('#loginForm [name=username]').fill('browser-test');
+    await page.locator('#loginForm [name=password]').fill('browser-test-password');
+    await page.locator('#loginForm button[type=submit]').click();
     await page.locator('.room-card').filter({ hasText: 'Estúdio da Praça' }).click();
     await page.waitForFunction(() => typeof player !== 'undefined' && player.socket?.readyState === 1);
     await page.evaluate(() => abreStudio(QUEUE[0].track_id));

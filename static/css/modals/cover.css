@@ -1,11 +1,3 @@
-/* =========================================================
-   SELETOR DE CAPA DA SALA
-   =========================================================
-   Layout do modal: miniaturas das capas recentes na lateral
-   esquerda, a capa em foco grande no centro, a data + "Opções"
-   logo abaixo dela e as ações (Upload / Câmera / Concluído) no
-   rodapé.
-   ========================================================= */
 html:has(#coverModal:not([hidden])) {
   overflow: hidden;
 }
@@ -59,17 +51,11 @@ html:has(#coverModal:not([hidden])) {
   gap: 18px;
 }
 
-/* --- miniaturas recentes ---
-   A coluna guarda a largura MESMO VAZIA. Sem isso, uma sala recém-criada
-   (sem capa nenhuma) deixava a coluna com 0px, o palco ficava 70px mais
-   largo e — como o preview é quadrado (`aspect-ratio: 1`) — 70px mais
-   ALTO. O modal nascia grande e encolhia sozinho assim que a primeira
-   capa entrava. */
 .cover-recents {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  flex: 0 0 52px;   /* mesma largura de .cover-thumb */
+  flex: 0 0 52px;
   padding-top: 2px;
 }
 
@@ -101,14 +87,12 @@ html:has(#coverModal:not([hidden])) {
   }
 }
 
-/* a capa em uso agora fica marcada com o contorno claro */
 .cover-thumb.is-current,
 .cover-thumb.is-focused {
   opacity: 1;
   border-color: rgba(255, 255, 255, 0.9);
 }
 
-/* --- capa em foco --- */
 .cover-stage {
   flex: 1;
   min-width: 0;
@@ -117,7 +101,6 @@ html:has(#coverModal:not([hidden])) {
   flex-direction: column;
 }
 
-/* O quadrado cabe na largura E na altura restantes, sem empurrar o rodapé. */
 .cover-media {
   flex: 1;
   min-height: 0;
@@ -177,8 +160,6 @@ html:has(#coverModal:not([hidden])) {
   color: var(--accent);
 }
 
-/* --- câmera --- */
-/* o vídeo ocupa o lugar do preview enquanto a câmera está ligada */
 .cover-stage.is-camera > .cover-media,
 .cover-stage.is-camera .cover-added-row {
   display: none;
@@ -198,7 +179,6 @@ html:has(#coverModal:not([hidden])) {
   container-type: normal;
 }
 
-/* Vídeo e botões usam a mesma largura, inclusive em janelas baixas. */
 .cover-camera video,
 .cover-camera-actions {
   width: min(100cqw, calc(100cqh - var(--camera-controls-height) - var(--camera-controls-gap)));
@@ -212,12 +192,8 @@ html:has(#coverModal:not([hidden])) {
   background: #000;
   display: block;
 
-  /* Espelhado, como um espelho de verdade: é assim que a pessoa espera se
-     ver. A captura aplica o MESMO espelho (ver modals/cover.js), então a
-     foto sai idêntica ao que estava na tela — o que se via não pode ser
-     diferente do que foi salvo. */
   transform: scaleX(-1);
-  transform: scaleX(-1);   /* espelhado: é assim que a pessoa se vê */
+  transform: scaleX(-1);
 }
 
 .cover-camera-actions {
@@ -235,7 +211,6 @@ html:has(#coverModal:not([hidden])) {
   justify-content: center;
 }
 
-/* --- rodapé --- */
 .cover-modal-actions {
   display: flex;
   flex-shrink: 0;
@@ -297,8 +272,6 @@ html:has(#coverModal:not([hidden])) {
   background: #e1e1e1;
 }
 
-/* o menu "Opções" abre por cima do modal (o .room-menu padrão fica em
-   z-index 150, abaixo do overlay de modal, que é 200) */
 #coverOptionsMenu {
   z-index: 260;
 }
@@ -314,9 +287,6 @@ html:has(#coverModal:not([hidden])) {
   display: none;
 }
 
-/* enquanto o upload está em curso, o modal inteiro fica "ocupado".
-   A classe é posta no overlay (#coverModal), não no card — é ele que o JS
-   tem em mãos. */
 #coverModal.is-busy {
   cursor: progress;
 }
@@ -341,7 +311,6 @@ html:has(#coverModal:not([hidden])) {
     gap: 14px;
   }
 
-  /* no celular as recentes viram uma fileira embaixo da capa */
   .cover-recents {
     flex-direction: row;
     padding-top: 0;
@@ -388,5 +357,3 @@ html:has(#coverModal:not([hidden])) {
   .cover-modal-actions .cover-action-btn,
   .cover-done-btn { padding: 9px 10px; font-size: 12px; }
 }
-
-
