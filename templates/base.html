@@ -3,24 +3,12 @@
 <html lang="pt-br">
 <head>
   <meta charset="UTF-8">
-  {% comment %}
-  `viewport-fit=cover` faz o conteúdo ir até a borda FÍSICA da tela, por
-  baixo do entalhe e do risco do iPhone — é o que liga as variáveis
-  `env(safe-area-inset-*)` usadas no CSS pra afastar dali o que fica
-  encostado embaixo (o tocador flutuante, o fim da lista). Sem ele, o
-  navegador reserva as faixas sozinho, as variáveis valem zero e sobra uma
-  tarja preta.
-
-  `maximum-scale`/`user-scalable` NÃO entram aqui de propósito: travar o
-  zoom tira de quem enxerga pouco o único recurso que sempre funciona.
-  Quem evita o zoom automático do iOS no foco de um campo é a fonte de
-  16px nos campos (ver sarau.css), não a proibição de ampliar.
-  {% endcomment %}
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>[{% block title %}sarau{% endblock %}]</title>
   <script src="{% static_v 'js/shared/theme.js' %}"></script>
   {% include "assets/_base_styles.html" %}
   {% include "assets/_favicon.html" %}
+  {% include "assets/_share_meta.html" %}
   {% block extra_css %}{% endblock %}
   <link rel="stylesheet" href="{% static_v 'css/base/theme.css' %}">
 </head>

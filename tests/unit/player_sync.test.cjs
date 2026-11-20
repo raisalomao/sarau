@@ -377,3 +377,63 @@ test('clock jitter cannot restart Safari decoding by writing playbackRate every 
   assert.equal(writes, 0, 'the synchronization timer must never change playbackRate');
   assert.equal(rate, 1);
 });
+
+test('start lag between the tolerances is corrected once, and only right after a start', () => {
+  const { p, tick, advance, emit } = setup();
+  p._applyState();                      // entrada na sala: seek para o alvo e play
+  assert.equal(p.audioEl.currentTime, 30);
+  emit('seeked');                       // a busca terminou na hora: custo ~0
+  advance(1100);                        // passa o tempo de acomodação; alvo agora é 31,1 s
+  p.audioEl.currentTime = 30.9;         // o áudio começou 200 ms atrasado
+  tick(); tick(); tick();
+  assert.equal(p.audioEl.currentTime, 31.1, 'lag below HARD_SEEK_S must be fixed after a start');
+  advance(1100);                        // alvo 32,2 s
+  p.audioEl.currentTime = 32.0;         // novo atraso de 200 ms, já fora do início
+  tick(); tick(); tick();
+  assert.equal(p.audioEl.currentTime, 32.0, 'the fine correction is one-shot');
+});
+
+test('a start that lands within tolerance disarms the fine correction', () => {
+  const { p, tick, advance } = setup();
+  p._applyState();
+  advance(1100);
+  p.audioEl.currentTime = 31.07;        // 30 ms de diferença: alinhado
+  tick();
+  p.audioEl.currentTime = 30.9;         // depois aparece um desvio de 200 ms
+  tick(); tick(); tick();
+  assert.equal(p.audioEl.currentTime, 30.9);
+});
+
+test('sound-only updates never arm the start correction', () => {
+  const { p, tick, advance } = setup();
+  p._handleMessage({ type: 'playback.update', action: 'set_speed', state: { ...p.state } });
+  advance(1100);
+  p.audioEl.currentTime = 30.9;         // 200 ms de atraso sem ter havido início
+  tick(); tick(); tick();
+  assert.equal(p.audioEl.currentTime, 30.9);
+});
+
+test('the start correction is skipped when a seek costs as much as it would fix', () => {
+  const { p, tick, advance, emit } = setup();
+  p.audioEl.currentTime = 25;           // força a busca do início a acontecer
+  p._applyState();
+  advance(180);                         // aparelho lento: 180 ms parado até voltar a tocar
+  emit('playing');
+  advance(1100);                        // alvo agora é 31,28 s
+  p.audioEl.currentTime = 31.08;        // começou 200 ms atrasado
+  tick(); tick(); tick();
+  assert.equal(p.audioEl.currentTime, 31.08, 'a 180 ms seek cannot fix a 200 ms lag');
+});
+
+test('waiting for network data after a start does not count as seek cost', () => {
+  const { p, tick, advance, emit } = setup();
+  p.audioEl.currentTime = 25;
+  p._applyState();                      // busca para um trecho ainda não baixado
+  emit('waiting');
+  advance(230);                         // 230 ms esperando a rede
+  emit('playing');
+  advance(1100);                        // alvo 31,33 s
+  p.audioEl.currentTime = 31.1;         // começou 230 ms atrasado
+  tick(); tick(); tick();
+  assert.equal(p.audioEl.currentTime, 31.33, 'with the data now buffered, one fine seek fixes it');
+});

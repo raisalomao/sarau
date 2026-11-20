@@ -28,9 +28,9 @@ test('recent listening, pinning, mobile footer, permissions and muted icon', asy
   try {
     await page.goto('http://127.0.0.1:8765/rooms/');
     await page.locator('#showFormBtn').click();
-    await page.locator('[name=username]').fill('browser-test');
-    await page.locator('[name=password]').fill('browser-test-password');
-    await page.locator('button[type=submit]').click();
+    await page.locator('#loginForm [name=username]').fill('browser-test');
+    await page.locator('#loginForm [name=password]').fill('browser-test-password');
+    await page.locator('#loginForm button[type=submit]').click();
     await page.waitForSelector('.room-card');
     await page.locator('.room-card').filter({ hasText: 'Estúdio da Praça' }).click();
     await page.waitForFunction(() => player.socket?.readyState === 1);
@@ -57,7 +57,8 @@ test('recent listening, pinning, mobile footer, permissions and muted icon', asy
     await page.screenshot({ path: 'artifacts/test-results/adjustments-muted.png', animations: 'disabled' });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.locator('#floatingPlayer .floating-player-info').click();
-    assert.equal(await page.locator('#volumeBtn').isVisible(), false);
+    assert.equal(await page.locator('#volumeBtn').isVisible(), true);
+    assert.equal(await page.locator('#floatingQueueBtn').isVisible(), false);
     await page.setViewportSize({ width: 1238, height: 602 });
     await page.keyboard.press('Escape');
     await page.locator('#volumePopover').waitFor({ state: 'hidden' });

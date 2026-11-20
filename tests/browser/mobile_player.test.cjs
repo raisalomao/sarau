@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const { mkdirSync } = require('node:fs');
 const { chromium } = require('playwright');
 
-test('mobile sheet centers the playhead, scrolls the wave and seeks only on release', async () => {
+test('mobile pill and sheet center the playhead, scroll the wave and seek only on release', async () => {
   mkdirSync('artifacts/test-results', { recursive: true });
   const browser = await chromium.launch({ channel: 'chrome', headless: true,
     args: ['--autoplay-policy=no-user-gesture-required'] });
@@ -14,13 +14,17 @@ test('mobile sheet centers the playhead, scrolls the wave and seeks only on rele
   try {
     await page.goto('http://127.0.0.1:8765/rooms/');
     await page.locator('#showFormBtn').click();
-    await page.locator('[name=username]').fill('browser-test');
-    await page.locator('[name=password]').fill('browser-test-password');
-    await page.locator('button[type=submit]').click();
+    await page.locator('#loginForm [name=username]').fill('browser-test');
+    await page.locator('#loginForm [name=password]').fill('browser-test-password');
+    await page.locator('#loginForm button[type=submit]').click();
     await page.locator('.room-card').filter({ hasText: 'Estúdio da Praça' }).click();
     await page.waitForFunction(() => typeof player !== 'undefined' && player._clockSamples.length === 5);
     await page.evaluate(() => playTrackId(QUEUE[0].track_id));
     await page.waitForFunction(() => !player.audioEl.paused);
+    // The pill already scrolls the wave past a fixed playhead.
+    await page.waitForFunction(() => document.querySelector('.wave-head')?.getAttribute('x1') === '83');
+    const pillBefore = await page.locator('.wave-bars').getAttribute('transform');
+    await page.waitForFunction(old => document.querySelector('.wave-bars').getAttribute('transform') !== old, pillBefore);
     await page.locator('.floating-player-info').click();
     await page.waitForFunction(() => document.querySelector('.wave-head')?.getAttribute('x1') === '83');
     const offset = () => page.locator('.wave-bars').getAttribute('transform');
@@ -48,12 +52,20 @@ test('mobile sheet centers the playhead, scrolls the wave and seeks only on rele
     assert(Math.abs(await page.evaluate(() => window.mobileSeekCalls[0]) - (position + 30) * 1000) < 100);
     assert.equal(await page.locator('.wave-head').getAttribute('x1'), '83');
 
-    assert.equal(await page.locator('#volumeBtn').isVisible(), false);
+    // In the sheet the queue button gives its place to the volume control.
+    assert.equal(await page.locator('#floatingQueueBtn').isVisible(), false);
+    assert.equal(await page.locator('#volumeBtn').isVisible(), true);
+    await page.locator('#volumeBtn').click();
+    await page.locator('#volumePopover').waitFor({ state: 'visible' });
+    await page.locator('#volumeSlider').fill('40');
+    assert.equal(await page.locator('#volumeVal').textContent(), '40%');
+    await page.locator('#volumeSlider').fill('100');
     assert.equal(await page.locator('#floatingPlayerHandle').isVisible(), false);
     await page.locator('#playerSheetBackdrop').click({ position: { x: 4, y: 4 } });
     await page.locator('#volumePopover').waitFor({ state: 'hidden' });
-    assert.equal(await offset(), 'translate(0 0)');
-    assert.notEqual(await page.locator('.wave-head').getAttribute('x1'), '83');
+    assert.equal(await page.locator('#floatingPlayer.is-expanded').count(), 0);
+    assert.notEqual(await offset(), 'translate(0 0)');
+    assert.equal(await page.locator('.wave-head').getAttribute('x1'), '83');
 
     for (const [width, height] of [[320, 568], [393, 852], [430, 932], [667, 375]]) {
       await page.setViewportSize({ width, height });
@@ -78,13 +90,14 @@ test('mobile sheet centers the playhead, scrolls the wave and seeks only on rele
       await page.locator('#playerSheetBackdrop').click({ position: { x: 4, y: 4 } });
     }
     await page.setViewportSize({ width: 393, height: 852 });
-    await page.locator('.floating-player-info').click();
+    // The queue stays on the pill and opens without expanding the sheet.
     await page.locator('#floatingQueueBtn').click();
     assert.equal(await page.locator('#floatingPlayer.is-expanded').count(), 0);
     await page.keyboard.press('Escape');
     await page.locator('.floating-player-info').click();
     await page.setViewportSize({ width: 1100, height: 800 });
-    assert.equal(await page.locator('#floatingPlayer.is-expanded').count(), 0);
+    // the media query change event arrives a moment after the resize
+    await page.waitForFunction(() => !floatingPlayer.classList.contains('is-expanded'));
     assert.equal(await offset(), 'translate(0 0)');
     await page.locator('#volumeBtn').click();
     await page.locator('#volumeSlider').fill('55');

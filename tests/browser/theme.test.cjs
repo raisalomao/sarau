@@ -7,10 +7,13 @@ const { chromium } = require('playwright');
 async function login(page) {
   await page.goto('http://127.0.0.1:8765/rooms/');
   await page.locator('#showFormBtn').click();
-  await page.locator('[name=username]').fill('browser-test');
-  await page.locator('[name=password]').fill('browser-test-password');
-  await page.locator('button[type=submit]').click();
+  await page.locator('#loginForm [name=username]').fill('browser-test');
+  await page.locator('#loginForm [name=password]').fill('browser-test-password');
+  await page.locator('#loginForm button[type=submit]').click();
   await page.waitForSelector('.room-card');
+  // os cartões aparecem antes de os scripts do fim da página rodarem; um
+  // clique no perfil antes disso não abre o modal
+  await page.waitForFunction(() => document.querySelector('#profileModal')?.dataset.profileMounted === 'true');
 }
 
 test('profile theme persists and applies to the room, player, mobile and persistent home', async () => {
@@ -86,7 +89,7 @@ test('profile theme persists and applies to the room, player, mobile and persist
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
     assert.equal(await page.evaluate(() => player === originalPlayer && !player.audioEl.paused), true);
     await homeToggle.click();
-    await page.locator('#home-profileModal [data-close-modal]').click();
+    await page.locator('#home-profileModal .profile-actions .is-cancel').click();
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({ path: 'artifacts/test-results/theme-home-mobile-light.png', animations: 'disabled' });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);

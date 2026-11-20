@@ -8,6 +8,7 @@
   <script src="{% static_v 'js/shared/theme.js' %}"></script>
   {% include "assets/_base_styles.html" %}
   {% include "assets/_favicon.html" %}
+  {% include "assets/_share_meta.html" %}
   <link rel="stylesheet" href="{% static_v 'css/pages/login.css' %}">
   <link rel="stylesheet" href="{% static_v 'css/base/theme.css' %}">
 </head>
@@ -80,7 +81,7 @@
             <span class="login-submit-label">Entrar</span>
             <span class="login-spinner" aria-hidden="true"></span>
           </button>
-          <button type="button" class="modal-btn-full is-ghost" data-close-modal>Cancelar</button>
+          <button type="button" class="modal-btn-full is-cancel" data-close-modal>Cancelar</button>
         </div>
       </form>
     </div>
@@ -125,7 +126,7 @@
             <span class="login-submit-label">Criar conta</span>
             <span class="login-spinner" aria-hidden="true"></span>
           </button>
-          <button type="button" class="modal-btn-full is-ghost" data-close-modal>Cancelar</button>
+          <button type="button" class="modal-btn-full is-cancel" data-close-modal>Cancelar</button>
         </div>
       </form>
     </div>

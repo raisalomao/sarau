@@ -17,9 +17,9 @@ test('profile photo previews, cancels, persists, replaces and returns to initial
   try {
     await page.goto('http://127.0.0.1:8765/rooms/');
     await page.locator('#showFormBtn').click();
-    await page.locator('[name=username]').fill('browser-test');
-    await page.locator('[name=password]').fill('browser-test-password');
-    await page.locator('button[type=submit]').click();
+    await page.locator('#loginForm [name=username]').fill('browser-test');
+    await page.locator('#loginForm [name=password]').fill('browser-test-password');
+    await page.locator('#loginForm button[type=submit]').click();
     await page.waitForSelector('.room-card');
     const dataUrl = await page.evaluate(() => {
       const canvas = document.createElement('canvas');
@@ -35,7 +35,7 @@ test('profile photo previews, cancels, persists, replaces and returns to initial
     await page.locator('#profilePhotoInput').setInputFiles(upload);
     await page.waitForFunction(() => document.querySelector('#profileAvatar img')?.naturalWidth > 0);
     assert.match(await page.locator('#profileAvatar img').getAttribute('src'), /^blob:/);
-    await page.locator('#profileModal [data-close-modal]').click();
+    await page.locator('#profileModal .profile-actions .is-cancel').click();
     assert.equal(profileRequests, 0, 'Cancel must not upload');
     await page.locator('#profileBtn').click();
     assert.equal(await page.locator('#profileAvatar img').count(), 0);
@@ -54,7 +54,7 @@ test('profile photo previews, cancels, persists, replaces and returns to initial
     await page.locator('#profileModal [data-theme-toggle]').click();
     await page.waitForFunction(() => getComputedStyle(document.getElementById('profileSaveBtn')).backgroundColor === 'rgb(32, 33, 39)');
     await page.screenshot({ path: 'artifacts/test-results/profile-photo-light.png' });
-    await page.locator('#profileModal [data-close-modal]').click();
+    await page.locator('#profileModal .profile-actions .is-cancel').click();
     await page.setViewportSize({ width: 1280, height: 800 });
 
     await page.locator('.room-card').filter({ hasText: 'Estúdio da Praça' }).click();
@@ -86,7 +86,7 @@ test('profile photo previews, cancels, persists, replaces and returns to initial
     await page.locator('#home-profileSaveBtn').click();
     await page.waitForFunction(() => document.querySelector('#home-profileError')?.textContent.includes('Não foi possível ler'));
     assert.equal(await page.locator('#home-profileSaveBtn').isEnabled(), true);
-    await page.locator('#home-profileModal [data-close-modal]').click();
+    await page.locator('#home-profileModal .profile-actions .is-cancel').click();
     await page.locator('#home-profileBtn').click();
     assert.equal(await page.locator('#home-profileAvatar img').getAttribute('src'), secondPhoto);
     await page.locator('#home-profilePhotoRemoveBtn').click();

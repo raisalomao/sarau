@@ -1,8 +1,3 @@
-    /* A página tem a altura exata da tela e o bloco central fica no meio
-       dela. O logo do topo sai do fluxo (absolute): antes a barra de 100px
-       + margem de 56px + o rodapé empurravam a página além da tela e
-       abriam uma barra de rolagem numa tela de um cartão só, com o
-       conteúdo fora do centro. */
     .login-page {
       position: relative;
       min-height: 100vh;
@@ -31,8 +26,7 @@
     }
 
     .login-page .topbar .logo { pointer-events: auto; }
-    /* theme.css pinta a barra no tema claro com html[data-theme] — mais
-       específico que a regra acima; aqui ela continua transparente */
+
     html[data-theme="light"] .login-page .topbar { background: none; }
 
     .login-center-wrap {
@@ -65,7 +59,7 @@
       height: 100%;
       object-fit: contain;
       display: block;
-      /* a imagem tem fundo transparente: sombra segue o contorno do disco */
+
       filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.22));
     }
 
@@ -101,8 +95,6 @@
       background: var(--surface-hover);
     }
 
-    /* Google/Apple desativados por enquanto: continuam visíveis,
-       mas com cara de indisponível (sem hover, sem clique). */
     .login-btn:disabled {
       opacity: 0.45;
       cursor: not-allowed;
@@ -145,8 +137,7 @@
       font-size: 13.5px;
       font-weight: 700;
       cursor: pointer;
-      /* text-decoration: underline;
-      text-underline-offset: 3px; */
+
       padding: 4px;
     }
 
@@ -164,16 +155,10 @@
       align-self: center;
     }
 
-/* No celular a altura da tela MUDA enquanto se rola (a barra de endereço
-   recolhe), e `100vh` é sempre a altura com ela recolhida: a página
-   nascia mais alta que o visível e abria rolagem numa tela que tem um
-   cartão só. `100dvh` é a altura de agora. */
 @media (max-width: 640px) {
   .login-page {
     min-height: 100dvh;
-    /* a mesma folga de 24px do `.app`: a barra do topo (o logo) sangra
-       até a borda com margem negativa de 24px, e com 20px aqui sobravam
-       4px de cada lado — rolagem horizontal numa tela de um cartão só */
+
     padding: 0 24px;
   }
 
@@ -182,8 +167,6 @@
     min-height: 0;
   }
 
-  /* no celular o logo fica em cima do bloco central, não do lado:
-     reserva a faixa dele pra os dois não se encostarem */
   .login-center-wrap {
     padding: 72px 0 24px;
   }
@@ -200,12 +183,6 @@
   }
 }
 
-/* ------------------------------------------------------------------
-   Modal "Entrar com usuário e senha"
-   Segue o padrão de modais do projeto (.modal-card.centered +
-   .modal-actions-stacked); aqui só o acabamento próprio do login:
-   campos com ícone, mostrar/esconder senha, foco com anel, carregando.
-   ------------------------------------------------------------------ */
 .login-modal-overlay {
   background: rgba(0, 0, 0, 0.45);
   backdrop-filter: blur(10px);
@@ -220,11 +197,10 @@
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
-/* linha cinza entre os campos e os botões */
 .login-modal-sep {
   border: 0;
   height: 1px;
-  /* --border quase some no fundo do cartão; um cinza um pouco mais claro */
+
   background: color-mix(in srgb, var(--text) 10%, transparent);
   margin: 0 0 18px;
 }
@@ -245,12 +221,11 @@
   padding: 0 44px 0 44px;
   border-radius: 14px;
   font-size: 15px;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  transition: border-color 0.15s ease, background 0.15s ease;
 }
 
 .modal-card.login-modal .login-field .modal-field:focus {
   border-color: color-mix(in srgb, var(--text) 35%, transparent);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--text) 8%, transparent);
 }
 
 .login-field-icon {
@@ -292,12 +267,8 @@
 .login-field-toggle[aria-pressed="true"] .eye-open { display: none; }
 .login-field-toggle[aria-pressed="true"] .eye-closed { display: block; }
 
-/* erro: borda e ícone em vermelho, sem mudar o tamanho de nada */
 .modal-card.login-modal .login-field.is-invalid .modal-field {
   border-color: rgba(255, 107, 107, 0.55);
-}
-.modal-card.login-modal .login-field.is-invalid .modal-field:focus {
-  box-shadow: 0 0 0 4px rgba(255, 107, 107, 0.12);
 }
 .login-field.is-invalid .login-field-icon { color: #ff7a7a; }
 
@@ -307,8 +278,6 @@
 .modal-card.login-modal .modal-btn-full { height: 50px; }
 .modal-card.login-modal .modal-btn-full.is-ghost { border-color: transparent; }
 
-/* botão Entrar carregando: o texto some e entra um anel girando,
-   o botão mantém a largura e a altura */
 .login-submit { position: relative; }
 .login-spinner {
   position: absolute;
@@ -342,7 +311,6 @@
   .login-submit.is-loading .login-spinner { animation-duration: 1.6s; }
 }
 
-/* tema claro: o gradiente escuro do cartão e a sombra pesada não servem */
 html[data-theme="light"] .modal-card.login-modal {
   background: var(--surface);
   box-shadow: 0 24px 60px rgba(20, 20, 30, 0.14);
