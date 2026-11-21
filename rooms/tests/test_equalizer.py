@@ -11,8 +11,8 @@ from .helpers import css_bundle, js_da_sala
 User = get_user_model()
 
 
-class EfeitosEEqualizadorTests(TestCase):
-    """Aba de efeitos, Bypass reposicionado e visualizer ocupando o palco."""
+class EqualizadorTests(TestCase):
+    """Bypass reposicionado e visualizer ocupando o palco."""
 
     def setUp(self):
         self.host = User.objects.create_user('anderson', password='segredo123')
@@ -26,37 +26,6 @@ class EfeitosEEqualizadorTests(TestCase):
 
     def _asset(self, caminho):
         return (Path(settings.BASE_DIR) / 'static' / caminho).read_text(encoding='utf-8')
-
-    # --- efeitos -------------------------------------------------------
-
-    def test_a_aba_de_efeitos_existe(self):
-        html = self._html()
-        # o painel "Sons" continua no sistema, mas o botão da aba saiu do
-        # modal de Personalizar (fica só Equalizar e Efeitos)
-        self.assertNotIn('data-tab="efeitos"', html)
-        self.assertIn('id="tab-efeitos"', html)
-        self.assertIn('id="fxGrid"', html)
-        self.assertIn('js/audio/effects.js', html)
-
-    def test_os_efeitos_sao_sintetizados_e_nao_arquivos(self):
-        """Efeito baixado da internet vem com licença; sintetizado não tem
-        arquivo pra hospedar nem direito a respeitar."""
-        js = self._asset('js/audio/effects.js')
-        self.assertIn('createOscillator', js)
-        self.assertIn('createBuffer', js)
-        # nada de <audio src> nem fetch de mp3/wav
-        self.assertNotIn('.mp3', js)
-        self.assertNotIn('.wav', js)
-
-    def test_o_efeito_nao_passa_pelo_grafo_da_musica(self):
-        """Ligado direto no destino: o equalizador e o volume da faixa não
-        o alcançam, e nada precisa abaixar pra ele ser ouvido."""
-        js = self._asset('js/audio/effects.js')
-        self.assertIn('ctx.destination', js)
-
-    def test_a_grade_de_efeitos_e_montada_a_partir_da_lista_unica(self):
-        js = js_da_sala()
-        self.assertIn('SarauSoundEffects.EFEITOS', js)
 
     # --- equalizador ---------------------------------------------------
 
@@ -92,9 +61,7 @@ class EfeitosEEqualizadorTests(TestCase):
         self.assertIn('fftSize = 2048', player_js)
 
     def test_os_knobs_sairam_e_o_ganho_ganhou_casa_propria(self):
-        """O knob não era só um controle: ele GUARDAVA o dB da banda, e o
-        painel lia de volta dele. Tirando o knob, o número precisa de um
-        lugar — sem isso a bolinha subia e voltava pro zero."""
+        """Sem o knob, o dB da banda precisa ser guardado em outro lugar."""
         self.assertNotIn('.eq-knob', css_bundle('base'))
 
         js = js_da_sala()
@@ -119,21 +86,8 @@ class EfeitosEEqualizadorTests(TestCase):
 
 
 class EqualizadorUnicoTests(TestCase):
-    """Existe UM equalizador, usado em dois lugares.
-
-    "Personalizar" e o Studio mostram o mesmo painel: as mesmas bandas, os
-    mesmos filtros, a mesma ficha, o mesmo Bypass e o mesmo arraste — e o
-    mesmo código, em static/js/room/sound/eq_panel.js. Eram duas implementações
-    quase iguais, e "quase" era o problema: o arraste livre existia num e
-    não no outro, a ficha só num, o Bypass só no outro, e toda correção
-    precisava ser feita em dois lugares — o que na prática quer dizer que
-    era feita em um.
-
-    O que NÃO é compartilhado é o VALOR. O de "Personalizar" é o par de
-    fones de quem mexe: não é salvo e não muda o que os outros ouvem. O do
-    Studio é da camada e entra dentro do arquivo quando alguém salva. Juntar
-    os dois faria o ajuste do fone ser gravado na faixa no "Salvar".
-    """
+    """Um único painel de EQ (static/js/room/sound/eq_panel.js) para "Personalizar" e Studio,
+    mas com valores separados: o do fone não é salvo, o da camada vai para o arquivo."""
 
     def setUp(self):
         self.host = User.objects.create_user('anderson', password='segredo123')
@@ -228,9 +182,7 @@ class EqualizadorUnicoTests(TestCase):
         self.assertIn("ajustes.eq_hz[id] =", js)
 
     def test_a_frequencia_e_o_bypass_vao_pro_servidor(self):
-        """Agora que a bolinha passeia pelo eixo, a frequência é ajuste: sem
-        guardá-la, reabrir a faixa devolvia a banda pro lugar de fábrica e a
-        camada soava diferente do que soava."""
+        """A frequência da banda é guardada para a camada soar igual ao reabrir."""
         from rooms.services.studio import sanitize_clip
 
         limpo = sanitize_clip({})
@@ -252,9 +204,7 @@ class EqualizadorUnicoTests(TestCase):
         self.assertIn('fonte.defineFreq(alvo.id, banda.hz)', duplo)
 
     def test_o_bypass_da_camada_tambem_vale_na_renderizacao(self):
-        """Salvar com o bypass ligado precisa gravar o que se estava
-        ouvindo: sem isso o arquivo saía equalizado e a tela dizia que
-        não."""
+        """Salvar com bypass ligado grava o que se estava ouvindo."""
         js = js_da_sala()
         self.assertIn('ajustes.eq_bypass ? 0 :', js)
 

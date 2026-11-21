@@ -37,13 +37,7 @@ class RecuperacaoDeBancoTests(TestCase):
             call_command('recuperar_banco', origem='nao_existe.sqlite3')
 
     def test_recuperar_banco_traz_as_linhas_de_volta(self):
-        """Ensaia o caminho inteiro com um banco intacto: se a cópia não
-        funciona no caso fácil, não vai funcionar no corrompido.
-
-        O banco de origem é montado a partir do schema REAL, não de uma
-        tabela inventada — a diferença de colunas obrigatórias é justamente
-        o que faria a cópia falhar em silêncio.
-        """
+        """Ensaia a recuperação com um banco intacto montado a partir do schema real."""
         import sqlite3
         import tempfile
         from io import StringIO

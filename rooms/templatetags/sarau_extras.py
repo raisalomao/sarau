@@ -6,10 +6,7 @@ register = template.Library()
 
 @register.simple_tag
 def static_v(path):
-    """Igual a {% static %}, mas adiciona ?v=<timestamp do arquivo> —
-    assim toda vez que um .css/.js muda, a URL muda, e o navegador não
-    serve mais uma versão antiga em cache. Sem isso, corrigir um bug no
-    servidor não adianta nada se o browser continua rodando o JS velho."""
+    """Igual a {% static %}, mas com ?v=<mtime do arquivo> para furar o cache do navegador."""
     import os
 
     from django.contrib.staticfiles import finders
@@ -27,13 +24,7 @@ def static_v(path):
 
 @register.filter
 def data_curta(quando):
-    """"Hoje", "Ontem", "14 de agosto" — com o ano só quando não é o atual.
-
-    A implementação vive em `rooms.services.queue` porque o WebSocket manda o
-    mesmo texto no campo `subtitle`: se fossem duas, a linha renderizada
-    pelo servidor e a criada pelo JavaScript diriam a data de jeitos
-    diferentes na mesma lista.
-    """
+    """"Hoje", "Ontem", "14 de agosto"; reaproveita `rooms.services.queue` para igualar ao texto do WebSocket."""
     from rooms.services.queue import data_curta as _data_curta
 
     return _data_curta(quando)

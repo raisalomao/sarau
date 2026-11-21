@@ -1,4 +1,3 @@
-/* A mesma notificação acompanha o pedido até o download, inclusive após reload. */
 const studioStemJobs = new Map();
 const stemsBtn = document.getElementById('stemsBtn');
 const stemsSpinner = document.getElementById('stemsSpinner');
@@ -19,7 +18,7 @@ function studioSalvaStems() {
       .filter(job => job.id && !job.dismissed && job.status !== 'failed')
       .map(job => ({ id: job.id, trackId: job.trackId, title: job.title }));
     localStorage.setItem(studioStemsStorageKey, JSON.stringify(saved));
-  } catch (_) { /* O servidor também permite recuperar pedidos ativos. */ }
+  } catch (_) {  }
 }
 
 function studioLeStems() {
@@ -34,9 +33,6 @@ function studioLeStems() {
 
 function studioCriaAvisoStems(trackId, title, id = null) {
   studioStemJobs.get(trackId)?.toast.remove();
-  // Mesmo modelo do "Carregando o Studio…": uma linha de texto e os botões
-  // em pílula lado a lado. O nome da faixa fica no título (hover), pra
-  // distinguir avisos quando há mais de uma faixa separando.
   const toast = showToast('', { timeout: 0 });
   toast.classList.add('studio-stem-toast');
   toast.title = title;
@@ -72,8 +68,6 @@ function studioCriaAvisoStems(trackId, title, id = null) {
     toast.remove();
     studioSalvaStems();
   });
-  // baixou, acabou: o aviso some sozinho. A remoção espera o clique
-  // terminar, senão o link sai da página antes de o download começar.
   download.addEventListener('click', () => {
     job.dismissed = true;
     studioSalvaStems();
@@ -170,7 +164,6 @@ async function studioIniciaStems(trackId, title) {
 async function studioRestauraStems() {
   const following = [];
   function resume(item, initial = null) {
-    // Um clique ou outra restauração pode já estar acompanhando esta faixa.
     if (studioStemJobs.has(item.trackId)) return;
     const job = studioCriaAvisoStems(item.trackId, item.title, item.id);
     following.push(studioAcompanhaStems(job, initial));
@@ -185,7 +178,7 @@ async function studioRestauraStems() {
       }
       studioSalvaStems();
     }
-  } catch (_) { /* Pedidos salvos continuam tentando reconectar. */ }
+  } catch (_) {  }
   await Promise.all(following);
 }
 

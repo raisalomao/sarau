@@ -6,8 +6,7 @@ import re
 
 def _title_from_filename(filename):
     """'tracks/1/aleluia_eb_minor_155_bpm.wav' -> 'aleluia eb minor 155 bpm'
-    'minha_musica [aBc123XyZ9].mp3' -> 'minha musica' (tira o código no final,
-    comum em arquivo baixado de serviços tipo YouTube)"""
+    'minha_musica [aBc123XyZ9].mp3' -> 'minha musica' (remove o código de serviços tipo YouTube)"""
     name = filename.rsplit('/', 1)[-1]           # tira o caminho (tracks/1/...)
     name = re.sub(r'\.[^.]+$', '', name)          # tira a extensão
     # tira um código/hash entre colchetes ou parênteses no final (ex: "[aBc123XyZ9]")
@@ -17,20 +16,8 @@ def _title_from_filename(filename):
 
 
 def extract_basic_metadata(track, original_filename=None):
-    """
-    Lê título/artista/duração do arquivo com mutagen. É rápido (só lê o
-    cabeçalho, não decodifica o áudio inteiro), por isso é seguro chamar
-    de forma síncrona logo no upload — assim a duração aparece na hora,
-    mesmo que não tenha nenhum worker Celery rodando.
-
-    Se o arquivo não tiver tag de título (ID3 etc.), usa o nome do
-    arquivo limpo (sem caminho, sem "_"/"-", sem extensão) como título.
-
-    `original_filename`, se fornecido, é o nome que o usuário mandou (antes
-    do Django renomear o arquivo salvo pra evitar colisão — ex:
-    "musica.wav" -> "musica_XFkHCih.wav" no disco). Sem isso, o fallback
-    usaria o nome já renomeado e o código apareceria no título.
-    """
+    """Lê título, artista, duração e ficha técnica com mutagen (só o cabeçalho, seguro no upload).
+    Sem tag de título, usa `original_filename` (ou o nome do arquivo) limpo."""
     import os
 
     from mutagen import File as MutagenFile
@@ -50,9 +37,7 @@ def extract_basic_metadata(track, original_filename=None):
             track.artist = track.artist or (audio.get('artist', [''])[0])
             track.duration_ms = int(audio.info.length * 1000) if audio.info else None
 
-            # ficha técnica: tudo isso está no cabeçalho, então é leitura
-            # barata. `bits_per_sample` só existe em formatos sem perda
-            # (WAV/FLAC/AIFF) — num mp3 não existe "bits por amostra".
+            # Ficha técnica do cabeçalho; `bits_per_sample` só existe em formatos sem perda.
             info = audio.info
             if info is not None:
                 track.sample_rate = getattr(info, 'sample_rate', None)
@@ -75,17 +60,8 @@ def extract_basic_metadata(track, original_filename=None):
 
 @shared_task
 def process_track(track_id: int):
-    """
-    Roda em background após o upload:
-    1. Re-extrai metadata (idempotente, caso a extração síncrona do upload
-       tenha falhado ou o worker rode bem depois)
-    2. Gera os picos de waveform (pra desenhar na UI) com librosa — essa
-       parte é pesada de propósito, por isso fica só aqui, nunca síncrona
-
-    Pitch e speed NÃO são pré-processados aqui — são aplicados em tempo
-    real no client via Web Audio API (ver player.js), então cada usuário
-    pode ajustar seu próprio tom/velocidade sem gerar nenhum arquivo extra.
-    """
+    """Task pós-upload: reextrai metadados e gera os picos da waveform com librosa.
+    Pitch e speed são aplicados em tempo real no cliente (ver player.js)."""
     from .models import Track
 
     track = Track.objects.get(id=track_id)
@@ -93,12 +69,7 @@ def process_track(track_id: int):
     try:
         extract_basic_metadata(track)
 
-        # Waveform: picos reduzidos pra não pesar no front-end.
-        #
-        # Decodifica em 8 kHz mono em vez da taxa original: a barrinha usa
-        # ~800 picos, então 44,1 kHz só queimava CPU e RAM (um WAV de 5 min
-        # em 44,1 kHz são ~13 milhões de amostras contra ~2,4 milhões aqui).
-        # O cálculo dos picos também virou vetorizado, sem laço em Python.
+        # Picos da waveform decodificando em 8 kHz mono (bastam ~800 picos), com cálculo vetorizado.
         try:
             import librosa
             import numpy as np

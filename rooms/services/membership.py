@@ -2,12 +2,7 @@
 from rooms.models import RoomMembership
 
 def sala_esta_cheia(room, user):
-    """Diz se `user` esbarraria no limite de convidados da sala.
-
-    O host nunca conta e nunca é barrado: o limite é sobre CONVIDADOS, e
-    trancar o dono pra fora da própria sala seria absurdo. Quem já é membro
-    também passa — o limite vale pra entrar, não pra voltar.
-    """
+    """Diz se `user` esbarra no limite de convidados; host e membros atuais nunca são barrados."""
     if user.id == room.host_id:
         return False
     if RoomMembership.objects.filter(room=room, user=user).exists():

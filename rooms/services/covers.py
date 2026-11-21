@@ -1,26 +1,11 @@
-"""
-Preparação das imagens de capa de sala.
-
-Tudo que chega pelo seletor de capa (arquivo do dispositivo ou foto tirada
-na hora) passa por aqui antes de virar arquivo no disco. São três motivos:
-
-  1. **Confiança**: extensão e content-type são chute do cliente. Quem diz
-     se aquilo é uma imagem é o Pillow, abrindo o arquivo.
-  2. **Tamanho**: foto de celular chega com 4000px e 8 MB. A capa é exibida
-     no máximo em ~400px (e num quadrado), então guardar o original é
-     desperdício de disco e de banda de quem entra na sala.
-  3. **Orientação**: foto de celular vem "deitada" com a rotação só no EXIF.
-     `exif_transpose` resolve isso de uma vez, na gravação.
-"""
+"""Valida (via Pillow), reduz e corrige a orientação EXIF das imagens de capa antes de gravar."""
 import io
 import os
 
 from django.core.files.base import ContentFile
 from rest_framework.exceptions import ValidationError
 
-# o que o Pillow padrão abre. HEIC/HEIF de iPhone ficam de fora de
-# propósito: sem o plugin `pillow-heif` o arquivo não abre, e é melhor
-# dizer isso na hora do que salvar uma capa quebrada.
+# Formatos que o Pillow abre; HEIC/HEIF fica de fora por exigir `pillow-heif`.
 ALLOWED_IMAGE_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp'}
 
 MAX_COVER_UPLOAD_BYTES = 12 * 1024 * 1024   # antes de reprocessar
@@ -33,11 +18,7 @@ def _fail(message):
 
 
 def prepare_cover_image(uploaded_file):
-    """Valida e normaliza a imagem enviada.
-
-    Devolve um `ContentFile` pronto pra ir pro ImageField. Levanta
-    ValidationError com mensagem em português quando o arquivo não serve.
-    """
+    """Valida e normaliza a imagem; devolve um `ContentFile` ou levanta ValidationError."""
     if uploaded_file is None:
         _fail('Envie uma imagem.')
 

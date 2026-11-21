@@ -22,11 +22,6 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !loginModal.hidden) closeLoginModal();
 });
 
-// Google/Apple: se o provedor tiver credenciais reais configuradas no
-// .env (GOOGLE_CLIENT_ID/APPLE_CLIENT_ID), manda pro fluxo OAuth de
-// verdade via allauth. Sem isso, avisa em vez de fingir que funciona
-// — não tem como logar de verdade sem um app OAuth criado no console
-// do provedor (Google Cloud Console / Apple Developer).
 function wireSocialButton(id, providerLabel) {
   const btn = document.getElementById(id);
   if (!btn || btn.disabled) return;
@@ -41,7 +36,6 @@ function wireSocialButton(id, providerLabel) {
 wireSocialButton('googleBtn', 'Google');
 wireSocialButton('appleBtn', 'Apple');
 
-// --- dentro do modal ---
 const loginForm = document.getElementById('loginForm');
 const loginCard = loginModal.querySelector('.login-modal');
 const loginError = loginForm.querySelector('.modal-error');
@@ -52,7 +46,7 @@ const togglePasswordBtn = document.getElementById('togglePasswordBtn');
 
 function shakeCard() {
   loginCard.classList.remove('is-shaking');
-  void loginCard.offsetWidth; // reinicia a animação se já estava tremendo
+  void loginCard.offsetWidth;
   loginCard.classList.add('is-shaking');
 }
 
@@ -80,9 +74,6 @@ togglePasswordBtn.addEventListener('click', () => {
   });
 });
 
-// `novalidate` no form: o balão nativo do navegador destoa do resto da
-// tela, então a checagem de campo vazio é feita aqui, no mesmo lugar do
-// erro de senha errada.
 loginForm.addEventListener('submit', (e) => {
   if (!usernameInput.value.trim()) {
     e.preventDefault();
@@ -98,7 +89,6 @@ loginForm.addEventListener('submit', (e) => {
   submitBtn.disabled = true;
 });
 
-// voltou da navegação (botão "voltar"): o form sai do estado de carregando
 window.addEventListener('pageshow', () => {
   submitBtn.classList.remove('is-loading');
   submitBtn.disabled = false;
@@ -110,10 +100,6 @@ if (window.SARAU_LOGIN_CTX && window.SARAU_LOGIN_CTX.hasErrors) {
   shakeCard();
 }
 
-// --- criar conta -----------------------------------------------------
-// Cadastro local (usuário e senha), no mesmo desenho do modal de entrar.
-// A validação de verdade (usuário repetido, senha fraca) é do servidor;
-// aqui só os campos vazios e a confirmação, pra responder sem ida e volta.
 const signupBtn = document.getElementById('signupBtn');
 const signupModal = document.getElementById('signupModal');
 const signupForm = document.getElementById('signupForm');
@@ -188,7 +174,6 @@ window.addEventListener('pageshow', () => {
   signupSubmitBtn.disabled = false;
 });
 
-// o servidor recusou o cadastro: reabre o modal com a mensagem dele
 if (window.SARAU_LOGIN_CTX && window.SARAU_LOGIN_CTX.signupError) {
   openSignupModal();
   signupCard.classList.add('is-shaking');

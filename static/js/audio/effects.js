@@ -1,36 +1,12 @@
-/* =========================================================================
- * Efeitos sonoros da sala.
- * =========================================================================
- *
- * Por que são SINTETIZADOS, e não arquivos
- * ----------------------------------------
- * Um airhorn ou um vinyl scratch baixado da internet vem com dono: quase
- * todo pacote de efeitos tem licença, e a maioria proíbe redistribuição.
- * Gerar por Web Audio resolve os dois lados — não há arquivo pra hospedar,
- * nem licença pra respeitar, e a sala não carrega nada a mais.
- *
- * Como toca por cima sem atrapalhar
- * ---------------------------------
- * Cada efeito é ligado DIRETO no destino do contexto, não no grafo da
- * faixa. Isso quer dizer que ele não passa pelo equalizador nem pelo
- * volume da música: os dois sinais se somam na saída, e nada precisa
- * abaixar ou pausar pro efeito ser ouvido.
- * ====================================================================== */
-
 (function () {
   'use strict';
 
-  /** Envelope percussivo padrão: ataque instantâneo, cauda exponencial.
-   *  `setValueAtTime` antes da rampa evita o clique de um ganho que muda
-   *  de degrau. */
   function envelope(ctx, ganho, inicio, pico, duracao, ataque = 0.005) {
     ganho.gain.setValueAtTime(0.0001, inicio);
     ganho.gain.exponentialRampToValueAtTime(pico, inicio + ataque);
     ganho.gain.exponentialRampToValueAtTime(0.0001, inicio + duracao);
   }
 
-  /** Buffer de ruído branco, base de tudo que é "psss" (prato, vinil,
-   *  aplauso, riser). */
   function ruido(ctx, segundos) {
     const amostras = Math.floor(ctx.sampleRate * segundos);
     const buffer = ctx.createBuffer(1, amostras, ctx.sampleRate);
@@ -39,15 +15,9 @@
     return buffer;
   }
 
-  // =====================================================================
-  // os efeitos
-  // =====================================================================
-
-  /** Airhorn: três vozes em quinta, onda dente-de-serra e um vibrato leve
-   *  — é o vibrato que dá o "uó-uó" característico. */
   function airhorn(ctx, saida, inicio) {
     const duracao = 1.1;
-    const notas = [233, 349, 466];   // Bb3, F4, Bb4
+    const notas = [233, 349, 466];
 
     const vibrato = ctx.createOscillator();
     const vibratoGanho = ctx.createGain();
@@ -73,7 +43,6 @@
     return duracao;
   }
 
-  /** Riser: ruído filtrado subindo, o "shhhhh" que anuncia a virada. */
   function riser(ctx, saida, inicio) {
     const duracao = 2.0;
     const fonte = ctx.createBufferSource();
@@ -95,7 +64,6 @@
     return duracao;
   }
 
-  /** Impacto: seno grave despencando + um estalo de ruído por cima. */
   function impacto(ctx, saida, inicio) {
     const duracao = 1.4;
 
@@ -122,8 +90,6 @@
     return duracao;
   }
 
-  /** Scratch: ruído passando por um filtro que vai e volta, imitando o
-   *  disco puxado pra trás e empurrado pra frente. */
   function scratch(ctx, saida, inicio) {
     const duracao = 0.75;
     const fonte = ctx.createBufferSource();
@@ -149,8 +115,6 @@
     return duracao;
   }
 
-  /** Palmas: muitos estalinhos curtos com atraso aleatório — é a
-   *  irregularidade que faz soar como gente, e não como um chiado só. */
   function palmas(ctx, saida, inicio) {
     const duracao = 1.6;
     for (let i = 0; i < 34; i++) {
@@ -172,7 +136,6 @@
     return duracao;
   }
 
-  /** Laser: onda quadrada despencando rápido. */
   function laser(ctx, saida, inicio) {
     const duracao = 0.45;
     const osc = ctx.createOscillator();
@@ -189,8 +152,6 @@
     return duracao;
   }
 
-  /** Sino: seno puro com cauda longa, pra marcar alguma coisa sem
-   *  atropelar a música. */
   function sino(ctx, saida, inicio) {
     const duracao = 1.8;
     [880, 1320, 2640].forEach((hz, i) => {
@@ -206,7 +167,6 @@
     return duracao;
   }
 
-  /** Rimshot: corpo curto de tom + estalo, o "tá-dum-tss" sem o tss. */
   function rimshot(ctx, saida, inicio) {
     const duracao = 0.3;
     const osc = ctx.createOscillator();
@@ -243,16 +203,9 @@
     { id: 'rimshot', nome: 'Rimshot', emoji: '🥁', tocar: rimshot },
   ];
 
-  // =====================================================================
-  // API
-  // =====================================================================
-
   let mestre = null;
   let contextoDoMestre = null;
 
-  /** Ganho único pra todos os efeitos, ligado DIRETO no destino: fora do
-   *  grafo da faixa, então o equalizador e o volume da música não o
-   *  alcançam — e ele não precisa abaixar nada pra ser ouvido. */
   function saidaDosEfeitos(ctx) {
     if (mestre && contextoDoMestre === ctx) return mestre;
     mestre = ctx.createGain();
@@ -266,8 +219,6 @@
     const efeito = EFEITOS.find((e) => e.id === id);
     if (!efeito || !ctx) return 0;
 
-    // um empurrãozinho à frente do relógio: agendar exatamente em
-    // `currentTime` às vezes perde a primeira amostra e vira um clique
     const inicio = ctx.currentTime + 0.02;
     return efeito.tocar(ctx, saidaDosEfeitos(ctx), inicio);
   }

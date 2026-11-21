@@ -1,11 +1,5 @@
 {% load static sarau_extras %}
-{% comment %}
-Estado inicial da sala entregue ao JavaScript (window.SARAU_CONTEXT).
-
-Fica separado porque é DADO, não marcação: quem mexe na fila ou no
-player procura por aqui, e o room_detail.html continua sendo só a
-montagem da página.
-{% endcomment %}
+{% comment %}Estado inicial da sala para o JavaScript (window.SARAU_CONTEXT).{% endcomment %}
 {# json_script escapa o conteúdo com segurança — nome de sala é texto de usuário #}
 {{ room_json|json_script:"roomData" }}
 {{ covers_json|json_script:"roomCoversData" }}
@@ -28,17 +22,6 @@ montagem da página.
     pitchWorkletUrl: '{% static_v "js/audio/worklets/pitch_shifter.js" %}',
     {# o esticador de tempo do Studio (ver audio/worklets/time_stretch.js) #}
     timeStretchWorkletUrl: '{% static_v "js/audio/worklets/time_stretch.js" %}',
-    {# ícones 3D dos efeitos sonoros (Fluent Emoji 3D, Microsoft, licença MIT) #}
-    fxIcons: {
-      airhorn: '{% static_v "img/sfx/airhorn.webp" %}',
-      impacto: '{% static_v "img/sfx/impacto.webp" %}',
-      riser: '{% static_v "img/sfx/riser.webp" %}',
-      scratch: '{% static_v "img/sfx/scratch.webp" %}',
-      palmas: '{% static_v "img/sfx/palmas.webp" %}',
-      laser: '{% static_v "img/sfx/laser.webp" %}',
-      sino: '{% static_v "img/sfx/sino.webp" %}',
-      rimshot: '{% static_v "img/sfx/rimshot.webp" %}',
-    },
     currentUsername: '{{ request.user.username|escapejs }}',
     {# cor e iniciais de quem está logado: sem isso a linha de upload em progresso mostrava um avatar cinza fixo #}
     currentUserHue: {{ current_user_hue }},
@@ -52,7 +35,6 @@ montagem da página.
     guestLimit: {{ room.guest_limit }},
     trackLimit: {% if room.track_limit %}{{ room.track_limit }}{% else %}null{% endif %},
     guestsCanDeleteTracks: {{ room.guests_can_delete_tracks|yesno:'true,false' }},
-    guestsCanAdjustSync: {{ room.guests_can_adjust_sync|yesno:'true,false' }},
     {# Studio: a aba aparece pro host sempre, e pros convidados só com a colaboração ligada #}
     studioCollabEnabled: {{ room.studio_collab_enabled|yesno:'true,false' }},
     showCover: {{ room.show_cover|yesno:'true,false' }},
@@ -62,7 +44,7 @@ montagem da página.
     guestsCanExportTracks: {{ room.guests_can_export_tracks|yesno:'true,false' }},
     guestsCanRenameTracks: {{ room.guests_can_rename_tracks|yesno:'true,false' }},
     guestsCanReplaceTracks: {{ room.guests_can_replace_tracks|yesno:'true,false' }},
-    {# "Deixar as pessoas mudarem o som": convidado troca a faixa que está tocando? #}
+    {# "Deixar as pessoas mudarem o som": convidado dá play, pausa e troca a faixa? #}
     guestsCanChangeTracks: {{ room.guests_can_change_tracks|yesno:'true,false' }},
     {# "Mostrar ícone dos participantes": o avatar de quem subiu, ao lado de cada faixa #}
     showUploaderAvatars: {{ room.show_uploader_avatars|yesno:'true,false' }},

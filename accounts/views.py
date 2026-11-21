@@ -110,12 +110,8 @@ def update_profile(request):
 # --- cadastro local ----------------------------------------------------
 
 def signup(request):
-    """Cria a conta com usuário e senha e já entra na lista de salas.
-
-    O formulário mora no modal "Criar conta" da tela de login. Com erro
-    (usuário repetido, senhas diferentes, senha fraca), a própria tela de
-    login volta com o modal aberto e a primeira mensagem do Django.
-    """
+    """Cria a conta e já entra na lista de salas.
+    Com erro, volta ao login com o modal aberto e a primeira mensagem do Django."""
     from django.contrib.auth import login as auth_login
     from django.contrib.auth.forms import UserCreationForm
     from django.shortcuts import redirect, render

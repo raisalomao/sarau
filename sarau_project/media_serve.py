@@ -1,23 +1,5 @@
-"""
-Servidor de mídia em desenvolvimento, com suporte a `Range`.
-
-Por que isso existe
--------------------
-O `django.views.static.serve` **ignora o cabeçalho `Range`**: pediram
-`bytes=160000-` e ele devolve `200` com o arquivo inteiro, sem
-`Accept-Ranges` nem `Content-Range`.
-
-Pra um `<img>` tanto faz. Pra um `<audio>` é fatal: sem range, o navegador
-marca a mídia como não-buscável, e mexer no `currentTime` faz o elemento
-recomeçar o download do byte 0 — ou seja, **a faixa reinicia toda vez que
-você clica num ponto da waveform**. Pior: o monitor de deriva do player vê
-a sala em 1:27 e o áudio em 0:02, corrige, o seek falha de novo, e isso
-vira um loop a cada 4 segundos.
-
-Em produção quem serve mídia é o nginx/S3 (que suportam range desde
-sempre). Este módulo cobre o `DEBUG=1`, que é onde a sala é desenvolvida e
-testada.
-"""
+"""Servidor de mídia para DEBUG com suporte a `Range` (o `static.serve` do Django o ignora).
+Sem Range o <audio> não busca e a faixa reinicia a cada clique na waveform."""
 import mimetypes
 import os
 import re
@@ -48,17 +30,8 @@ UNSATISFIABLE = 'unsatisfiable'  # sintaxe ok, mas fora do arquivo: 416
 
 
 def _parse_range(header, size):
-    """Interpreta o `Range`. Devolve (start, end) inclusivos, IGNORE ou
-    UNSATISFIABLE.
-
-    A distinção importa: a RFC 9110 manda **ignorar** um Range que não dá
-    pra entender (respondendo o arquivo inteiro) e só devolver 416 quando o
-    pedido faz sentido mas cai fora do arquivo. Tratar os dois como 416
-    quebraria clientes que mandam um cabeçalho exótico.
-
-    Só o primeiro intervalo é atendido: nenhum navegador pede multipart pra
-    mídia, e responder um range só é sempre válido.
-    """
+    """Interpreta o `Range`: devolve (start, end) inclusivos, IGNORE ou UNSATISFIABLE (RFC 9110).
+    Só o primeiro intervalo é atendido."""
     match = RANGE_RE.match((header or '').strip())
     if not match:
         return IGNORE
@@ -105,14 +78,8 @@ def _file_chunks(handle, start, length):
 
 
 class _AsyncFileChunks:
-    """ASGI: entregar o primeiro bloco sem materializar o arquivo inteiro.
-
-    Django converte um iterador síncrono para ``list`` antes de transmiti-lo
-    em ASGI. Isso vale também para FileResponse e adia o primeiro byte da
-    mídia, além de ocupar RAM proporcional ao arquivo para cada ouvinte.
-    ``close`` é registrado por StreamingHttpResponse para cobrir HEAD e
-    desconexão antes mesmo da primeira iteração.
-    """
+    """ASGI: envia o primeiro bloco sem carregar o arquivo inteiro na memória.
+    ``close`` é registrado para cobrir HEAD e desconexão antecipada."""
 
     def __init__(self, handle, start, length):
         self.handle = handle

@@ -1,8 +1,4 @@
-"""O usuário renomeando a si mesmo.
-
-O nome aparece na sala inteira (avatar, "adicionada por", notificações), e
-até agora só dava pra mudar pelo admin.
-"""
+"""Testes do usuário renomeando a si mesmo."""
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from rest_framework.test import APIClient

@@ -1,4 +1,3 @@
-/* Avatares compartilhados: a foto cobre as iniciais; erros revelam o fallback. */
 (function () {
   'use strict';
 

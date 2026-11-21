@@ -13,12 +13,8 @@ User = get_user_model()
 
 
 class RoomCoverApiTests(TestCase):
-    """A capa da sala: quem pode trocar, o que acontece com o histórico e
-    o que sai no payload que a página usa pra se atualizar sem reload.
-
-    O MEDIA_ROOT aponta pra uma pasta temporária: sem isso, cada rodada de
-    teste deixava PNGs de verdade dentro de `media/covers` do projeto.
-    """
+    """Capa da sala: permissão, histórico e payload de atualização.
+    MEDIA_ROOT temporário para não sujar `media/covers`."""
 
     @classmethod
     def tearDownClass(cls):
@@ -181,13 +177,7 @@ class RoomCoverApiTests(TestCase):
 
 
 class AureolaSegueACapaTests(TestCase):
-    """A auréola é da COR DA CAPA, inclusive quando a capa é a gerada.
-
-    Com foto, a auréola sempre seguiu a foto. Sem foto, ela seguia a
-    tonalidade da música — e o resultado era uma sala de capa verde com uma
-    auréola roxa que ainda mudava de cor a cada faixa. Era essa diferença
-    que dava a impressão de que a auréola "só funciona com capa".
-    """
+    """A auréola segue a cor da capa, inclusive da capa gerada."""
 
     def setUp(self):
         self.host = User.objects.create_user('anderson', password='segredo123')

@@ -1,16 +1,6 @@
-{% comment %}
-Tocador flutuante: aparece só quando tem uma faixa tocando.
-{% endcomment %}
+{% comment %}Tocador flutuante: aparece só quando tem uma faixa tocando.{% endcomment %}
 <div class="floating-player shadow-2xl backdrop-blur-2xl" id="floatingPlayer" hidden>
-  {% comment %}
-  O puxador da ficha do celular (ver `room/player/mobile.js`). Fica escondido no
-  desktop e na pílula; só aparece com a ficha aberta, onde é o botão de
-  fechar — e, por ser a barrinha que todo aplicativo usa, também é o que
-  diz que aquilo ali desce.
-
-  É um <button> de verdade, e não um risco desenhado no CSS, porque ele
-  precisa ser alcançável pelo teclado e anunciado por leitor de tela.
-  {% endcomment %}
+  {% comment %}Puxador da ficha do celular (ver `room/player/mobile.js`), botão real para teclado e leitor de tela.{% endcomment %}
   <button class="floating-player-handle" id="floatingPlayerHandle" type="button"
           title="Fechar" aria-label="Fechar o tocador"></button>
   <div class="floating-player-art" id="floatingPlayerArt"></div>
@@ -47,12 +37,7 @@ Tocador flutuante: aparece só quando tem uma faixa tocando.
     </button>
 
     <div class="volume-wrap">
-      {% comment %}
-      Os dois ícones ficam no HTML e alternam por `hidden`, em vez de o JS
-      reescrever o innerHTML do botão. Trocar o conteúdo destrói o nó que
-      recebeu o `pointerdown`, e o `click` seguinte não sobe — foi assim
-      que o popover da fila fechava sozinho no mobile.
-      {% endcomment %}
+      {% comment %}Ícones alternam por `hidden`; reescrever o innerHTML destruía o nó do `pointerdown`.{% endcomment %}
       <button class="floating-transport-btn" id="volumeBtn" title="Volume" aria-pressed="false">
         <svg class="volume-icon-on" viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
           <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
@@ -60,9 +45,7 @@ Tocador flutuante: aparece só quando tem uma faixa tocando.
           <path d="M16.95 7.05a7 7 0 0 1 0 9.9"></path>
           <path d="M19.42 4.58a10.5 10.5 0 0 1 0 14.85"></path>
         </svg>
-        {% comment %}viewBox com folga: o desenho original ocupa o quadro 15x15 inteiro
-        e, em 24px, saía bem maior que o ícone de volume (que usa ~15px dos 24).
-        Com 17,5 unidades no quadro, os dois ficam da mesma altura.{% endcomment %}
+        {% comment %}viewBox com folga para o ícone ficar da mesma altura do de volume.{% endcomment %}
         <svg class="volume-icon-off" viewBox="-1.55 -1.55 17.5 17.5" width="24" height="24" fill="none" hidden>
           <path d="M10.7427 8.50635L9.36572 7.12207V2.09766C9.36572 2.03174 9.32178 1.98779 9.27051 1.98779C9.21924 1.98779 9.18262 2.01709 9.146 2.04639L6.60449 4.35352L5.67432 3.43066L8.74316 0.69873C9.15332 0.33252 9.41699 0.164062 9.79053 0.164062C10.3398 0.164062 10.75 0.603516 10.75 1.14551L10.7427 8.50635ZM13.1816 13.9775L0.364258 1.18213C0.144531 0.955078 0.144531 0.574219 0.364258 0.354492C0.591309 0.127441 0.972168 0.127441 1.19922 0.354492L14.002 13.1572C14.2363 13.3843 14.229 13.7505 14.002 13.9775C13.7822 14.2046 13.4087 14.2046 13.1816 13.9775ZM3.28662 9.83203C2.21729 9.83203 1.66797 9.26807 1.66797 8.13281V5.32031C1.66797 4.82959 1.77783 4.45605 1.98291 4.19238L3.05225 5.25439V8.17676C3.05225 8.42578 3.16211 8.54297 3.41113 8.54297H5.72559C5.92334 8.54297 6.0332 8.57227 6.17969 8.71143L9.40967 11.6265L10.6035 12.813C10.4351 13.106 10.1494 13.2671 9.80518 13.2671C9.42432 13.2671 9.13135 13.1133 8.75049 12.769L5.52783 9.89062C5.48389 9.854 5.42529 9.83203 5.3667 9.83203H3.28662Z" fill="white"></path>
         </svg>
@@ -77,16 +60,6 @@ Tocador flutuante: aparece só quando tem uma faixa tocando.
     </div>
   </div>
 
-  {% comment %}
-  A fila mora DENTRO do tocador, e não solta na página.
-
-  Ela é o popover do botão de fila desta barra, e o desenho depende disso:
-  a largura e as bordas dela são as da barra. Enquanto era um irmão
-  centralizado na viewport, as duas só coincidiam por sorte — na sala a
-  barra também está centralizada, mas no menu principal ela divide a linha
-  do rodapé com o "Criar uma sala" e escorrega pra esquerda, deixando a
-  fila desalinhada. Ancorada aqui, ela acompanha a barra em qualquer lugar
-  e em qualquer largura de tela, sem conta de pixel.
-  {% endcomment %}
+  {% comment %}A fila fica dentro do tocador para acompanhar a largura e a posição da barra.{% endcomment %}
   {% include "rooms/partials/menus/_queue_popover.html" %}
 </div>

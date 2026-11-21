@@ -1,15 +1,3 @@
-/* =========================================================================
- * Notificações e presença: quem entrou, quem saiu, o que mudou.
- *
- * Parte da sala (static/js/room/). Os arquivos compartilham escopo e são
- * carregados na ordem definida em rooms/partials/room/_scripts.html — a
- * ordem importa: cada um usa o que os anteriores declararam.
- * ====================================================================== */
-
-// ---------------------------------------------------------------------
-// notificações e presença
-// ---------------------------------------------------------------------
-
 const notificationsBtn = document.getElementById('notificationsBtn');
 const notificationsPanel = document.getElementById('notificationsPanel');
 const notifList = document.getElementById('notifList');
@@ -56,19 +44,12 @@ notificationsBtn.addEventListener('click', (e) => {
   openMenu(notificationsPanel, notificationsBtn);
 });
 
-// --- quem está ouvindo agora -----------------------------------------
-//
-// É diferente de "membros da sala": ali estão todos que já entraram alguma
-// vez. Aqui é quem está com a página aberta neste momento.
-
 const roomPresence = document.getElementById('roomPresence');
 const roomPresenceLabel = document.getElementById('roomPresenceLabel');
 
 player.onPresenceUpdate = (presenca) => {
   if (!roomPresence || !presenca) return;
 
-  // só aparece quando há gente ALÉM do host: numa sala em que você está
-  // sozinho, "1 ouvindo" não conta nada a ninguém
   const mostrar = (presenca.guests || 0) > 0;
   roomPresence.hidden = !mostrar;
   if (!mostrar) return;
@@ -88,14 +69,31 @@ player.onMembersUpdate = (members) => {
   });
 };
 
+const PRAZO_DA_REMOCAO_S = 30;
+const FOLGA_DA_REMOCAO_S = 2;
+
+const pedidosDeRemocaoEmAberto = new Map();
+
+function aguardaRespostaDaRemocao(roomTrackId) {
+  clearTimeout(pedidosDeRemocaoEmAberto.get(roomTrackId));
+  const faixa = QUEUE.find((item) => item.room_track_id === roomTrackId);
+  const nome = faixa && faixa.title ? `"${faixa.title}"` : 'a faixa';
+  pedidosDeRemocaoEmAberto.set(roomTrackId, setTimeout(() => {
+    pedidosDeRemocaoEmAberto.delete(roomTrackId);
+    const aviso = `O host não respondeu ao seu pedido para remover ${nome}.`;
+    showToast(aviso, { timeout: 6000 });
+    addNotification(aviso);
+  }, (PRAZO_DA_REMOCAO_S + FOLGA_DA_REMOCAO_S) * 1000));
+}
+
 player.onRemovalRequest = (msg) => {
   if (!IS_HOST && msg.target_user_id !== CURRENT_USER_ID) return;
 
   const toast = document.createElement('div');
   toast.className = 'control-toast';
-  let secondsLeft = 30;
+  let secondsLeft = PRAZO_DA_REMOCAO_S;
   toast.innerHTML = `
-    <span><strong>${escapeHtml(msg.requester_name)}</strong> quer remover "<strong>${escapeHtml(msg.track_title)}</strong>" da fila. <span class="removal-countdown">(${secondsLeft}s)</span></span>
+    <span><strong>${escapeHtml(msg.requester_name)}</strong> quer remover "<strong>${escapeHtml(msg.track_title)}</strong>" da sala. <span class="removal-countdown">(${secondsLeft}s)</span></span>
     <div class="toast-actions">
       <button class="accept">Aceitar</button>
       <button class="reject">Recusar</button>
@@ -126,6 +124,8 @@ player.onRemovalRequest = (msg) => {
 };
 
 player.onRemovalResult = (msg) => {
+  clearTimeout(pedidosDeRemocaoEmAberto.get(msg.room_track_id));
+  pedidosDeRemocaoEmAberto.delete(msg.room_track_id);
   const message = msg.accepted
     ? `Remoção de "${msg.track_title}" aceita.`
     : `Remoção de "${msg.track_title}" negada.`;

@@ -1,38 +1,5 @@
-"""
-Recupera o que ainda é legível de um `db.sqlite3` corrompido.
-
-Quando usar
------------
-Quando o Django começa a devolver 500 com
-`sqlite3.DatabaseError: database disk image is malformed`. Dá pra
-confirmar antes com:
-
-    python manage.py checar_banco
-
-Como usar
----------
-1. Pare o servidor.
-2. Guarde o banco quebrado e crie um novo, vazio:
-
-       ren db.sqlite3 db_corrompido.sqlite3     (Windows)
-       mv  db.sqlite3 db_corrompido.sqlite3     (Linux/macOS)
-       python manage.py migrate
-
-3. Traga de volta o que der:
-
-       python manage.py recuperar_banco --origem db_corrompido.sqlite3
-
-O comando copia tabela por tabela, linha por linha, PULANDO o que estiver
-ilegível — a alternativa (um dump inteiro) falha por completo assim que
-esbarra na primeira página corrompida, e aí não se salva nada.
-
-Por que um banco corrompe
--------------------------
-SQLite não gosta de pasta sincronizada. OneDrive, Dropbox e Google Drive
-copiam o arquivo no meio de uma escrita, e o `-wal` fica fora de sincronia
-com o `.db`. Se o projeto estiver dentro de uma dessas pastas, vale mover
-o banco pra fora (ou o projeto inteiro).
-"""
+"""Recupera o que ainda é legível de um `db.sqlite3` corrompido, tabela por tabela, pulando linhas ilegíveis.
+Uso: renomeie o banco, rode `migrate` e depois `recuperar_banco --origem db_corrompido.sqlite3`."""
 import sqlite3
 from pathlib import Path
 
@@ -112,10 +79,7 @@ class Command(BaseCommand):
             'em media/ — só o registro no banco pode ter se perdido.')
 
     def _avisa_sobre_fila(self, room_id):
-        """A fila (`rooms_roomtrack`) é só o vínculo entre faixa e sala, sem
-        nada além disso — quando a página dela se perde, não há de onde
-        deduzir a ordem. As faixas em si continuam inteiras, então dá pra
-        remontar a fila de uma vez."""
+        """A fila só liga faixa e sala; se a página dela se perder, remonta a fila a partir das faixas."""
         from rooms.models import Room, RoomTrack
         from tracks.models import Track
 
@@ -176,9 +140,7 @@ class Command(BaseCommand):
             return 0, 0
 
         lista = ', '.join(f'"{c}"' for c in colunas)
-        # `%s` e não `?`: o cursor do Django troca os marcadores dele pelos
-        # do SQLite na hora de executar, e um `?` passaria batido pra
-        # formatação de string (TypeError, e nenhuma linha gravada)
+        # `%s` e não `?`: o cursor do Django converte os marcadores para o SQLite.
         marcadores = ', '.join('%s' for _ in colunas)
 
         ok = 0

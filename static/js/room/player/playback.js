@@ -1,23 +1,6 @@
-/* =========================================================================
- * Reprodução: play/pause, troca de faixa e o estado que vem do servidor.
- * 
- * Também mora aqui o descarte das configurações de som ao sair da sala — elas
- * são de sessão, não de conta.
- *
- * Parte da sala (static/js/room/). Os arquivos compartilham escopo e são
- * carregados na ordem definida em rooms/partials/room/_scripts.html — a
- * ordem importa: cada um usa o que os anteriores declararam.
- * ====================================================================== */
-
-// ---------------------------------------------------------------------
-// reprodução
-// ---------------------------------------------------------------------
-
 const playBtn = document.getElementById('playPause');
 const shuffleBtn = document.getElementById('shuffleBtn');
 
-// Só uma reprodução efetiva conta: abrir a sala ou receber um estado
-// bloqueado pelo autoplay não muda o histórico de escuta da pessoa.
 player.audioEl.addEventListener('playing', () => {
   window.SarauHome.recordListening(ROOM_ID, Date.now());
   fetch(`/api/rooms/${ROOM_ID}/listened/`, {
@@ -33,19 +16,14 @@ function updatePlayIcon(isPlaying) {
   playBtn.innerHTML = isPlaying ? pauseSvg : playSvg;
   floatingPlayPause.innerHTML = isPlaying ? pauseSvg : playSvg;
 
-  // Apertar play é o que abre o tocador flutuante (ver
-  // `revelaTocadorFlutuante`, em waveform.js). É aqui e não no
-  // `togglePlayPause` porque play chega de vários caminhos — o botão do
-  // cabeçalho, o da barra, o teclado, a faixa clicada na lista e o estado
-  // que vem do servidor — e todos passam por esta função.
   if (isPlaying) revelaTocadorFlutuante();
 
-  // a auréola do fundo acompanha: pausou, ela se apaga aos poucos
   if (window.SarauAmbient) window.SarauAmbient.setTocando(isPlaying);
 
-  // e a capa gira como um disco. Quem pausa a animação é o CSS
-  // (`animation-play-state`), então ela congela no ângulo em que estava —
-  // zerar o `transform` faria o disco dar um pulo de volta ao início.
+  window.dispatchEvent(new CustomEvent('sarau:playback', {
+    detail: { roomId: String(ROOM_ID), playing: !!isPlaying },
+  }));
+
   if (floatingPlayerArt) floatingPlayerArt.classList.toggle('is-spinning', isPlaying);
   atualizaGiroDoDisco();
 }
@@ -65,8 +43,6 @@ function highlightCurrentTrack(trackId, isPlaying) {
   });
 }
 
-/** Tira da fila "a seguir" a primeira entrada desta faixa — ela já vai
- *  tocar, não faz sentido continuar esperando a vez. */
 function consomeDaFila(trackId) {
   const entrada = UP_NEXT.find((item) => item.track_id === trackId);
   if (entrada) player.upNextRemove(entrada.entry_id);
@@ -77,20 +53,20 @@ function playTrackId(trackId) {
   CURRENT_TRACK_ID = trackId;
   playing = true;
   updatePlayIcon(true);
+  const pronta = player.faixaPronta(trackId);
   player.playTrackNow(trackId);
-  player.changeTrack(trackId);
+  player.changeTrack(trackId, pronta);
   highlightCurrentTrack(trackId, true);
   updateNowPlaying();
 }
 
 function togglePlayPause() {
-  if (!canControl(player.state)) {
-    showToast('Só o host controla a reprodução.');
+  if (!canPlayPause()) {
+    showToast(AVISO_SEM_PLAY_PAUSE);
     return;
   }
   player.resumeContext();
 
-  // se ainda não tem faixa escolhida, começa pela primeira da fila
   if (!CURRENT_TRACK_ID && QUEUE.length > 0) {
     playTrackId(QUEUE[0].track_id);
     return;
@@ -113,7 +89,6 @@ document.addEventListener('keydown', (e) => {
   if (e.code !== 'Space') return;
   const active = document.activeElement;
   const tag = active ? active.tagName.toLowerCase() : '';
-  // espaço em botão/link já é "ativar" — não sequestra
   if (['input', 'textarea', 'select', 'button', 'a'].includes(tag)) return;
   if (active && active.isContentEditable) return;
   if (document.querySelector('.modal-overlay:not([hidden])')) return;
@@ -121,10 +96,6 @@ document.addEventListener('keydown', (e) => {
   togglePlayPause();
 });
 
-/* Os dois botões de aleatório (o do cabeçalho e o do tocador flutuante)
- * chamam ESTA função. Antes, o do player fazia `shuffleBtn.click()`: o
- * clique sintético saía do botão do cabeçalho, que fica fora do
- * #floatingPlayer, e o "clique fora" fechava o popover da fila. */
 function toggleShuffle() {
   if (!IS_HOST) {
     showToast('Só o host ativa o aleatório.');
@@ -135,12 +106,20 @@ function toggleShuffle() {
 
 shuffleBtn.addEventListener('click', toggleShuffle);
 
+const PRE_CARGA_ANTES_S = 30;
+player.audioEl.addEventListener('timeupdate', () => {
+  const a = player.audioEl;
+  if (a.paused || !Number.isFinite(a.duration)) return;
+  const velocidade = (player.state && player.state.speed) || 1;
+  if ((a.duration - a.currentTime) / velocidade > PRE_CARGA_ANTES_S) return;
+  const proxima = pickNextTrackId();
+  if (proxima != null && proxima !== CURRENT_TRACK_ID) player.preloadTrack(proxima);
+});
+
 player.audioEl.addEventListener('ended', () => {
   if (!canControl(player.state)) return;
   const nextTrackId = pickNextTrackId();
   if (nextTrackId !== null) {
-    // só quem controla consome a entrada: se todo mundo removesse, a
-    // mesma entrada sairia N vezes e levaria as seguintes junto
     consomeDaFila(nextTrackId);
     playTrackId(nextTrackId);
   } else {
@@ -150,22 +129,13 @@ player.audioEl.addEventListener('ended', () => {
   }
 });
 
-// ---------------------------------------------------------------------
-// estado vindo do servidor
-// ---------------------------------------------------------------------
-
 const speedEl = document.getElementById('speed');
 const pitchEl = document.getElementById('pitch');
 const speedValEl = document.getElementById('speedVal');
 const pitchValEl = document.getElementById('pitchVal');
 
-const DISCO_VOLTA_BASE = 6;   // segundos por volta na velocidade normal
+const DISCO_VOLTA_BASE = 6;
 
-/** A rotação acompanha a velocidade da faixa: em 2x o disco gira o dobro.
- *
- *  Mudar a DURAÇÃO da animação (e não reiniciá-la) é o que mantém o
- *  ângulo: o navegador continua de onde estava, só passa a andar mais
- *  rápido — que é o que um vinil faz quando o prato acelera. */
 function atualizaGiroDoDisco() {
   if (!floatingPlayerArt) return;
   const velocidade = (player.state && player.state.speed) || 1;
@@ -187,12 +157,6 @@ function updateControlUI(state) {
   pintaTrocaDeFaixa();
 }
 
-/** Anterior/próxima do tocador flutuante apagam quando a pessoa não pode
- *  trocar de faixa. Continuam clicáveis: o clique explica o porquê (um
- *  botão morto sem explicação parece defeito). Chamada também quando o
- *  host vira "Deixar as pessoas mudarem o som" (ver room/modals/settings.js).
- *  Busca os botões pelo id porque `floatingPrevBtn` é declarado mais
- *  adiante, em waveform.js. */
 function pintaTrocaDeFaixa() {
   const pode = canSkipTracks();
   ['floatingPrevBtn', 'floatingNextBtn'].forEach((id) => {
@@ -206,10 +170,7 @@ function pintaTrocaDeFaixa() {
 
 function syncSoundControlsFromState(state) {
   pintaVarispeed();
-  // sem isso, mudar a velocidade num dispositivo deixava o slider dos
-  // outros parado num valor que não era mais o da sala
   if (document.activeElement !== speedEl) {
-    // o slider guarda o expoente da velocidade (ver room/context.js)
     speedEl.value = sliderDaVelocidade(state.speed);
     speedValEl.textContent = `${Number(state.speed).toFixed(2)}x`;
     atualizaGiroDoDisco();
@@ -238,34 +199,33 @@ player.onStateChange = (state) => {
 
 player.onError = (detail) => showToast(detail);
 
-// avisado uma vez só: se a mídia não aceita `Range`, buscar é impossível e
-// insistir só faria a faixa reiniciar em loop
 player.onSeekUnsupported = () => {
   showToast('Este arquivo não permite pular.', { timeout: 6000 });
 };
 
+const AVISO_DE_QUEDA_APOS_MS = 4000;
 let connectionToast = null;
+let avisoDeQuedaTimer = null;
 player.onConnectionIssue = (reason) => {
   if (reason === 'sem-acesso') {
     showToast('Sem acesso à sala.', { timeout: 8000 });
     return;
   }
-  if (!connectionToast) {
+  if (connectionToast || avisoDeQuedaTimer) return;
+  avisoDeQuedaTimer = setTimeout(() => {
+    avisoDeQuedaTimer = null;
     connectionToast = showToast('Reconectando…', { timeout: 60000 });
-  }
+  }, AVISO_DE_QUEDA_APOS_MS);
 };
 
 player.onConnectionRestored = () => {
-  if (connectionToast) {
-    connectionToast.remove();
-    connectionToast = null;
-  }
+  clearTimeout(avisoDeQuedaTimer);
+  avisoDeQuedaTimer = null;
+  if (!connectionToast) return;
+  connectionToast.remove();
+  connectionToast = null;
   showToast('Conexão restabelecida.', { timeout: 2500 });
 };
-
-// ---------------------------------------------------------------------
-// requisito 3: entrar já ouvindo o que está tocando
-// ---------------------------------------------------------------------
 
 const syncPrompt = document.getElementById('syncPrompt');
 const syncPromptLabel = document.getElementById('syncPromptLabel');
@@ -292,7 +252,6 @@ player.onAutoplayBlocked = () => {
   showSyncPrompt(item ? item.title : null);
 };
 
-// primeiro clique em qualquer lugar já libera o áudio no navegador
 function unlockRoomAudio() {
   player.unlockAudio();
   if (player.state.is_playing) hideSyncPrompt();
@@ -307,35 +266,17 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
-// bfcache: voltar pelo botão do navegador restaurava a página com o
-// WebSocket morto e a fila congelada
 window.addEventListener('pageshow', (e) => { if (e.persisted) window.location.reload(); });
 window.addEventListener('pagehide', () => player.destroy());
 
-// ---------------------------------------------------------------------
-// requisito 2: configurações de som são de sessão
-// ---------------------------------------------------------------------
-
-/**
- * EQ, bypass e volume vivem só em memória (nada de localStorage), e a
- * velocidade/tom da sala voltam ao padrão no servidor quando o último
- * ouvinte desconecta. Esta função é o "descarte" explícito na saída.
- */
 function resetSoundSettings() {
-  // o Studio roda no mesmo AudioContext e não é filho do <audio>: sem
-  // isto, a prévia (ou uma gravação em curso) sobreviveria à saída da sala
   if (typeof fechaStudio === 'function') fechaStudio();
-  // `resetLocalSound` devolve os filtros ao padrão (ganho E frequência);
-  // aqui só resta zerar o ganho guardado, que é de onde as bolinhas do
-  // painel leem a altura delas (ver `eqGanhoPorBanda`, em equalizer.js)
   player.resetLocalSound();
   eqZeraGanhos();
   if (eqBypassed) eqAplicaBypass(false);
-  // sair da sala também desfaz o mudo: senão a próxima sala abriria em
-  // silêncio sem nada na tela explicando por quê
   volumeAntesDoMudo = null;
   pintaVolume(100);
-  speedEl.value = 0;                 // 0 no slider = 1,00x, no meio do curso
+  speedEl.value = 0;
   speedValEl.textContent = '1.00x';
   pitchEl.value = 0;
   pintaPitch();

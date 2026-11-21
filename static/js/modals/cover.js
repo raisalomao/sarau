@@ -1,23 +1,3 @@
-/* =========================================================================
- * Sarau — capa da sala.
- * =========================================================================
- * Só quem criou a sala troca a capa. O seletor faz três coisas:
- *
- *   1. sobe uma imagem do dispositivo ou tira uma foto na hora;
- *   2. oferece as últimas capas usadas NESTA sala (a atual inclusa), então
- *      voltar pra uma imagem antiga é um clique e não um upload novo;
- *   3. mostra quando a capa em foco foi adicionada e um menu "Opções" pra
- *      exportar (baixar) ou remover a capa.
- *
- * Nada aqui recarrega a página: a resposta da API já traz a sala e o
- * histórico atualizados, e quem está na sala recebe a mesma mudança pelo
- * evento `room.update` do WebSocket.
- *
- * Este arquivo é carregado DEPOIS dos módulos da sala e reaproveita o que
- * está no escopo global daquele: CTX, ROOM_ID, apiRequest, showToast,
- * openModal/closeModal, setRoomCoverUrl e askConfirm.
- * ====================================================================== */
-
 (function () {
   'use strict';
 
@@ -42,24 +22,18 @@
   const cameraCancelBtn = document.getElementById('coverCameraCancelBtn');
   const stage = document.querySelector('.cover-stage');
 
-  const RECENTS_SHOWN = 3;   // as 3 últimas, contando com a atual
+  const RECENTS_SHOWN = 3;
 
   let covers = (CTX.covers || []).filter((c) => c && c.url);
   let currentId = CTX.room ? CTX.room.cover_id : null;
-  let focusedId = currentId;        // capa em foco no preview
+  let focusedId = currentId;
   let cameraStream = null;
   let busy = false;
-
-  // ------------------------------------------------------------------
-  // estado / render
-  // ------------------------------------------------------------------
 
   function coverById(id) {
     return covers.find((c) => c.id === id) || null;
   }
 
-  /** A atual primeiro, o resto por uso mais recente — é essa lista que
-   *  vira as miniaturas da lateral. */
   function recentCovers() {
     const current = coverById(currentId);
     const others = covers.filter((c) => c.id !== currentId);
@@ -131,7 +105,6 @@
       ? `Adicionada em ${when}`
       : (url ? 'Capa da sala' : 'Nenhuma imagem ainda');
 
-    // sem capa não há o que exportar nem remover
     optionsBtn.hidden = !url;
   }
 
@@ -140,7 +113,6 @@
     renderPreview();
   }
 
-  /** Aplica na página inteira o que voltou da API (ou chegou pelo WS). */
   function applyRoom(room) {
     if (!room) return;
     currentId = room.cover_id || null;
@@ -152,19 +124,12 @@
     if (!modal.hidden) render();
   }
 
-  // ------------------------------------------------------------------
-  // API
-  // ------------------------------------------------------------------
-
   function setBusy(value) {
     busy = value;
     modal.classList.toggle('is-busy', value);
     [uploadBtn, cameraBtn, shotBtn].forEach((btn) => { if (btn) btn.disabled = value; });
   }
 
-  /** Troca a capa. `coverId` reusa uma do histórico; `file` sobe uma nova.
-   *  Os dois caminhos batem no mesmo endpoint e voltam com sala+histórico
-   *  já atualizados, então não existe segundo request pra "recarregar". */
   async function applyCover({ coverId = null, file = null } = {}) {
     if (busy) return;
     setError('');
@@ -175,8 +140,6 @@
       if (coverId != null) {
         response = await apiRequest(`/api/rooms/${ROOM_ID}/cover/`, 'POST', { cover_id: coverId });
       } else {
-        // multipart: nada de JSON aqui, e o Content-Type tem que ser
-        // definido pelo próprio FormData (ele carrega o boundary)
         const form = new FormData();
         form.append('image', file, file.name || 'capa.jpg');
         const resp = await fetch(`/api/rooms/${ROOM_ID}/cover/`, {
@@ -228,15 +191,11 @@
     render();
   }
 
-  // ------------------------------------------------------------------
-  // upload / câmera
-  // ------------------------------------------------------------------
-
   uploadBtn.addEventListener('click', () => fileInput.click());
 
   fileInput.addEventListener('change', () => {
     const file = fileInput.files && fileInput.files[0];
-    fileInput.value = '';   // permite escolher o mesmo arquivo de novo
+    fileInput.value = '';
     if (!file) return;
     if (!file.type.startsWith('image/')) {
       setError('Esse arquivo não é uma imagem.');
@@ -263,14 +222,11 @@
     }
 
     try {
-      // `facingMode: user` = câmera frontal no celular; no desktop é
-      // ignorado e vem a webcam padrão
       cameraStream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 1280 } },
         audio: false,
       });
     } catch (err) {
-      // negar a permissão é o caso comum — e não é erro do sistema
       setError(err && err.name === 'NotAllowedError'
         ? 'Permissão de câmera negada.'
         : 'Não consegui abrir a câmera.');
@@ -295,17 +251,12 @@
       return;
     }
 
-    // recorta o quadrado central: a capa é exibida em 1:1 e a foto da
-    // webcam vem em 16:9 — sem o recorte, o navegador esticaria a imagem
     const side = Math.min(w, h);
     const canvas = document.createElement('canvas');
     canvas.width = side;
     canvas.height = side;
 
     const ctx = canvas.getContext('2d');
-    // O MESMO espelho do preview (feito em CSS no <video>). Sem isto, a
-    // foto saía invertida em relação ao que a pessoa estava vendo — ela
-    // mira olhando pro espelho e recebe o oposto.
     ctx.translate(side, 0);
     ctx.scale(-1, 1);
     ctx.drawImage(
@@ -322,21 +273,15 @@
     }, 'image/jpeg', 0.9);
   });
 
-  // ------------------------------------------------------------------
-  // menu "Opções"
-  // ------------------------------------------------------------------
-
   optionsBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     window.SarauUI.toggle(optionsMenu, optionsBtn, { align: 'start' });
   });
 
-  /** Nome amigável pro arquivo exportado: "capa-sala-de-teste.jpg" em vez
-   *  do uuid com que a imagem foi salva no disco. */
   function exportFileName(url) {
     const extension = (url.split('.').pop() || 'jpg').split('?')[0];
     const slug = String(lastSavedName || 'sala')
-      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')   // tira acentos
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .replace(/[^\w-]+/g, '-')
       .replace(/^-+|-+$/g, '')
       .toLowerCase() || 'sala';
@@ -360,15 +305,10 @@
 
     const filename = exportFileName(cover.url);
     try {
-      // baixa como blob antes de salvar: o servidor manda um
-      // `Content-Disposition: inline; filename=<uuid>` e o navegador dá
-      // preferência a ele em cima do atributo `download`. Com blob: não há
-      // cabeçalho nenhum pra competir e o nome escolhido aqui vale.
       const resp = await fetch(cover.url);
       if (!resp.ok) throw new Error('falha ao baixar');
       download(URL.createObjectURL(await resp.blob()), filename, true);
     } catch (err) {
-      // rede fora / arquivo sumido: ainda assim tenta o caminho direto
       download(cover.url, filename, false);
     }
   });
@@ -384,10 +324,6 @@
     }
   });
 
-  // ------------------------------------------------------------------
-  // abrir / fechar
-  // ------------------------------------------------------------------
-
   function openCoverModal() {
     setError('');
     focusedId = currentId;
@@ -397,31 +333,16 @@
 
   if (changeBtn) changeBtn.addEventListener('click', openCoverModal);
 
-  /* No celular o "Alterar capa" aparece POR TOQUE, e não o tempo todo.
-   *
-   * No desktop quem o revela é o hover — a capa fica limpa até o mouse
-   * chegar nela. Em tela de toque não existe hover, e o rótulo ficava
-   * aceso sempre, com o véu escuro por cima da imagem que a pessoa abriu
-   * a sala pra ver. Aqui o primeiro toque na capa revela, e o toque
-   * seguinte — na capa ou em qualquer outro lugar — esconde de novo.
-   *
-   * O desenho é do CSS (`.room-cover-large.is-revealed`, em
-   * room_detail.css); aqui só se liga e desliga a classe.
-   *
-   * Nada disso existe pra convidado: `changeCoverBtn` só é renderizado
-   * pro host (ver room/_cover.html), e sem botão não há o que revelar. */
   const coverLarge = document.getElementById('roomCoverLarge');
   const semHover = window.matchMedia('(hover: none)');
 
   if (changeBtn && coverLarge) {
     coverLarge.addEventListener('click', (e) => {
       if (!semHover.matches) return;
-      // o próprio botão já faz outra coisa: abre o seletor
       if (e.target.closest && e.target.closest('#changeCoverBtn')) return;
       coverLarge.classList.toggle('is-revealed');
     });
 
-    // com o seletor aberto, o rótulo não precisa seguir aceso atrás dele
     changeBtn.addEventListener('click', () => coverLarge.classList.remove('is-revealed'));
 
     document.addEventListener('click', (e) => {
@@ -430,13 +351,9 @@
       coverLarge.classList.remove('is-revealed');
     });
 
-    // ligou um mouse (ou girou pra uma tela que tem hover): o rótulo volta
-    // a ser do hover, e um "revelado" preso apareceria por cima dele
     semHover.addEventListener('change', () => coverLarge.classList.remove('is-revealed'));
   }
 
-  // fechar o modal por qualquer caminho tem que desligar a câmera —
-  // senão a luzinha do dispositivo fica acesa depois que a janela sumiu
   modal.addEventListener('click', (e) => { if (e.target === modal) stopCamera(); });
   modal.querySelectorAll('[data-close-modal]').forEach((btn) => {
     btn.addEventListener('click', stopCamera);
@@ -444,6 +361,5 @@
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') stopCamera(); });
   window.addEventListener('pagehide', stopCamera);
 
-  // room/identity.js chama isto quando chega um `room.update` pelo WebSocket
   window.SarauCover = { applyRoom, open: openCoverModal };
 })();

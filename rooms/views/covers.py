@@ -24,14 +24,8 @@ class RoomCoverActions:
 
     @action(detail=True, methods=['post', 'delete'])
     def cover(self, request, pk=None):
-        """Troca a capa da sala. Só o host.
-
-        POST aceita duas formas:
-          * `image`  (multipart) — imagem nova, do dispositivo ou da câmera;
-          * `cover_id` (JSON)    — reusa uma capa que já está no histórico.
-
-        DELETE devolve a sala pro gradiente, mantendo o histórico.
-        """
+        """Troca a capa da sala (só o host): POST com `image` ou `cover_id`.
+        DELETE volta ao gradiente mantendo o histórico."""
         room = self.get_object()
         self._require_host(room)
 

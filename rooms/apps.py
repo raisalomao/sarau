@@ -17,20 +17,8 @@ class RoomsConfig(AppConfig):
     name = 'rooms'
 
     def ready(self):
-        """Zera o contador de conexões ativas na subida do processo.
-
-        `active_connections` é o que decide se a sala continua tocando
-        quando alguém entra. Se o servidor cair com gente conectada, o
-        contador fica preso num número > 0 e a sala nunca mais pausa
-        sozinha — e quem entrasse depois pegaria uma faixa "tocando do
-        nada" a partir de um timestamp velho. Ninguém está conectado logo
-        depois de um restart, então o valor correto aqui é sempre 0.
-
-        Obs.: com vários processos web (gunicorn/daphne com workers), o
-        reset deve ser feito uma vez no deploy, não por processo — nesse
-        caso rode `python manage.py reset_room_connections` no start e
-        exporte SARAU_SKIP_CONNECTION_RESET=1.
-        """
+        """Zera o contador de conexões ativas ao subir o processo (ninguém está conectado após um restart).
+        Com vários workers, rode `reset_room_connections` no deploy e exporte SARAU_SKIP_CONNECTION_RESET=1."""
         import os
 
         if os.environ.get('SARAU_SKIP_CONNECTION_RESET'):

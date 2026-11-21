@@ -13,12 +13,7 @@ User = get_user_model()
 
 
 class PermissoesDeFaixaTests(TestCase):
-    """Renomear e exportar uma faixa: o host sempre pode; o convidado, só
-    com a permissão da sala ligada.
-
-    As duas passam pela SALA, e não pela faixa, porque a permissão é da
-    sala — a mesma faixa pode estar em duas salas com regras diferentes.
-    """
+    """Renomear e exportar faixa: host sempre; convidado só com a permissão da sala."""
 
     @classmethod
     def tearDownClass(cls):
@@ -112,9 +107,7 @@ class PermissoesDeFaixaTests(TestCase):
         self.assertEqual(self._exportar().status_code, 200)
 
     def test_o_arquivo_baixa_com_o_nome_da_faixa(self):
-        """No disco a faixa pode se chamar `a1b2c3.wav`; na pasta de quem
-        baixa, o nome que ela tem na sala. Quem manda nisso é o
-        `Content-Disposition` — o `download` do `<a>` perde pra ele."""
+        """O `Content-Disposition` entrega a faixa com o nome que ela tem na sala."""
         self.client.force_login(self.host)
         self.track.title = 'Meu último semestre: parte 2/3'
         self.track.save(update_fields=['title'])
@@ -141,9 +134,7 @@ class PermissoesDeFaixaTests(TestCase):
         self.assertIn('IS_HOST || GUESTS_CAN_EXPORT', js)
 
     def test_no_studio_se_renomeia_no_proprio_titulo(self):
-        """Mesmo gesto do nome da sala: clica no texto e edita ali. Um
-        lápis ao lado seria um alvo a mais pra acertar pra fazer o que o
-        próprio título já diz que é."""
+        """Renomear a faixa clicando no texto, sem ícone de lápis."""
         self.client.force_login(self.host)
         html = self.client.get(f'/rooms/{self.room.id}/').content.decode()
         self.assertNotIn('id="studioRenameBtn"', html)

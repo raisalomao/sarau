@@ -1,10 +1,4 @@
-{% comment %}
-Submenu de "Ordenar", aberto pelo item correspondente no menu da sala.
-
-É um popover separado (e não um bloco escondido dentro do menu da sala)
-porque o SarauUI posiciona cada popover medindo a caixa dele: aninhado, o
-submenu herdaria o recorte e a largura do menu pai.
-{% endcomment %}
+{% comment %}Submenu "Ordenar", popover separado para o SarauUI medir a própria caixa.{% endcomment %}
 <div class="room-menu" id="sortMenu" hidden>
   <button data-sort="alpha">
     <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16h5l-5 5h5"></path><path d="M4 8 6 3l2 5"></path><line x1="4.5" y1="6.5" x2="7.5" y2="6.5"></line><line x1="12" y1="6" x2="21" y2="6"></line><line x1="12" y1="12" x2="21" y2="12"></line><line x1="12" y1="18" x2="21" y2="18"></line></svg>

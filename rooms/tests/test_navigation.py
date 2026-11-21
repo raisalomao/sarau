@@ -85,15 +85,7 @@ class SemReloadRegressionTests(TestCase):
 
 
 class TocadorNaoAbreComASalaPausadaTests(TestCase):
-    """Entrar numa sala parada não abre o tocador flutuante.
-
-    A sala guarda a última faixa escolhida, então ela existe no estado
-    mesmo com tudo pausado — e abrir a barra por causa disso enchia o
-    rodapé de um tocador que ninguém pediu. A barra é "o que está
-    tocando": ela abre no primeiro play, ou já aberta se a sala estava
-    tocando quando você entrou. E, revelada, FICA — pausar não pode
-    esconder o botão de retomar.
-    """
+    """Sala parada não abre o tocador flutuante; ele abre no primeiro play e não some ao pausar."""
 
     def test_a_barra_depende_de_ter_tocado(self):
         js = js_da_sala()
@@ -105,9 +97,7 @@ class TocadorNaoAbreComASalaPausadaTests(TestCase):
         self.assertIn('tocadorRevelado = false', trecho)
 
     def test_quem_revela_e_o_play(self):
-        """Play chega de vários caminhos (botão do cabeçalho, da barra,
-        teclado, faixa clicada, estado do servidor) e todos passam pelo
-        `updatePlayIcon` — por isso é lá que a barra é revelada."""
+        """Todo caminho de play passa por `updatePlayIcon`, onde a barra é revelada."""
         js = js_da_sala()
         trecho = js.split('function updatePlayIcon(isPlaying)', 1)[1].split('\n}', 1)[0]
         self.assertIn('if (isPlaying) revelaTocadorFlutuante()', trecho)

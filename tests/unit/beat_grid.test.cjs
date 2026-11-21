@@ -29,10 +29,7 @@ function analisador() {
   return ctx.window.SarauTrackAnalysis;
 }
 
-// Andamentos na faixa em que o nível métrico não é ambíguo. Abaixo de ~100
-// BPM, com chimbal no contratempo, metade e dobro explicam a faixa igual e
-// quem desempata é a convenção (ver ANDAMENTO_CENTRO em analysis.js) —
-// isso é assunto do teste de nível métrico, não da precisão da grade.
+// Andamentos sem ambiguidade de nível métrico (abaixo de ~100 BPM decide ANDAMENTO_CENTRO).
 for (const [bpm, primeira] of [[128, 0.237], [141.5, 0.5]]) {
   test(`grade da batida em ${bpm} BPM cai a poucos ms da batida real`, () => {
     const r = analisador().analisar(faixa(bpm, primeira, 120));

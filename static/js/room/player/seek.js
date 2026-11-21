@@ -1,20 +1,3 @@
-/* =========================================================================
- * Arrastar a waveform pra ir e voltar na música, e os botões de
- * transporte do tocador flutuante.
- *
- * Parte da sala (static/js/room/). Os arquivos compartilham escopo e são
- * carregados na ordem definida em rooms/partials/room/_scripts.html — a
- * ordem importa: cada um usa o que os anteriores declararam.
- * ====================================================================== */
-
-// ---------------------------------------------------------------------
-// arrastar a waveform pra ir e voltar na música
-// ---------------------------------------------------------------------
-//
-// Pointer events cobrem mouse, caneta e toque com um código só, e o
-// `setPointerCapture` mantém o arraste vivo mesmo quando o ponteiro sai da
-// barra (arrastar até o meio da tela e voltar continua funcionando).
-
 let waveDragStartX = 0;
 let waveDragStartFrac = 0;
 
@@ -22,14 +5,11 @@ function waveFracFromClientX(clientX) {
   const rect = waveformContainer.getBoundingClientRect();
   if (!rect.width) return 0;
   if (waveformCentered) {
-    // Puxar a onda para a esquerda avança o trecho sob o cursor fixo.
     return Math.min(1, Math.max(0, waveDragStartFrac + (waveDragStartX - clientX) / rect.width));
   }
   return Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
 }
 
-/** Aplica a posição: mexe no áudio local na hora (resposta imediata) e
- *  avisa a sala. `live` = ainda arrastando, então o envio vai throttled. */
 function seekToFraction(frac, { live = false } = {}) {
   const durMs = getCurrentTrackDurationMs();
   if (!durMs) return false;
@@ -67,7 +47,7 @@ if (waveformContainer) {
     waveformScrubbing = true;
     waveformScrubFrac = waveFracFromClientX(e.clientX);
     waveformContainer.classList.add('is-scrubbing');
-    try { waveformContainer.setPointerCapture(e.pointerId); } catch (err) { /* navegador sem captura */ }
+    try { waveformContainer.setPointerCapture(e.pointerId); } catch (err) {  }
 
     paintWaveform(waveformScrubFrac);
     paintTimeLabel((waveformScrubFrac * getCurrentTrackDurationMs()) / 1000, player.audioEl.duration || 0);
@@ -78,9 +58,6 @@ if (waveformContainer) {
     e.preventDefault();
     waveformScrubFrac = waveFracFromClientX(e.clientX);
 
-    // durante o arraste o desenho e o relógio acompanham o dedo; o áudio
-    // só pula quando solta, senão cada pixel viraria um seek (e uma
-    // mensagem de WebSocket) no meio do caminho
     paintWaveform(waveformScrubFrac);
     paintTimeLabel((waveformScrubFrac * getCurrentTrackDurationMs()) / 1000, player.audioEl.duration || 0);
   });
@@ -89,7 +66,7 @@ if (waveformContainer) {
     if (!waveformScrubbing) return;
     waveformScrubbing = false;
     waveformContainer.classList.remove('is-scrubbing');
-    try { waveformContainer.releasePointerCapture(e.pointerId); } catch (err) { /* já liberado */ }
+    try { waveformContainer.releasePointerCapture(e.pointerId); } catch (err) {  }
 
     if (apply) {
       seekToFraction(waveformScrubFrac);
@@ -101,7 +78,6 @@ if (waveformContainer) {
   waveformContainer.addEventListener('pointerup', (e) => finishScrub(e, true));
   waveformContainer.addEventListener('pointercancel', (e) => finishScrub(e, false));
 
-  // teclado: a barra também é um slider de verdade
   waveformContainer.addEventListener('keydown', (e) => {
     const durMs = getCurrentTrackDurationMs();
     if (!durMs) return;
@@ -124,6 +100,8 @@ if (waveformContainer) {
   });
 }
 
+const VOLTAR_RECOMECA_APOS_S = 1;
+
 function goPrevTrack() {
   if (!canSkipTracks()) {
     showToast(AVISO_SEM_TROCA_DE_FAIXA);
@@ -131,8 +109,7 @@ function goPrevTrack() {
   }
   const order = trackOrder();
   if (order.length === 0) return;
-  // menos de 3s de faixa: volta pra anterior; senão, reinicia a atual
-  if (player.audioEl.currentTime > 3 && CURRENT_TRACK_ID) {
+  if (player.audioEl.currentTime >= VOLTAR_RECOMECA_APOS_S && CURRENT_TRACK_ID) {
     playTrackId(CURRENT_TRACK_ID);
     return;
   }

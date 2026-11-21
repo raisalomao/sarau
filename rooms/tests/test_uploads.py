@@ -64,9 +64,7 @@ class MenusEModaisNovosTests(TestCase):
             self.assertIn(f'id="{elemento}"', html)
 
     def test_adicionar_a_fila_nao_mexe_na_ordem_da_sala(self):
-        """Antes isto movia a faixa pra logo depois da atual — ou seja,
-        escolher a próxima música bagunçava a biblioteca inteira pra todo
-        mundo. Agora enfileira numa lista separada."""
+        """"Tocar a seguir" enfileira numa lista separada, sem mover a faixa na biblioteca."""
         trecho = self._js().split("trackMenuQueueNext').addEventListener", 1)[1][:900]
         self.assertIn('player.upNextAdd', trecho)
         self.assertNotIn('reorderTracks', trecho)
@@ -74,9 +72,7 @@ class MenusEModaisNovosTests(TestCase):
     # --- ficha técnica --------------------------------------------------
 
     def test_a_ficha_tecnica_mora_no_cabecalho_do_studio(self):
-        """O Studio tomou o lugar de "Mais informações" no menu da faixa, e
-        a ficha (tom, BPM, formato) veio junto em vez de sumir — é a mesma
-        informação, agora onde se trabalha a faixa."""
+        """O Studio substitui "Mais informações" no menu e traz a ficha junto."""
         html = self._html()
         for elemento in ('studioChipKey', 'studioChipBpm', 'studioChipSpecs'):
             self.assertIn(f'id="{elemento}"', html)

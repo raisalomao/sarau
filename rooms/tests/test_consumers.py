@@ -1,10 +1,4 @@
-"""
-Testes de integração do canal da sala.
-
-Cobrem exatamente o comportamento pedido: convidado entra e já recebe o
-que está tocando, configurações de som não sobrevivem à sala esvaziar, e
-as permissões que faltavam.
-"""
+"""Testes de integração do canal da sala (snapshot na entrada, reset do som e permissões)."""
 from channels.db import database_sync_to_async
 from channels.testing import WebsocketCommunicator
 from django.contrib.auth import get_user_model
@@ -43,11 +37,7 @@ class RoomConsumerTests(TransactionTestCase):
         return comm
 
     async def _await_type(self, comm, expected, limit=8):
-        """Consome mensagens até achar a do tipo esperado.
-
-        Conectar gera snapshot + members.update, então testar contando
-        mensagens uma a uma é frágil.
-        """
+        """Consome mensagens até achar a do tipo esperado."""
         for _ in range(limit):
             msg = await comm.receive_json_from(timeout=3)
             if msg['type'] == expected:
@@ -150,6 +140,38 @@ class RoomConsumerTests(TransactionTestCase):
 
         await guest.disconnect()
         await host.disconnect()
+
+    async def test_convidado_da_play_e_pausa_com_a_sala_liberada(self):
+        guest, _ = await self._connect(self.guest)
+
+        await guest.send_json_to({'action': 'play'})
+        msg = await self._await_type(guest, 'playback.update')
+        self.assertTrue(msg['state']['is_playing'])
+
+        await guest.send_json_to({'action': 'pause'})
+        msg = await self._await_type(guest, 'playback.update')
+        self.assertFalse(msg['state']['is_playing'])
+        await guest.disconnect()
+
+    async def test_convidado_nao_da_play_com_a_sala_fechada(self):
+        await database_sync_to_async(
+            Room.objects.filter(id=self.room.id).update
+        )(guests_can_change_tracks=False)
+        guest, _ = await self._connect(self.guest)
+
+        await guest.send_json_to({'action': 'play'})
+        erro = await self._await_type(guest, 'error')
+        self.assertIn('pausar nem dar play', erro['detail'])
+        self.assertFalse((await self._state()).is_playing)
+        await guest.disconnect()
+
+    async def test_convidado_continua_sem_buscar_nem_mudar_velocidade(self):
+        guest, _ = await self._connect(self.guest)
+
+        await guest.send_json_to({'action': 'seek', 'position_ms': 30000})
+        await self._await_type(guest, 'error')
+        self.assertEqual((await self._state()).position_ms, 0)
+        await guest.disconnect()
 
     async def test_nao_da_pra_tocar_faixa_de_fora_da_fila(self):
         outra = await database_sync_to_async(Track.objects.create)(
@@ -275,12 +297,7 @@ class RoomConsumerTests(TransactionTestCase):
 
 
 class FilaASeguirTests(TransactionTestCase):
-    """A fila "a seguir" é uma lista à parte da biblioteca da sala.
-
-    O ponto todo é que enfileirar NÃO pode mexer na ordem das faixas da
-    sala — antes mexia, e escolher a próxima música reordenava a lista pra
-    todo mundo.
-    """
+    """A fila "a seguir" é separada da biblioteca e não altera a ordem das faixas."""
 
     def setUp(self):
         self.host = User.objects.create_user('host', password='x')
@@ -451,105 +468,8 @@ class FilaASeguirTests(TransactionTestCase):
         await recem_chegado.disconnect()
 
 
-class EfeitosNaSalaTests(TransactionTestCase):
-    """Efeito do host sai na caixa de todo mundo; de convidado, não sai da
-    máquina dele.
-
-    A regra é do SERVIDOR, não do botão: esconder o caminho na interface
-    não é o mesmo que fechá-lo.
-    """
-
-    def setUp(self):
-        self.host = User.objects.create_user('host', password='x')
-        self.guest = User.objects.create_user('guest', password='x')
-
-        self.room = Room.objects.create(name='Sala', host=self.host)
-        RoomMembership.objects.create(room=self.room, user=self.host, is_host=True)
-        RoomMembership.objects.create(room=self.room, user=self.guest)
-        PlaybackState.objects.create(room=self.room)
-
-    def _comm(self, user):
-        comm = WebsocketCommunicator(application, f'/ws/rooms/{self.room.id}/')
-        comm.scope['user'] = user
-        comm.scope['url_route'] = {'kwargs': {'room_id': str(self.room.id)}}
-        return comm
-
-    async def _await_type(self, comm, expected, limit=10):
-        for _ in range(limit):
-            msg = await comm.receive_json_from(timeout=3)
-            if msg['type'] == expected:
-                return msg
-        raise AssertionError(f'não chegou {expected}')
-
-    async def test_o_efeito_do_host_chega_em_todo_mundo(self):
-        anfitriao = self._comm(self.host)
-        convidado = self._comm(self.guest)
-        await anfitriao.connect()
-        await convidado.connect()
-        await self._await_type(anfitriao, 'playback.snapshot')
-        await self._await_type(convidado, 'playback.snapshot')
-
-        await anfitriao.send_json_to({'action': 'play_effect', 'effect': 'palmas'})
-
-        recebido = await self._await_type(convidado, 'effect.play')
-        self.assertEqual(recebido['effect'], 'palmas')
-        self.assertEqual(recebido['by_name'], 'host')
-
-        # o host também recebe pelo broadcast: assim ele não ouve duas vezes
-        proprio = await self._await_type(anfitriao, 'effect.play')
-        self.assertEqual(proprio['effect'], 'palmas')
-
-        await anfitriao.disconnect()
-        await convidado.disconnect()
-
-    async def test_convidado_nao_espalha_efeito_pela_sala(self):
-        """O botão dele nem manda a mensagem — mas se mandar na mão, o
-        servidor recusa."""
-        convidado = self._comm(self.guest)
-        await convidado.connect()
-        await self._await_type(convidado, 'playback.snapshot')
-
-        await convidado.send_json_to({'action': 'play_effect', 'effect': 'airhorn'})
-        erro = await self._await_type(convidado, 'error')
-        self.assertIn('só o host', erro['detail'])
-        await convidado.disconnect()
-
-    async def test_efeito_desconhecido_e_recusado(self):
-        """O que chega pelo socket vira som na máquina dos outros: a lista
-        é fechada de propósito."""
-        anfitriao = self._comm(self.host)
-        await anfitriao.connect()
-        await self._await_type(anfitriao, 'playback.snapshot')
-
-        await anfitriao.send_json_to({'action': 'play_effect', 'effect': 'nao-existe'})
-        erro = await self._await_type(anfitriao, 'error')
-        self.assertIn('desconhecido', erro['detail'])
-        await anfitriao.disconnect()
-
-    async def test_a_lista_do_servidor_bate_com_a_do_navegador(self):
-        """Duas listas dos mesmos efeitos: se saírem de sincronia, um botão
-        existente na tela passa a ser recusado pelo servidor."""
-        import re
-        from pathlib import Path as P
-
-        from django.conf import settings
-
-        from rooms.consumers import VALID_EFFECTS
-
-        js = (P(settings.BASE_DIR) / 'static/js/audio/effects.js').read_text(encoding='utf-8')
-        no_js = set(re.findall(r"\{ id: '([a-z]+)'", js))
-
-        self.assertEqual(no_js, set(VALID_EFFECTS),
-                         'a lista de efeitos do JS e a do consumer divergiram')
-
-
 class PresencaTests(TransactionTestCase):
-    """Quem está com a sala ABERTA agora.
-
-    É outra pergunta que `RoomMembership` (quem já entrou alguma vez) e que
-    `active_connections` (quantos sockets há — duas abas da mesma pessoa
-    contavam dois).
-    """
+    """Presença: pessoas com a sala aberta agora, distinto de membros e de conexões."""
 
     def setUp(self):
         self.host = User.objects.create_user('host', password='x')

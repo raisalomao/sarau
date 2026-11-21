@@ -39,9 +39,7 @@ class PageSmokeTests(TestCase):
         self.assertNotIn('memberAvatars', html)   # saiu da barra de ações
 
     def test_elementos_com_hidden_nascem_ocultos(self):
-        """Regressão: o overlay de arrastar arquivos e o aviso de sincronia
-        apareciam ao abrir a sala. `display: flex` na classe vencia o
-        `display: none` que o navegador dá ao atributo [hidden]."""
+        """Regressão: `display: flex` vencia o [hidden] do overlay de arquivos e do aviso de sincronia."""
         from pathlib import Path
 
         from django.conf import settings
@@ -64,13 +62,7 @@ class PageSmokeTests(TestCase):
 
 
 class BuscaDeSalaVaziaTests(TestCase):
-    """A busca aberta e ainda sem nada digitado.
-
-    Era o único estado da página que não dizia nada: a grade das salas
-    sumia (filtrar por "" traria tudo de volta, e a busca pareceria não
-    fazer nada) e no lugar dela ficava tela preta. Agora há um cartaz no
-    meio da tela, com a lupa, dizendo o que ele está esperando.
-    """
+    """Busca aberta e vazia mostra um cartaz com a lupa no lugar da grade."""
 
     def setUp(self):
         self.user = User.objects.create_user('anderson', password='segredo123')
@@ -95,10 +87,7 @@ class BuscaDeSalaVaziaTests(TestCase):
 
 
 class FecharABuscaTests(TestCase):
-    """O botão ao lado do campo era "Limpar" — deixava a busca aberta e
-    sem saída visível: pra recuperar os botões da topbar era preciso
-    adivinhar que clicar fora funcionava. Agora é "Fechar", e fecha (com o
-    campo e o filtro de estilo limpos no caminho)."""
+    """O botão ao lado do campo é "Fechar" e limpa o campo e o filtro de estilo."""
 
     def setUp(self):
         self.user = User.objects.create_user('anderson', password='segredo123')
@@ -120,12 +109,7 @@ class FecharABuscaTests(TestCase):
 
 
 class SemDicaDeRenomearTests(TestCase):
-    """Nem tooltip nem realce de hover no nome da sala e no da faixa.
-
-    Os dois são títulos que a pessoa lê o tempo todo; uma caixinha preta
-    surgindo por cima do texto a cada passada do mouse atrapalhava a
-    leitura pra explicar um gesto que o cursor de texto já anuncia.
-    """
+    """Sem tooltip nem realce de hover nos nomes da sala e da faixa."""
 
     def setUp(self):
         self.host = User.objects.create_user('anderson', password='segredo123')
@@ -160,9 +144,7 @@ class MenuDeCompartilharTests(TestCase):
         return self.client.get(f'/rooms/{self.room.id}/').content.decode()
 
     def test_o_codigo_aparece_escrito_no_menu(self):
-        """"Copiar código" só mostrava o código DEPOIS do clique, no aviso de
-        canto e por poucos segundos — não servia pra ditar pra alguém do
-        lado, que é metade do uso."""
+        """"Copiar código" mostra o código antes do clique, para ditar a alguém."""
         html = self._html()
         menu = html.split('id="shareMenu"', 1)[1].split('</div>', 1)[0]
         self.assertIn('id="shareRoomCode"', menu)
@@ -191,3 +173,29 @@ class MenuDeCompartilharTests(TestCase):
 
 
 
+
+
+class ShareMetaTests(TestCase):
+    """O que um buscador ou o WhatsApp veem sem estar logados."""
+
+    def test_robots_txt_bloqueia_o_que_exige_login(self):
+        r = self.client.get('/robots.txt')
+        self.assertEqual(r.status_code, 200)
+        self.assertTrue(r['Content-Type'].startswith('text/plain'))
+        corpo = r.content.decode()
+        for caminho in ('/rooms/', '/api/', '/admin/', '/media/'):
+            self.assertIn(f'Disallow: {caminho}', corpo)
+
+    def test_login_tem_previa_de_link_com_imagem_absoluta(self):
+        r = self.client.get('/login/', secure=True, HTTP_HOST='sarau.app.br')
+        html = r.content.decode()
+        self.assertIn('<meta name="description"', html)
+        self.assertIn('property="og:title"', html)
+        self.assertIn('content="https://sarau.app.br/static/', html)
+        self.assertIn('og-sarau', html)
+
+    def test_imagem_da_previa_existe_no_tamanho_certo(self):
+        from PIL import Image
+        caminho = Path(settings.BASE_DIR) / 'static' / 'img' / 'og-sarau.png'
+        with Image.open(caminho) as img:
+            self.assertEqual(img.size, (1200, 630))

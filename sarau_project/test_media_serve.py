@@ -1,12 +1,4 @@
-"""Regressão do bug "clico na waveform e a música reinicia em loop".
-
-O `<audio>` só consegue buscar se o servidor responder `Range` com `206`.
-O `django.views.static.serve` devolvia `200` com o arquivo inteiro e o
-GZipMiddleware ainda comprimia o áudio por cima, trocando o
-`Content-Length` por `chunked`. Sem esses dois cabeçalhos o navegador
-marca a mídia como não-buscável: mexer no `currentTime` reinicia a faixa,
-e o monitor de deriva tenta corrigir a cada 4s — o loop do vídeo.
-"""
+"""Regressão: sem `206` com Range e com gzip no áudio, a faixa reiniciava em loop ao clicar na waveform."""
 import shutil
 import tempfile
 import wave
@@ -21,9 +13,7 @@ from sarau_project.media_serve import CHUNK_SIZE, media_urlpatterns, serve_with_
 TEMP_MEDIA = tempfile.mkdtemp(prefix='sarau-test-media-serve-')
 AUDIO = 'tracks/9/probe.wav'
 
-# O urlconf do projeto monta a rota de mídia no import, olhando DEBUG e
-# MEDIA_ROOT daquele instante — `override_settings` não desfaz isso. Este
-# urlconf de teste aponta direto pra view, que é o que está sob teste.
+# O urlconf do projeto fixa a rota de mídia no import; este aponta direto para a view testada.
 urlpatterns = media_urlpatterns('/media/', TEMP_MEDIA)
 
 

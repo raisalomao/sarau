@@ -1,29 +1,33 @@
-"""
-URL configuration for sarau_project project.
-
-The `urlpatterns` list routes URLs to views. For more information please see:
-    https://docs.djangoproject.com/en/6.0/topics/http/urls/
-Examples:
-Function views
-    1. Add an import:  from my_app import views
-    2. Add a URL to urlpatterns:  path('', views.home, name='home')
-Class-based views
-    1. Add an import:  from other_app.views import Home
-    2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
-Including another URLconf
-    1. Import the include() function: from django.urls import include, path
-    2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
-"""
+"""Rotas do sarau_project."""
 from django.conf import settings
 from django.contrib import admin
 from django.contrib.auth import views as auth_views
+from django.http import HttpResponse
 from django.urls import include, path
 
 from accounts.views import signup, update_profile
 from sarau_project.media_serve import media_urlpatterns
 from rooms.views import home, room_detail, room_qrcode
 
+# Só a página de entrada interessa a buscadores; salas, API e mídia exigem login.
+ROBOTS_TXT = """User-agent: *
+Allow: /$
+Allow: /login/
+Disallow: /rooms/
+Disallow: /api/
+Disallow: /api-auth/
+Disallow: /accounts/
+Disallow: /admin/
+Disallow: /media/
+"""
+
+
+def robots_txt(request):
+    return HttpResponse(ROBOTS_TXT, content_type='text/plain; charset=utf-8')
+
+
 urlpatterns = [
+    path('robots.txt', robots_txt, name='robots_txt'),
     path('', home, name='home'),
     path('rooms/', home, name='home'),
     path('rooms/<uuid:room_id>/', room_detail, name='room_detail'),
@@ -46,7 +50,5 @@ urlpatterns = [
 ]
 
 if settings.DEBUG:
-    # `static()` usa o `django.views.static.serve`, que IGNORA o cabeçalho
-    # Range: o <audio> não consegue buscar e a faixa reinicia toda vez que
-    # se clica num ponto da waveform. Ver sarau_project/media_serve.py.
+    # `static()` ignora o cabeçalho Range e quebra a busca no <audio>; ver media_serve.py.
     urlpatterns += media_urlpatterns(settings.MEDIA_URL, settings.MEDIA_ROOT)

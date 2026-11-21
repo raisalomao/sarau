@@ -13,14 +13,7 @@ User = get_user_model()
 
 
 class ArrasteComRodaDoMouseTests(TestCase):
-    """Arrastar uma faixa não desliga mais a roda do mouse.
-
-    O arraste era o nativo do HTML5, e durante ele o navegador não entrega
-    evento de roda a NINGUÉM — é comportamento de plataforma. Numa lista
-    com trinta faixas isso queria dizer que só dava pra mover uma faixa até
-    onde a tela alcançava: pra levá-la ao fim era soltar, rolar, pegar de
-    novo, soltar, rolar.
-    """
+    """Arrastar uma faixa não bloqueia a roda do mouse (o arraste não é mais o nativo do HTML5)."""
 
     def setUp(self):
         self.host = User.objects.create_user('anderson', password='segredo123')
@@ -42,10 +35,7 @@ class ArrasteComRodaDoMouseTests(TestCase):
         js = js_da_sala()
         self.assertNotIn('.draggable = true', js)
 
-        # o arraste de ARQUIVO de fora (soltar um .wav na página) continua
-        # sendo o nativo, e deve continuar: ele é do sistema operacional,
-        # não da lista. O que não pode ter evento nativo é o arraste DAS
-        # LINHAS — os dois arquivos que mexem nelas.
+        # Soltar arquivo de fora segue nativo; só o arraste das linhas não pode usar eventos nativos.
         pasta = Path(settings.BASE_DIR) / 'static/js/room'
         for nome in ('tracks/drag.js', 'tracks/actions.js', 'modals/queue.js'):
             corpo = (pasta / nome).read_text(encoding='utf-8')
@@ -75,9 +65,7 @@ class ArrasteComRodaDoMouseTests(TestCase):
         self.assertIn('marca(ultimoX, ultimoY)', passo)
 
     def test_um_clique_tremido_nao_vira_arraste(self):
-        """Sem folga, um clique com a mão trêmula no trackpad virava um
-        arraste de um pixel e a faixa não tocava — e tocar é o que quase
-        todo clique numa faixa quer."""
+        """Uma folga evita que um clique trêmulo vire arraste."""
         arraste = self._arraste()
         self.assertIn('ARRASTE_LIMIAR_PX', arraste)
         self.assertIn('< ARRASTE_LIMIAR_PX) return;', arraste)
@@ -105,15 +93,7 @@ class ArrasteComRodaDoMouseTests(TestCase):
 
 
 class FilaAlinhadaComATocadorTests(TestCase):
-    """A fila é o popover do botão de fila DA BARRA, então a caixa dela é a
-    da barra.
-
-    Enquanto ela era um irmão solto na página, com `left: 50%` e a largura
-    da barra escrita à mão, as duas só coincidiam por sorte: na sala a
-    barra também está centralizada. No menu principal, onde a barra divide
-    a linha do rodapé com o "Criar uma sala" e escorrega pra esquerda, a
-    fila ficava desalinhada.
-    """
+    """A fila é popover do botão da barra, então se alinha à caixa da barra em qualquer página."""
 
     def setUp(self):
         self.host = User.objects.create_user('anderson', password='segredo123')
@@ -149,9 +129,7 @@ class FilaAlinhadaComATocadorTests(TestCase):
         self.assertNotIn('789px', regra)
 
     def test_a_barra_continua_sendo_a_referencia_dentro_da_linha(self):
-        """Item estático devolveria a referência pra linha do rodapé, que
-        ocupa a tela inteira — e a fila voltaria a se alinhar com a
-        viewport."""
+        """Precisa de posicionamento para a fila não se alinhar à viewport."""
         css = css_bundle('base')
         regra = css.split('.bottom-bar-row .floating-player,', 1)[1].split('\n}', 1)[0]
         self.assertIn('position: relative', regra)

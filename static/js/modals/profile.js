@@ -1,4 +1,3 @@
-/* Perfil: nome, foto com prévia e preferência de aparência. */
 (function () {
   'use strict';
 
@@ -17,6 +16,7 @@
     const fotoInput = byId('profilePhotoInput');
     const escolher = byId('profilePhotoChooseBtn');
     const remover = byId('profilePhotoRemoveBtn');
+    const cancelar = byId('profileCancelBtn');
     const csrf = window.SARAU_CONTEXT?.csrfToken || window.SARAU_HOME_CTX?.csrfToken || '';
     let nomeSalvo = campo.value;
     let fotoSalva = avatar.dataset.photoUrl || '';
@@ -31,12 +31,41 @@
       return nome.slice(0, 2).toUpperCase() || '??';
     }
 
+    const fotosQuebradas = new Set();
+    let montado = null;
+
     function pinta() {
       const url = previewUrl || (removerFoto ? '' : fotoSalva);
-      window.SarauAvatar.render(avatar, iniciais(campo.value), url);
-      escolher.textContent = url ? 'Alterar foto' : 'Adicionar foto';
-      remover.hidden = !url;
+      const visivel = fotosQuebradas.has(url) ? '' : url;
+      const nome = iniciais(campo.value);
+      if (montado !== `${nome}|${visivel}`) {
+        montado = `${nome}|${visivel}`;
+        window.SarauAvatar.render(avatar, nome, visivel);
+      }
+      pintaRemover();
     }
+
+    function pintaRemover() {
+      const img = avatar.querySelector('img.user-avatar-photo');
+      const temFoto = !!img && img.complete && img.naturalWidth > 0;
+      escolher.setAttribute('aria-label', temFoto ? 'Alterar foto' : 'Adicionar foto');
+      remover.hidden = !temFoto;
+    }
+    avatar.addEventListener('load', pintaRemover, true);
+    avatar.addEventListener('error', (event) => {
+      if (event.target.tagName !== 'IMG') return;
+      fotosQuebradas.add(event.target.getAttribute('src'));
+      montado = null;
+      pintaRemover();
+    }, true);
+    const fotoInicial = avatar.querySelector('img.user-avatar-photo');
+    if (fotoInicial && fotoInicial.complete && !fotoInicial.naturalWidth) {
+      fotosQuebradas.add(fotoInicial.getAttribute('src'));
+      fotoInicial.remove();
+    } else if (!fotoInicial && fotoSalva) {
+      fotosQuebradas.add(fotoSalva);
+    }
+    pintaRemover();
 
     function descartaPreview() {
       if (previewUrl) URL.revokeObjectURL(previewUrl);
@@ -65,7 +94,19 @@
       restaura();
       modal.classList.remove('is-closing');
       modal.hidden = false;
-      requestAnimationFrame(() => { campo.focus(); campo.select(); });
+      requestAnimationFrame(() => modal.querySelector('.profile-card').focus({ preventScroll: true }));
+    });
+
+    cancelar.addEventListener('click', fechar);
+    const dicaDoNome = campo.getAttribute('data-sarau-tip');
+    campo.addEventListener('blur', () => campo.setAttribute('data-sarau-tip', dicaDoNome));
+    campo.addEventListener('focus', () => {
+      campo.removeAttribute('data-sarau-tip');
+      window.SarauUI.hideTooltip?.();
+      requestAnimationFrame(() => {
+        const fim = campo.value.length;
+        try { campo.setSelectionRange(fim, fim); } catch (_) {  }
+      });
     });
 
     campo.addEventListener('input', () => { erroEl.textContent = ''; pinta(); });
@@ -98,7 +139,7 @@
     function ocupado(value) {
       salvando = value;
       modal.setAttribute('aria-busy', String(value));
-      [salvar, campo, escolher, remover, ...modal.querySelectorAll('[data-close-modal]')]
+      [salvar, campo, escolher, remover, cancelar]
         .forEach((element) => { element.disabled = value; });
       salvar.textContent = value ? 'Salvando...' : 'Salvar';
     }
@@ -142,7 +183,6 @@
         });
       }
       fechar();
-      // A navegação persistente atualiza o perfil sem interromper a música.
       window.SarauUI.navigate(window.location.href);
     });
 

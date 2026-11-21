@@ -1,4 +1,3 @@
-/* Aplica a preferência antes da primeira pintura, em todas as páginas. */
 (function () {
   'use strict';
   const storageKey = 'sarau-theme';
@@ -16,14 +15,14 @@
   }
 
   let saved;
-  try { saved = localStorage.getItem(storageKey); } catch (_) { /* armazenamento indisponível */ }
+  try { saved = localStorage.getItem(storageKey); } catch (_) {  }
   apply(saved);
 
   window.SarauTheme = {
     sync,
     toggle() {
       apply(html.dataset.theme === 'dark' ? 'light' : 'dark');
-      try { localStorage.setItem(storageKey, html.dataset.theme); } catch (_) { /* vale nesta página */ }
+      try { localStorage.setItem(storageKey, html.dataset.theme); } catch (_) {  }
     },
   };
 

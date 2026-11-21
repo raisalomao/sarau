@@ -26,9 +26,7 @@ class StudioPainelAtualizadoTests(TestCase):
     # --- equalizador ----------------------------------------------------
 
     def test_o_equalizador_da_camada_e_o_painel_sem_knobs(self):
-        """A bolinha é o controle nos DOIS lados. Era a última diferença
-        entre os dois painéis: "Personalizar" tinha bolinha e knob porque o
-        knob veio antes, e ter os dois era o mesmo ajuste em dois lugares."""
+        """A bolinha é o controle nos dois painéis (sem knob)."""
         html = self._html()
         self.assertIn('id="studioEq"', html)
         self.assertIn('data-studio-fx="eq"', html)
@@ -70,9 +68,7 @@ class StudioPainelAtualizadoTests(TestCase):
         self.assertIn('clip.settings.gain = porcento / 100', pinta)
 
     def test_velocidade_nova_nao_para_a_musica(self):
-        """Muda o `playbackRate` do que já está soando e reagenda só o que
-        ainda não começou — esse estava marcado numa hora do relógio
-        calculada com a velocidade velha."""
+        """Muda o `playbackRate` do que soa e reagenda só o que ainda não começou."""
         js = js_da_sala()
         trecho = js.split('function studioMudaVelocidade(nova)', 1)[1].split('\n}', 1)[0]
         self.assertIn('item.fonte.playbackRate.value = nova', trecho)
@@ -101,14 +97,7 @@ class StudioPainelAtualizadoTests(TestCase):
         self.assertNotIn('studioPausar()', trecho)
 
     def test_sem_gravacao_a_base_ocupa_a_onda_inteira(self):
-        """Reservar metade do quadro pra uma pista vazia era um retângulo
-        vermelho prometendo algo que não existe.
-
-        "Inteira" passou a querer dizer a ÁREA ÚTIL — o palco menos o
-        respiro de cima e de baixo. A onda colada na moldura lia como onda
-        cortada, e num editor "cortado" quer dizer uma coisa bem
-        específica. A régua de tempo não mudou: quem recua é o desenho.
-        """
+        """"Inteira" é a área útil do palco, sem reservar espaço para pista vazia."""
         js = js_da_sala()
         banda = js.split('function studioBanda(clip)', 1)[1].split('\n}', 1)[0]
         self.assertIn('if (!pistas) return { topo: util.topo, altura: util.altura }', banda)
@@ -117,10 +106,7 @@ class StudioPainelAtualizadoTests(TestCase):
         self.assertIn('studioAlturaCanvas - STUDIO_RESPIRO * 2', area)
 
     def test_o_palco_da_onda_e_242424_com_respiro(self):
-        """A cor e o espaçamento pedidos pro retângulo da onda. O respiro é
-        `padding` do palco, e não uma margem no desenho: o canvas mede a si
-        mesmo, então ele já entra em todas as contas de pixel por segundo
-        sem uma segunda margem escondida no JavaScript."""
+        """O respiro é `padding` do palco, já incluso nas contas de pixel por segundo."""
         css = css_bundle('room')
         regra = css.split('\n.studio-stage {', 1)[1].split('}', 1)[0]
         self.assertIn('background: #242424', regra)
@@ -160,9 +146,7 @@ class StudioCabecalhoETransporteTests(TestCase):
         self.assertIn('studioSaveBtn.textContent = STUDIO_ROTULO_SALVAR', js)
 
     def test_o_painel_tem_um_tamanho_so(self):
-        """Sem maximizar nem minimizar: o mesmo retângulo em toda abertura.
-        Um modal que muda de altura embaixo do cursor faz o próximo clique
-        cair em outro lugar."""
+        """Sem maximizar nem minimizar: o mesmo tamanho em toda abertura."""
         self.assertNotIn('id="studioSizeBtn"', self._html())
         js = js_da_sala()
         for sumiu in ('studioCompacto', 'studioAplicaTamanho', 'is-compact'):
@@ -173,18 +157,13 @@ class StudioCabecalhoETransporteTests(TestCase):
         self.assertNotIn('.is-compact', css)
 
     def test_trocar_de_aba_nao_muda_a_altura_do_painel(self):
-        """Equalizador tem um canvas, Ajustes tem quatro linhas e Delay tem
-        duas: sem um piso comum, cada aba redesenhava o modal num tamanho
-        diferente e o botão que se ia clicar escapava do cursor."""
+        """Altura comum entre as abas para o modal não mudar de tamanho."""
         html = self._html()
         self.assertIn('class="studio-fx-panels"', html)
 
         css = css_bundle('room')
         regra = css.split('.studio-fx-panels {', 1)[1].split('}', 1)[0]
-        # altura FIXA, e não mínima: mínima impedia as abas curtas de
-        # encolher o modal, mas uma aba que crescesse voltava a esticá-lo.
-        # O número em si é de ajuste fino (ele muda quando o equalizador
-        # cresce) — o que não pode mudar é ser fixo.
+        # Altura fixa, não mínima; o valor pode mudar, o que importa é ser fixo.
         self.assertRegex(regra, r'\n\s*height: \d+px;')
         self.assertNotIn('min-height', regra)
         corpo = css.split('.studio-fx-body.active {', 1)[1].split('}', 1)[0]
@@ -201,10 +180,7 @@ class StudioCabecalhoETransporteTests(TestCase):
                         transporte.index('id="studioRecBtn"'))
 
     def test_o_metronomo_so_anda_com_a_faixa_andando(self):
-        """Um pulso contando sozinho com o transporte parado não marca o
-        tempo de nada — e nada garante que, ao apertar play, ele e a faixa
-        estejam juntos. Pausar desliga o metrônomo em vez de deixá-lo
-        batendo no vazio."""
+        """Pausar desliga o metrônomo."""
         js = js_da_sala()
         toca = js.split('function studioTocaMetronomo()', 1)[1].split('\n}', 1)[0]
         self.assertIn('if (!studio.playing)', toca)
@@ -226,9 +202,7 @@ class StudioCabecalhoETransporteTests(TestCase):
         self.assertNotIn('studioMetroBtn.title', js_da_sala())
 
     def test_o_metronomo_segue_o_bpm_da_faixa_e_a_velocidade(self):
-        """Um pulso que discorda da música não serve pra gravar por cima
-        dela: o andamento é o BPM detectado, e a velocidade do transporte
-        entra na conta."""
+        """O metrônomo usa o BPM detectado e a velocidade do transporte."""
         js = js_da_sala()
         intervalo = js.split('function studioIntervaloDoMetro()', 1)[1].split('\n}', 1)[0]
         self.assertIn('studioBpmDaFaixa()', intervalo)
@@ -281,9 +255,7 @@ class StudioOndaAparenciaTests(TestCase):
     """A cara da onda: a cor da faixa e a grade de fundo."""
 
     def test_a_onda_da_faixa_e_cinza_claro(self):
-        """Branco puro vibrava no fundo #242424 e virava a coisa mais forte
-        da tela — mais forte que o cursor amarelo, que é o que precisa
-        saltar."""
+        """Sem branco puro no fundo #242424, para o cursor amarelo se destacar."""
         js = js_da_sala()
         self.assertIn("STUDIO_COR_ONDA = '#afafaf'", js)
         desenha = js.split('function studioDesenha()', 1)[1].split('\n}', 1)[0]
@@ -307,32 +279,19 @@ class StudioOndaAparenciaTests(TestCase):
 
 
 class StudioCamadasRolamSozinhasTests(TestCase):
-    """A lista de camadas rola dentro dela mesma.
-
-    Sem teto, cada gravação empurrava o painel até o modal inteiro ganhar
-    uma barra — e aí rolar pra ver a terceira camada levava junto a onda e
-    o transporte, que são o que se está olhando.
-    """
+    """A lista de camadas rola dentro dela mesma."""
 
     def test_a_lista_tem_teto_e_rolagem_propria(self):
         css = css_bundle('room')
         regra = css.split('.studio-layers {', 1)[1].split('}', 1)[0]
-        # duas linhas de 48px mais o vão de 8 entre elas
-        # duas linhas e o vão entre elas: a terceira fica meio à mostra, que
-        # é o que conta que a lista rola. O número acompanha a altura da
-        # linha — o que importa é existir um teto e a rolagem ser daqui.
+        # Teto de duas linhas e meia, indicando que a lista rola.
         self.assertRegex(regra, r'max-height: \d+px;')
         self.assertIn('overflow-y: auto', regra)
 
 
 
 class StudioCabeNaJanelaBaixaTests(TestCase):
-    """Numa janela baixa o painel encolhe em vez de ganhar barra.
-
-    Rolar o modal inteiro é o pior resultado possível aqui: leva embora a
-    onda e o transporte — que são o que se está olhando — pra mostrar um
-    slider.
-    """
+    """Em janela baixa o painel encolhe em vez de rolar o modal inteiro."""
 
     def _css(self):
         return css_bundle('room')

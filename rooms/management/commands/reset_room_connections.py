@@ -15,9 +15,7 @@ class Command(BaseCommand):
         updated = PlaybackState.objects.exclude(active_connections=0).update(
             active_connections=0, is_playing=False
         )
-        # as linhas de presença são de conexões que já morreram: um processo
-        # derrubado no soco não roda `disconnect` e deixa gente "conectada"
-        # pra sempre no contador da sala
+        # Presenças que sobraram são de conexões mortas (processo derrubado sem `disconnect`).
         fantasmas, _ = RoomPresence.objects.all().delete()
 
         self.stdout.write(self.style.SUCCESS(

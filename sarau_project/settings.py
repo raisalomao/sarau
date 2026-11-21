@@ -1,17 +1,5 @@
-"""
-Settings do sarau_project.
-
-Tudo que muda entre a sua máquina e um servidor de verdade sai do
-ambiente (.env / variáveis de ambiente). Sem nenhuma variável definida, o
-projeto continua subindo em modo dev exatamente como antes:
-sqlite + channel layer em memória + DEBUG ligado.
-
-Variáveis relevantes:
-    DJANGO_SECRET_KEY, DJANGO_DEBUG, DJANGO_ALLOWED_HOSTS,
-    DJANGO_CSRF_TRUSTED_ORIGINS, CORS_ALLOWED_ORIGINS,
-    DATABASE_URL (postgres://...), REDIS_URL,
-    SARAU_MAX_UPLOAD_MB
-"""
+"""Settings do sarau_project: tudo que varia por ambiente vem do .env; sem variáveis, sobe em modo dev.
+Variáveis: DJANGO_SECRET_KEY, DJANGO_DEBUG, DJANGO_ALLOWED_HOSTS, DJANGO_CSRF_TRUSTED_ORIGINS, CORS_ALLOWED_ORIGINS, DATABASE_URL, REDIS_URL, SARAU_MAX_UPLOAD_MB"""
 import os
 from pathlib import Path
 from urllib.parse import urlparse
@@ -87,9 +75,7 @@ MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
-    # GZip que pula mídia: comprimir áudio troca o Content-Length por
-    # chunked e quebra o Range — e sem Range o <audio> não busca (a faixa
-    # reinicia a cada clique na waveform). Ver sarau_project/middleware.py.
+    # GZip que pula mídia, para não quebrar o Range do <audio> (ver sarau_project/middleware.py).
     'sarau_project.middleware.SmartGZipMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
@@ -139,7 +125,13 @@ if REDIS_URL:
         'default': {
             'BACKEND': 'channels_redis.core.RedisChannelLayer',
             'CONFIG': {
-                'hosts': [REDIS_URL],
+                'hosts': [{
+                    'address': REDIS_URL,
+                    # Acima do bloqueio de 5 s do BZPOPMIN, para evitar "Timeout reading from redis".
+                    'socket_timeout': 30,
+                    'socket_connect_timeout': 5,
+                    'socket_keepalive': True,
+                }],
                 'capacity': 2000,       # mensagens em fila por canal
                 'expiry': 30,
             },
@@ -177,20 +169,8 @@ CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 # upload não pode ficar esperando o broker responder pra sempre
 CELERY_BROKER_TRANSPORT_OPTIONS = {'socket_timeout': 2, 'socket_connect_timeout': 2}
 
-# NINGUÉM LÊ O RESULTADO DE UMA TASK aqui: quem chama `process_track` e
-# `separate_stems` ignora o retorno e acompanha o progresso pelo banco
-# (`Track.status`, `StemJob.status`). Dizer isso ao Celery não é uma
-# afinação — é o que impede o upload de travar.
-#
-# Sem `ignore_result`, todo `.delay()` abre uma conexão com o BACKEND DE
-# RESULTADO antes de publicar, e o backend de resultado do Redis não usa os
-# tempos-limite do broker ali em cima: ele tem política própria, de 20
-# tentativas com 1 segundo entre elas. Com o Redis fora do ar isso segurava
-# a requisição de upload por VINTE SEGUNDOS antes de o `except` lá em
-# tracks/views.py enfim ver a exceção — e, no fim, deixava a aplicação
-# Celery do processo em estado quebrado ("must be restarted"). Era o 500
-# intermitente do upload: dois arquivos em paralelo, vinte segundos cada
-# um, e o navegador desistia antes do servidor responder.
+# Ninguém lê o resultado das tasks (o progresso fica no banco); sem isto, cada `.delay()`
+# tentava o backend de resultado e travava o upload por ~20 s com o Redis fora.
 CELERY_TASK_IGNORE_RESULT = True
 # e, se alguma task um dia precisar de resultado, que ela falhe rápido
 CELERY_RESULT_BACKEND_TRANSPORT_OPTIONS = {

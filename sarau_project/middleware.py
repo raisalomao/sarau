@@ -12,18 +12,7 @@ UNCOMPRESSIBLE_TYPES = {
 
 
 class SmartGZipMiddleware(GZipMiddleware):
-    """GZip, menos em mídia.
-
-    O `GZipMiddleware` do Django comprime **qualquer** resposta, inclusive
-    um `.wav` de 30 MB. Ao fazer isso ele troca o `Content-Length` por
-    `Transfer-Encoding: chunked` e adiciona `Content-Encoding: gzip` — e aí
-    o `<audio>` perde o tamanho do arquivo e a noção de onde cada byte
-    está, o que inutiliza `Range` e, por tabela, a busca na faixa.
-
-    Era metade do bug de "clico na waveform e a música reinicia": mesmo
-    depois de ensinar o servidor de mídia a responder `206`, o gzip
-    desmanchava o range logo em seguida.
-    """
+    """GZip, exceto em mídia: comprimir áudio remove o Content-Length e quebra o Range (busca na faixa)."""
 
     def process_response(self, request, response):
         # resposta parcial (206) ou que anuncia range: comprimir aqui

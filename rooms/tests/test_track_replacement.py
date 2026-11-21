@@ -11,13 +11,7 @@ User = get_user_model()
 
 
 class SubstituirFaixaPorArrasteTests(TestCase):
-    """Arrastar A por cima de B: B passa a ser A, e A sai da sala.
-
-    É "esta é a versão nova daquela". A linha fica onde estava, com a
-    posição e o histórico dela; o conteúdo é o do arquivo novo. Deixar as
-    duas na lista seria o contrário do pedido: duas linhas com o mesmo áudio
-    e o mesmo nome, e ninguém sabendo qual é a boa.
-    """
+    """Arrastar A sobre B: B passa a ser A, e A sai da sala."""
 
     def setUp(self):
         self.host = User.objects.create_user('anderson', password='segredo123')
@@ -72,9 +66,7 @@ class SubstituirFaixaPorArrasteTests(TestCase):
         self.assertEqual(RoomTrack.objects.filter(room=self.room).count(), 2)
 
     def test_o_arquivo_ganha_nome_novo(self):
-        """Com a URL igual, o <audio> de quem está na sala continuaria
-        tocando o que tem em cache e a troca só apareceria no próximo F5 —
-        o mesmo motivo do "Salvar" do Studio."""
+        """Nome novo no disco para mudar a URL e evitar o cache do <audio>."""
         alvo, _ = self._faixa('Alvo', b'A')
         origem, _ = self._faixa('Origem', b'O')
         antes = alvo.file.name
@@ -141,9 +133,7 @@ class SubstituirFaixaPorArrasteTests(TestCase):
         self.assertEqual(resp.status_code, 200, resp.content)
 
     def test_a_permissao_e_separada_da_colaboracao_de_studio(self):
-        """Gestos de peso diferente: no Studio se entra, se ouve, se edita e
-        se confirma num botão; aqui meio segundo de arraste descarta a
-        gravação de outra pessoa."""
+        """Substituir faixa tem permissão própria, separada da colaboração de studio."""
         self.room.studio_collab_enabled = True
         self.room.save(update_fields=['studio_collab_enabled'])
         alvo, _ = self._faixa('Do host', b'A', dono=self.host)
@@ -172,15 +162,7 @@ class SubstituirFaixaPorArrasteTests(TestCase):
 
 
 class NovaVersaoPorArquivoSoltoTests(TestCase):
-    """Soltar um ARQUIVO em cima de uma faixa: aquela linha passa a tocar o
-    áudio novo.
-
-    É o irmão do arraste de faixa sobre faixa (`replace-track`). A
-    diferença é de onde vem o áudio — lá de outra faixa da sala, aqui de um
-    arquivo do dispositivo — e por isso aqui não há ninguém pra sair da
-    lista. A linha continua a mesma: posição, quem a pôs na sala e o TÍTULO
-    ficam onde estão.
-    """
+    """Soltar um arquivo sobre uma faixa troca o áudio mantendo posição, autor e título."""
 
     def setUp(self):
         self.host = User.objects.create_user('anderson', password='segredo123')
@@ -226,9 +208,7 @@ class NovaVersaoPorArquivoSoltoTests(TestCase):
         self.assertEqual(RoomTrack.objects.get(pk=rt.pk).position, rt.position)
 
     def test_a_analise_do_audio_anterior_e_jogada_fora(self):
-        """Onda, BPM, tonalidade e âncora de batida eram medidos no áudio
-        que não existe mais ali. Um número desses sobrando é pior que não
-        ter número: o navegador recalcula e devolve."""
+        """Onda, BPM, tom e âncora são zerados para recálculo."""
         faixa, _ = self._faixa('Faixa', bpm=128)
         self._solta(faixa)
 
@@ -279,9 +259,7 @@ class NovaVersaoPorArquivoSoltoTests(TestCase):
         self.assertEqual(resp.status_code, 400)
 
     def test_o_front_pergunta_onde_vai_cair_e_confirma_antes(self):
-        """A dica de arraste não é mais um cartaz no meio da tela: é uma
-        moldura no ALVO (a sala ou a faixa sob o cursor) e uma pílula
-        dizendo o que acontece ao soltar."""
+        """A dica de arraste é uma moldura no alvo com uma pílula de ação."""
         js = js_da_sala()
 
         alvo = js.split('function faixaSobOCursor(e)', 1)[1].split('\n}', 1)[0]

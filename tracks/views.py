@@ -28,31 +28,8 @@ WAVEFORM_MAX_PEAKS = 4000
 BPM_MINIMO = 40
 BPM_MAXIMO = 240
 
-# Versão do analisador que roda no navegador — o espelho de ANALISE_VERSAO
-# em static/js/audio/analysis.js, e por isso os dois mudam em par.
-#
-# Subir este número é dizer "o que está guardado foi medido por um detector
-# que não existe mais": a próxima pessoa que abrir a faixa recalcula e
-# regrava, uma vez só. É o que destrava o "cada campo só é aceito uma vez"
-# sem abrir mão dele — um cliente NA MESMA versão continua sem conseguir
-# sobrescrever nada.
-#
-#   1  envelope de energia + autocorrelação (tempo); Goertzel nas 12 notas
-#      com energia absoluta (tom). Errava os dois com música de verdade.
-#   2  STFT única: fluxo espectral com desempate de nível métrico pelo
-#      grave (tempo); cromagrama normalizado por quadro, com desconto de
-#      harmônicas e peneira de som afinado (tom).
-#   3  cromagrama numa passada própria de janela longa — o registro do
-#      baixo passa a ser legível, com peso reduzido pra ele não decidir
-#      sozinho; andamento afinado por varredura fina (128,1 -> 128,02 numa
-#      faixa medida em 128,00) e a ÂNCORA da batida junto.
-#   4  grade da batida afinada num envelope de ataques de 1 ms, no domínio
-#      do tempo: a da STFT saía 75–85 ms adiantada (rótulo no começo da
-#      janela) e às vezes no contratempo (chimbal). BPM com 4 casas.
-#   5  escolha do nível métrico: o BPM da STFT concorre com 1/3, 1/2, 2/3,
-#      3/4, 4/3, 3/2, 2x e 3x dele, e ganha quem tem grade, compasso e loop
-#      batendo nos ataques (13/13 nas faixas da sala com BPM no nome,
-#      contra 8/13 da v4 — errava metade/dobro e tercinas).
+# Versão do analisador do navegador; espelho de ANALISE_VERSAO em static/js/audio/analysis.js.
+# Subir o número faz cada faixa ser recalculada uma vez (histórico das versões no controle de versão).
 ANALYSIS_VERSION = 5
 _NOTAS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 TONALIDADES_VALIDAS = frozenset(
@@ -66,10 +43,7 @@ class TrackViewSet(viewsets.ModelViewSet):
     throttle_scope = 'stems'  # usado só na action stems (ver throttle_classes lá)
 
     def get_queryset(self):
-        """Antes era Track.objects.all(): qualquer usuário logado conseguia
-        ler (e apagar) faixa de qualquer outro só chutando o id. Agora só
-        aparece o que você subiu ou o que está numa sala da qual você
-        participa."""
+        """Só faixas que o usuário subiu ou que estão em salas das quais participa."""
         user = self.request.user
         return (
             Track.objects
@@ -100,13 +74,7 @@ class TrackViewSet(viewsets.ModelViewSet):
 
         from rooms.models import Room, RoomMembership
 
-        # O id da sala vem CRU do formulário, e a chave de Room é UUID:
-        # filtrar por um texto que não é UUID não devolve vazio, LEVANTA —
-        # e o `ValidationError` do Django não é o do DRF, então escapava do
-        # tratamento e virava 500 em vez de 400. Acontecia de verdade
-        # sempre que o campo chegava vazio ou com o literal "undefined"
-        # (uma página aberta há muito tempo, um arquivo solto fora da
-        # sala), e o usuário via "erro no servidor" no lugar de um recado.
+        # Id de sala inválido (vazio, "undefined") levantaria ValidationError do Django e viraria 500; aqui vira 400.
         try:
             room = Room.objects.filter(id=room_id).first()
         except (DjangoValidationError, ValueError, TypeError):
@@ -119,14 +87,7 @@ class TrackViewSet(viewsets.ModelViewSet):
         if not is_member:
             raise PermissionDenied('você não é membro dessa sala.')
 
-        # Teto de faixas da sala (Configurações). Nulo = sem teto.
-        #
-        # Esta é a checagem "educada", que devolve o erro antes de gastar
-        # tempo com o arquivo. Ela NÃO basta sozinha: o navegador sobe
-        # vários arquivos em paralelo, e três requisições simultâneas
-        # olhavam a contagem ANTES de qualquer uma gravar — as três viam
-        # espaço e as três passavam. A checagem que vale é a de
-        # `perform_create`, dentro da transação que grava.
+        # Checagem prévia do teto de faixas (nulo = sem teto); a definitiva fica em `perform_create`.
         self._checa_teto_de_faixas(room)
         return room
 
@@ -155,10 +116,7 @@ class TrackViewSet(viewsets.ModelViewSet):
             response.data['added_by_username'] = request.user.username
             response.data['position'] = self._room_track.position
 
-            # A cor e as iniciais do avatar vêm do servidor, com as MESMAS
-            # funções que a fila usa. Antes o front chutava (cor fixa 220 e
-            # duas primeiras letras), então a faixa recém-enviada aparecia
-            # com um avatar diferente do que surgia ao recarregar a página.
+            # Cor e iniciais do avatar vêm do servidor, iguais às da fila.
             response.data['added_by_hue'] = _avatar_hue(self._room_track.added_by_id)
             response.data['added_by_initials'] = _initials(request.user.username)
             response.data['added_by_photo_url'] = photo_url(request.user)
@@ -180,18 +138,13 @@ class TrackViewSet(viewsets.ModelViewSet):
         # duração/título saem na hora (mutagen só lê o cabeçalho), sem
         # depender de ter um worker Celery de pé
         extract_basic_metadata(track, original_filename=original_filename)
-        # a lista tem de acompanhar tudo que `extract_basic_metadata`
-        # preenche: campo que fica de fora é silenciosamente descartado, e
-        # foi assim que taxa/bits/tamanho nunca chegaram ao banco
+        # Inclui todos os campos que `extract_basic_metadata` preenche.
         track.save(update_fields=[
             'title', 'artist', 'genre', 'duration_ms', 'status',
             'sample_rate', 'bit_depth', 'channels', 'file_size',
         ])
 
-        # `retry=False`: sem isso, a publicação tenta de novo três vezes com
-        # espera crescente antes de desistir, e quem está esperando é a
-        # requisição de upload. Uma tentativa basta — com o broker de pé ela
-        # funciona, e sem ele nenhuma quantidade de tentativas vai ajudar.
+        # `retry=False`: sem broker, novas tentativas só atrasariam o upload.
         try:
             process_track.apply_async((track.id,), retry=False)  # waveform (pesada) fica async
         except Exception:
@@ -202,16 +155,8 @@ class TrackViewSet(viewsets.ModelViewSet):
 
             from rooms.models import RoomTrack
 
-            # Grava PRIMEIRO e confere DEPOIS, dentro da mesma transação.
-            #
-            # Parece invertido, mas é o que segura upload em paralelo: no
-            # SQLite a transação só ganha o cadeado de escrita no primeiro
-            # INSERT. Contar antes disso não vale nada — foi assim que três
-            # arquivos entraram numa sala com teto de dois: as três
-            # requisições contaram zero antes de qualquer uma gravar.
-            #
-            # Contando depois do INSERT, quem chegou depois enxerga a linha
-            # de quem chegou antes, e o `raise` desfaz a inserção.
+            # Grava primeiro e confere depois na mesma transação: no SQLite o cadeado vem no INSERT,
+            # então uploads paralelos enxergam uns aos outros e o `raise` desfaz o excedente.
             try:
                 with transaction.atomic():
                     self._room_track = RoomTrack.objects.create(
@@ -238,12 +183,7 @@ class TrackViewSet(viewsets.ModelViewSet):
             _broadcast(room.id, {'type': 'queue.update', 'queue': serialize_queue(room.id)})
 
     def perform_update(self, serializer):
-        """Editar a faixa direto só quem subiu.
-
-        Renomear pela sala é outra porta (`/api/rooms/<id>/rename-track/`),
-        que confere a permissão "Permitir renomear faixas". Sem esta trava,
-        bastava um PATCH aqui pra passar por cima dessa regra.
-        """
+        """Só quem subiu edita a faixa direto; renomear pela sala usa `/api/rooms/<id>/rename-track/`."""
         if serializer.instance.uploader_id != self.request.user.id:
             raise PermissionDenied('só quem subiu a faixa pode editá-la por aqui.')
         serializer.save()
@@ -259,16 +199,8 @@ class TrackViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=['get', 'post'])
     def analysis(self, request, pk=None):
-        """Ficha técnica da faixa (o modal "Mais informações").
-
-        GET devolve tudo que se sabe. Formato, taxa, bits e tamanho saem do
-        cabeçalho no upload; tonalidade e BPM exigem analisar o áudio, e
-        quem faz isso é o navegador — mesmo arranjo da waveform, pelo mesmo
-        motivo: sem worker do Celery de pé o servidor nunca preencheria.
-
-        POST recebe o resultado dessa análise. Como na waveform, só aceita
-        preencher o que ainda está vazio.
-        """
+        """Ficha técnica (modal "Mais informações"). GET devolve tudo;
+        POST recebe tom e BPM calculados no navegador, só preenchendo o que está vazio."""
         track = self.get_object()
 
         if request.method == 'POST':
@@ -285,9 +217,7 @@ class TrackViewSet(viewsets.ModelViewSet):
             'channels': track.channels,
             'file_size': track.file_size,
             'bpm': round(track.bpm) if track.bpm else None,
-            # o BPM com casas: é o que o metrônomo usa pra montar a grade,
-            # e arredondar 128,02 pra 128 já desalinha o clique no fim de
-            # uma faixa de três minutos
+            # BPM com casas decimais para a grade do metrônomo não desalinhar.
             'bpm_exato': track.bpm,
             'beat_offset_ms': track.beat_offset_ms,
             'key': track.musical_key or None,
@@ -299,16 +229,8 @@ class TrackViewSet(viewsets.ModelViewSet):
 
     @staticmethod
     def _store_analysis(track, dados):
-        """Grava tonalidade e BPM vindos do navegador, com desconfiança.
-
-        A regra continua sendo "cada campo só é aceito uma vez" — é ela que
-        impede um cliente qualquer de ficar reescrevendo a ficha de uma
-        faixa que já foi medida. A exceção é a VERSÃO: quando o navegador
-        diz que rodou um analisador mais novo que o que produziu o valor
-        guardado, o valor novo entra por cima. Sem essa porta, o conserto
-        de um detector nunca alcançaria as faixas que o detector velho já
-        tinha errado.
-        """
+        """Grava tom e BPM do navegador uma única vez por campo,
+        exceto quando a versão do analisador é mais nova que a do valor guardado."""
         salvos = []
 
         try:
@@ -354,10 +276,7 @@ class TrackViewSet(viewsets.ModelViewSet):
             track.musical_key = chave
             salvos.append('key')
 
-        # A versão sobe mesmo quando a análise não achou NADA: o analisador
-        # novo passou por esta faixa e a resposta honesta dele foi "não sei"
-        # (uma faixa só de bateria não tem tonalidade). Sem isto, toda
-        # abertura da faixa mandaria o navegador recalcular de novo.
+        # A versão sobe mesmo sem resultado, para não recalcular a cada abertura.
         if mais_novo:
             track.analysis_version = versao
 
@@ -372,18 +291,7 @@ class TrackViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=['get', 'post'])
     def waveform(self, request, pk=None):
-        """GET: só os picos da waveform. POST: recebe os picos do navegador.
-
-        O front-end pedia /api/tracks/<id>/ inteiro só pra desenhar a barra
-        — trazia junto todo o resto do serializer a cada troca de faixa.
-
-        O POST existe porque quem gera a waveform é a task `process_track`
-        do Celery: sem worker de pé (ou sem librosa), `waveform_json` fica
-        NULL pra sempre e TODA faixa desenhava a mesma linha reta. Quando
-        isso acontece, o navegador que está tocando decodifica o arquivo,
-        calcula os picos e devolve aqui — a próxima pessoa a abrir a faixa
-        já recebe pronto, sem recalcular.
-        """
+        """GET: só os picos da waveform. POST: picos calculados no navegador quando o Celery não os gerou."""
         track = self.get_object()  # já limitado pelo get_queryset
 
         if request.method == 'POST':
@@ -401,13 +309,7 @@ class TrackViewSet(viewsets.ModelViewSet):
 
     @staticmethod
     def _store_waveform(track, peaks):
-        """Grava os picos vindos do client, com desconfiança:
-
-        - só aceita quando a faixa AINDA não tem waveform (o valor do
-          servidor, gerado pelo Celery, sempre ganha e nunca é sobrescrito);
-        - valida tamanho e faixa de cada valor antes de salvar, então um
-          payload torto não vira JSON gigante no banco.
-        """
+        """Aceita picos do cliente só se a faixa ainda não tem waveform, validando tamanho e valores."""
         if track.waveform_json:
             return Response({'saved': False, 'detail': 'a faixa já tem waveform.'}, status=200)
 
@@ -489,13 +391,7 @@ class StemJobViewSet(viewsets.ReadOnlyModelViewSet):
 
     @action(detail=True, methods=['get'])
     def download(self, request, pk=None):
-        """Entrega o .zip com o nome da faixa: `<título> [stems].zip`.
-
-        O arquivo no disco se chama `<track>_<job>_stems.zip` (precisa ser
-        único), e o `download` do `<a>` não muda isso quando o servidor de
-        mídia manda o próprio nome — então o nome certo sai daqui, como no
-        "Exportar faixa". A permissão é a mesma de consultar o pedido.
-        """
+        """Entrega o .zip como `<título> [stems].zip`, com a mesma permissão de consultar o pedido."""
         from django.http import FileResponse, Http404
 
         job = self.get_object()

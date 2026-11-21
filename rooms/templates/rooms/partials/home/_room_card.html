@@ -1,4 +1,9 @@
-        <a href="{% url 'room_detail' room.id %}" class="room-card" data-room-id="{{ room.id }}" data-last-listened-at="{{ room.last_listened_at|date:'c' }}" data-created-at="{{ room.created_at|date:'c' }}" data-search-text="{{ room.search_text }}" data-search-details="{{ room.search_details }}" data-genres="{{ room.genre_slugs|join:'|' }}" {% if not room.matches_search %}hidden{% endif %}>
+        <a href="{% url 'room_detail' room.id %}" class="room-card" style="--entrada: {{ forloop.counter0|default:0 }}" data-room-id="{{ room.id }}" data-last-listened-at="{{ room.last_listened_at|date:'c' }}" data-created-at="{{ room.created_at|date:'c' }}" data-search-text="{{ room.search_text }}" data-search-details="{{ room.search_details }}" data-genres="{{ room.genre_slugs|join:'|' }}" {% if not room.matches_search %}hidden{% endif %}>
+          <span class="room-disc" aria-hidden="true"><span class="room-disc-face"></span></span>
+          <button type="button" class="room-cover-play" aria-label="Tocar">
+            <svg class="room-cover-play-icon is-play" viewBox="0 0 12 14" fill="currentColor" aria-hidden="true"><path d="M1.37842 13.1206C1.69336 13.1206 1.95703 13.0107 2.29395 12.8203L10.9219 7.81787C11.5591 7.45166 11.8081 7.17334 11.8081 6.71924C11.8081 6.26514 11.5591 5.98682 10.9219 5.62061L2.29395 0.625488C1.95703 0.427734 1.69336 0.317871 1.37842 0.317871C0.785156 0.317871 0.367676 0.771973 0.367676 1.49707V11.9414C0.367676 12.6665 0.785156 13.1206 1.37842 13.1206Z"></path></svg>
+            <svg class="room-cover-play-icon is-pause" viewBox="0 0 11 14" fill="currentColor" aria-hidden="true"><path d="M1.30371 13.9048H3.24609C4.03467 13.9048 4.43311 13.498 4.43311 12.7178V1.3042C4.43311 0.499023 4.03467 0.125488 3.24609 0.117188H1.30371C0.523438 0.117188 0.116699 0.523926 0.116699 1.3042V12.7178C0.108398 13.498 0.515137 13.9048 1.30371 13.9048ZM7.5874 13.9048H9.52979C10.3101 13.9048 10.7168 13.498 10.7168 12.7178V1.3042C10.7168 0.499023 10.3101 0.117188 9.52979 0.117188H7.5874C6.79883 0.117188 6.40039 0.523926 6.40039 1.3042V12.7178C6.40039 13.498 6.79883 13.9048 7.5874 13.9048Z"></path></svg>
+          </button>
           {% if room.cover_tiles|length > 1 %}
             <div class="room-cover {% if room.cover_url %}has-photo{% endif %}">
               {% for hue in room.cover_tiles %}
@@ -20,7 +25,16 @@
                 
                 <div class="room-title-stack">
                   <span class="room-title {% if room.host_id == request.user.id %}is-owner{% endif %}">{{ room.name }}</span>
-                  <div class="room-sub">{{ room.member_count }} {% if room.member_count == 1 %}ouvinte{% else %}ouvintes{% endif %}</div>
+                  <div class="room-sub room-sub-members">{{ room.member_count }} {% if room.member_count == 1 %}ouvinte{% else %}ouvintes{% endif %}</div>
+                  {% comment %}Só visíveis no modo lista (`.room-grid.is-list`); sempre no HTML para trocar de modo sem recarregar.{% endcomment %}
+                  <div class="room-sub room-sub-stats">{% if room.track_count %}<span>{{ room.track_count }} faixa{{ room.track_count|pluralize }}</span> · <span>{{ room.total_duration }}</span>{% else %}<span>Nenhuma faixa ainda</span>{% endif %} · <span>{{ room.member_count }} {% if room.member_count == 1 %}ouvinte{% else %}ouvintes{% endif %}</span></div>
+                  {% if room.preview_titles %}
+                    <ol class="room-tracks" aria-label="Primeiras faixas">
+                      {% for title in room.preview_titles %}
+                        <li><span class="room-track-num">{{ forloop.counter }}.</span>{{ title }}</li>
+                      {% endfor %}
+                    </ol>
+                  {% endif %}
                 </div>
                 
               </span>

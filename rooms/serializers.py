@@ -46,9 +46,7 @@ class RoomSerializer(serializers.ModelSerializer):
         return valor
 
     def validate(self, dados):
-        """Um limite abaixo de quem já está na sala deixaria a sala em
-        estado inválido — ninguém é expulso, mas ninguém mais entra e o
-        número na tela fica maior que o teto."""
+        """O limite não pode ficar abaixo de quem já está na sala."""
         sala = self.instance
         if sala is None:
             return dados

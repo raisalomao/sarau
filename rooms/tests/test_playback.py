@@ -133,12 +133,7 @@ class VarispeedEDiscoTests(TestCase):
 
 
 class VarispeedLigaOsDoisSlidersTests(TestCase):
-    """Com varispeed ligado, Pitch e Speed são o MESMO ajuste.
-
-    É o que uma fita faz: não há como subir o tom sem acelerar. Antes o
-    Pitch era desativado, o que respondia à pergunta errada — ele não é
-    inútil em varispeed, ele é o outro lado do mesmo botão.
-    """
+    """Com varispeed, Pitch e Speed são o mesmo ajuste, como numa fita."""
 
     def test_mexer_no_pitch_manda_velocidade_pra_sala(self):
         js = js_da_sala()
@@ -174,13 +169,7 @@ class VarispeedLigaOsDoisSlidersTests(TestCase):
 
 
 class AuraMusicSyncTests(TestCase):
-    """"Aura Music Sync": o interruptor da auréola de cor atrás da capa.
-
-    É regra da SALA, como "Mostrar capa" — vale pra todo mundo que está
-    com a página aberta, e não só pra quem virou o interruptor. E nasce
-    LIGADA: é como a sala foi desenhada; o botão existe pra quem prefere o
-    fundo parado.
-    """
+    """"Aura Music Sync" é regra da sala e nasce ligada."""
 
     def setUp(self):
         self.host = User.objects.create_user('anderson', password='segredo123')
@@ -228,18 +217,14 @@ class AuraMusicSyncTests(TestCase):
         self.assertIn('aplicaAuraSync(room.aura_music_sync)', js)
 
     def test_desligada_para_o_laco_de_energia(self):
-        """Esconder o elemento e deixar o laço rodando manteria exatamente
-        o custo que quem desligou quis evitar: uma leitura do analisador a
-        cada 120 ms por um efeito invisível."""
+        """Desligada, a auréola também para o laço de leitura do analisador."""
         js = js_da_sala()
         trecho = js.split('function aplicaAuraSync(ligado)', 1)[1].split('\n}', 1)[0]
         self.assertIn('window.SarauAmbient.parar()', trecho)
         self.assertIn('ambienteEl.hidden = !rodando', trecho)
 
     def test_a_aureola_depende_da_capa(self):
-        """A auréola é a luz que escapa por TRÁS da capa: com "Mostrar
-        capa" desligada não há onde ela aparecer, então ela para junto — e
-        o interruptor dela apaga, sem que o valor guardado se perca."""
+        """Com "Mostrar capa" desligada, a auréola para e o interruptor apaga, sem perder o valor salvo."""
         js = js_da_sala()
 
         # a regra num lugar só: as duas condições, e não uma
@@ -269,14 +254,7 @@ class AuraMusicSyncTests(TestCase):
 
 
 class SliderDeSpeedCentralizadoTests(TestCase):
-    """1,00x é o padrão, então é o meio do curso.
-
-    Numa régua linear de 0,5 a 2, o padrão caía a um terço do caminho: o
-    controle parecia estar "quase no mínimo" e metade dele servia só pra
-    acelerar. O slider guarda o EXPOENTE da velocidade (-1 = 0,5x, 0 =
-    1,0x, +1 = 2,0x), que centraliza o padrão e ainda é a régua certa pra
-    ouvido — e faz o tom, em varispeed, ficar linear no curso.
-    """
+    """O slider guarda o expoente da velocidade (-1 = 0,5x, 0 = 1,0x, +1 = 2,0x), com 1,00x no meio."""
 
     def setUp(self):
         self.host = User.objects.create_user('anderson', password='segredo123')

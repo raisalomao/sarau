@@ -59,33 +59,19 @@ class ConfiguracoesDaSalaTests(TestCase):
         self.room.refresh_from_db()
         self.assertFalse(self.room.guests_can_adjust_sync)
 
-    def test_ajuste_de_sincronia_so_aparece_ao_convidado_com_permissao(self):
-        from html.parser import HTMLParser
-
-        class Controls(HTMLParser):
-            def __init__(self, html):
-                super().__init__()
-                self.elements = {}
-                self.feed(html)
-
-            def handle_starttag(self, tag, attrs):
-                attrs = dict(attrs)
-                if 'id' in attrs:
-                    self.elements[attrs['id']] = attrs
-
+    def test_o_ajuste_de_sincronia_saiu_da_sala(self):
+        """"Permitir ajuste de sincronização" saiu: ninguém vê o ajuste, nem em salas antigas com ela ligada."""
         RoomMembership.objects.create(room=self.room, user=self.convidado)
-        for allowed in (False, True):
-            self.room.guests_can_adjust_sync = allowed
-            self.room.save(update_fields=['guests_can_adjust_sync'])
-            for user in (self.host, self.convidado):
-                with self.subTest(allowed=allowed, user=user.username):
-                    self.client.force_login(user)
-                    html = self.client.get(f'/rooms/{self.room.id}/').content.decode()
-                    elements = Controls(html).elements
-                    hidden = not allowed or user == self.host
-                    self.assertEqual('hidden' in elements['outputOffsetGroup'], hidden)
-                    self.assertEqual('hidden' in elements['outputOffsetNote'], hidden)
-                    self.assertEqual('disabled' in elements['outputOffset'], hidden)
+        self.room.guests_can_adjust_sync = True
+        self.room.save(update_fields=['guests_can_adjust_sync'])
+        for user in (self.host, self.convidado):
+            with self.subTest(user=user.username):
+                self.client.force_login(user)
+                html = self.client.get(f'/rooms/{self.room.id}/').content.decode()
+                self.assertNotIn('Permitir ajuste de sincronização', html)
+                self.assertNotIn('id="settingsGuestSync"', html)
+                self.assertNotIn('id="outputOffset"', html)
+                self.assertNotIn('Sincronia do fone', html)
 
     # --- limite de convidados ------------------------------------------
 
@@ -250,9 +236,7 @@ class ConfiguracoesDaSalaTests(TestCase):
         self.assertIn('transition: opacity var(--amb-fade', regra)
 
     def test_o_volume_usa_o_amarelo_da_agulha(self):
-        """Volume e agulha da waveform são a mesma ideia ("onde você
-        está"): cor diferente faria parecer que uma quer dizer outra
-        coisa."""
+        """Volume e agulha da waveform usam a mesma cor."""
         css = css_bundle('base')
         self.assertIn('--sarau-playhead: #fde047', css)
 
@@ -312,12 +296,7 @@ class ConfiguracoesDaSalaTests(TestCase):
 
 
 class ConfiguracoesDeSalaNovasTests(TestCase):
-    """Os dois interruptores novos: colaboração de studio e mostrar capa.
-
-    Os dois são regras da SALA, então mudam pra todo mundo que está com a
-    página aberta — daí entrarem no payload de `room.update` em vez de só
-    valerem no próximo F5 de cada pessoa.
-    """
+    """Colaboração de studio e mostrar capa são regras da sala e vão no `room.update`."""
 
     def setUp(self):
         self.host = User.objects.create_user('anderson', password='segredo123')
@@ -480,12 +459,7 @@ class ConfiguracoesDaSalaEmCartaoTests(TestCase):
 
 
 class PermissoesEmCartaoTests(TestCase):
-    """As permissões são um cartão só, com fios entre as linhas.
-
-    Cinco caixas soltas faziam cada uma parecer um ajuste com vida própria;
-    o olho precisava reagrupá-las pra perceber que são a mesma pergunta
-    feita cinco vezes.
-    """
+    """As permissões ficam num cartão só, com divisórias entre as linhas."""
 
     def setUp(self):
         self.host = User.objects.create_user('anderson', password='segredo123')
@@ -502,13 +476,11 @@ class PermissoesEmCartaoTests(TestCase):
         painel = html.split('id="settings-pane-permissoes"', 1)[1] \
                      .split('id="settingsError"', 1)[0]
         self.assertEqual(painel.count('class="room-settings-list"'), 1)
-        self.assertEqual(painel.count('class="room-settings-switch-row"'), 7)
-        self.assertIn('Permitir ajuste de sincronização', painel)
+        self.assertEqual(painel.count('class="room-settings-switch-row"'), 6)
+        self.assertNotIn('Permitir ajuste de sincronização', painel)
 
     def test_o_fio_separa_a_partir_da_segunda_linha(self):
-        """`border-top` no irmão, e não `border-bottom` em todas menos a
-        última: assim a regra não precisa saber qual é a última, e uma
-        permissão nova não exige mexer no CSS."""
+        """`border-top` no irmão, para uma permissão nova não exigir mudar o CSS."""
         css = self._css()
         self.assertIn('.room-settings-list .room-settings-switch-row + .room-settings-switch-row {',
                       css)

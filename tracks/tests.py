@@ -118,10 +118,7 @@ class TrackUploadTests(TestCase):
 
 @override_settings(MEDIA_ROOT=TEMP_MEDIA)
 class WaveformEndpointTests(TestCase):
-    """A waveform saía idêntica em todas as faixas porque quem gera os picos
-    é a task do Celery: sem worker, `waveform_json` fica NULL pra sempre e o
-    desenho caía numa linha reta padrão. O navegador passou a calcular os
-    picos e devolvê-los aqui — estes testes cobrem esse caminho."""
+    """Picos da waveform calculados pelo navegador quando o Celery não os gerou."""
 
     @classmethod
     def tearDownClass(cls):
@@ -218,13 +215,7 @@ class WaveformEndpointTests(TestCase):
 
 @override_settings(MEDIA_ROOT=TEMP_MEDIA)
 class AnalysisEndpointTests(TestCase):
-    """Ficha técnica da faixa (o modal "Mais informações").
-
-    Formato, taxa, bits e tamanho saem do cabeçalho no upload. Tonalidade e
-    BPM são calculados pelo navegador e devolvidos aqui — mesmo arranjo da
-    waveform, pelo mesmo motivo: sem worker do Celery, o servidor nunca
-    preencheria sozinho.
-    """
+    """Ficha técnica: cabeçalho no upload; tom e BPM calculados pelo navegador."""
 
     @classmethod
     def tearDownClass(cls):
@@ -277,9 +268,7 @@ class AnalysisEndpointTests(TestCase):
         self.assertEqual(self.client.get(self.url).data['bpm'], 141)
 
     def test_analise_existente_nao_e_sobrescrita_pela_mesma_versao(self):
-        """A regra que impede um cliente qualquer de ficar reescrevendo a
-        ficha de uma faixa já medida. Só a VERSÃO do analisador abre
-        exceção — ver o teste seguinte."""
+        """Cada campo só é aceito uma vez, salvo versão de analisador mais nova."""
         from tracks.views import ANALYSIS_VERSION
 
         self.track.bpm = 90
@@ -298,10 +287,7 @@ class AnalysisEndpointTests(TestCase):
         self.assertEqual(self.track.musical_key, 'A Min')
 
     def test_analisador_mais_novo_corrige_o_que_o_antigo_errou(self):
-        """Sem esta porta, consertar o detector não alcançaria NENHUMA das
-        faixas que ele já tinha errado: elas ficariam com o valor velho
-        para sempre, porque o servidor só aceita preencher o que está
-        vazio."""
+        """Versão mais nova do analisador sobrescreve o valor antigo."""
         from tracks.views import ANALYSIS_VERSION
 
         self.track.bpm = 185
@@ -325,9 +311,7 @@ class AnalysisEndpointTests(TestCase):
         self.assertEqual(resp.data['saved'], [])
 
     def test_a_versao_declarada_nao_passa_da_que_o_servidor_conhece(self):
-        """Um cliente mandando 999 poderia reescrever qualquer ficha pra
-        sempre — inclusive depois que o analisador de verdade já tivesse
-        passado por ali."""
+        """Versão acima da atual não é aceita."""
         from tracks.views import ANALYSIS_VERSION
 
         self.track.bpm = 120
@@ -343,9 +327,7 @@ class AnalysisEndpointTests(TestCase):
         self.assertEqual(self.track.analysis_version, ANALYSIS_VERSION)
 
     def test_a_versao_sobe_mesmo_quando_a_analise_nao_acha_nada(self):
-        """"Não sei" é uma resposta: uma faixa só de bateria não tem
-        tonalidade. Sem gravar a versão, toda abertura da faixa mandaria o
-        navegador refazer a mesma conta pra chegar ao mesmo nada."""
+        """A versão é gravada mesmo sem tonalidade detectada."""
         from tracks.views import ANALYSIS_VERSION
 
         self.client.force_authenticate(self.member)
@@ -365,9 +347,7 @@ class AnalysisEndpointTests(TestCase):
         self.assertEqual(dados['analyzer_version'], ANALYSIS_VERSION)
 
     def test_o_javascript_e_o_servidor_falam_da_mesma_versao(self):
-        """Os dois números são espelho um do outro: subir num lado sem
-        subir no outro faria o navegador recalcular a cada abertura (ou
-        nunca)."""
+        """ANALYSIS_VERSION e ANALISE_VERSAO precisam ser iguais."""
         from pathlib import Path
 
         from django.conf import settings
@@ -414,13 +394,7 @@ class AnalysisEndpointTests(TestCase):
 
 @override_settings(MEDIA_ROOT=TEMP_MEDIA)
 class TetoDeFaixasTests(TestCase):
-    """O teto de faixas da sala (Configurações) tem de valer no upload.
-
-    O caso que passou batido: o navegador sobe vários arquivos em
-    PARALELO. Com teto de 2 e três arquivos selecionados, as três
-    requisições contavam zero antes de qualquer uma gravar, e as três
-    entravam.
-    """
+    """O teto de faixas da sala vale também para uploads em paralelo."""
 
     @classmethod
     def tearDownClass(cls):
@@ -476,11 +450,7 @@ class TetoDeFaixasTests(TestCase):
                          'a faixa recusada ficou no banco sem sala')
 
     def test_uploads_simultaneos_respeitam_o_teto(self):
-        """O caso real: três arquivos selecionados de uma vez.
-
-        As requisições são disparadas em threads pra reproduzir o paralelo
-        do navegador — sem isso o teste passaria mesmo com o bug.
-        """
+        """Três uploads simultâneos em threads, como o navegador faz."""
         import threading
 
         from django.db import connections
@@ -524,12 +494,7 @@ class TetoDeFaixasTests(TestCase):
 
 @override_settings(MEDIA_ROOT=TEMP_MEDIA)
 class UploadNaoTravaNemQuebraTests(TestCase):
-    """O 500 intermitente do upload — as três causas, medidas.
-
-    O sintoma era "às vezes dá erro ao subir uma música". Não era um bug, e
-    sim três, e o mais caro deles não aparecia como erro nenhum no código:
-    aparecia como vinte segundos de espera.
-    """
+    """As três causas do 500 intermitente no upload."""
 
     def setUp(self):
         self.user = User.objects.create_user('anderson', password='segredo123')
@@ -545,15 +510,7 @@ class UploadNaoTravaNemQuebraTests(TestCase):
     # --- 1. o broker não segura a requisição ---------------------------
 
     def test_ninguem_espera_o_backend_de_resultado(self):
-        """Sem `ignore_result`, todo `.delay()` abria conexão com o backend
-        de RESULTADO antes de publicar — e o backend de resultado do Redis
-        tem política própria: 20 tentativas, 1 segundo cada. Com o Redis
-        fora do ar isso segurava o upload por VINTE SEGUNDOS antes de o
-        `except` enxergar a exceção, e deixava a aplicação Celery do
-        processo em estado quebrado.
-
-        Ninguém lê resultado de task aqui: o progresso é acompanhado pelo
-        banco (`Track.status`, `StemJob.status`)."""
+        """Sem `ignore_result`, cada `.delay()` tentava o backend de resultado e travava o upload por ~20 s."""
         self.assertTrue(settings.CELERY_TASK_IGNORE_RESULT)
         self.assertEqual(
             settings.CELERY_RESULT_BACKEND_TRANSPORT_OPTIONS['retry_policy']['max_retries'], 1)
@@ -569,10 +526,7 @@ class UploadNaoTravaNemQuebraTests(TestCase):
     # --- 2. id de sala malformado é 400, não 500 -----------------------
 
     def test_sala_com_id_que_nao_e_uuid_devolve_recado(self):
-        """A chave de Room é UUID: filtrar por um texto qualquer não devolve
-        vazio, LEVANTA — e o ValidationError do Django não é o do DRF, então
-        escapava e virava 500. Acontecia com o campo vazio ou com o literal
-        "undefined", de uma página aberta há muito tempo."""
+        """Id de sala que não é UUID devolve 400, não 500."""
         for ruim in ('nao-e-uuid', 'undefined', 'null', '12345'):
             resp = self.client.post('/api/tracks/',
                                     {'file': self._wav(), 'room': ruim})
@@ -585,11 +539,7 @@ class UploadNaoTravaNemQuebraTests(TestCase):
     # --- 3. dois arquivos de mesmo nome não se apagam ------------------
 
     def test_mesmo_nome_duas_vezes_nao_apaga_o_primeiro(self):
-        """O caminho era `tracks/<usuário>/<nome do arquivo>` e o storage
-        sobrescrevia: subir duas músicas chamadas "master.wav" apagava o
-        áudio da primeira e deixava as duas linhas apontando pro mesmo
-        arquivo. Não dava erro em lugar nenhum — a faixa antiga
-        simplesmente passava a tocar outra música."""
+        """Dois arquivos "master.wav" não podem se sobrescrever."""
         primeira = self.client.post('/api/tracks/',
                                     {'file': self._wav('master.wav'), 'room': str(self.room.id)})
         segunda = self.client.post('/api/tracks/',
@@ -606,9 +556,7 @@ class UploadNaoTravaNemQuebraTests(TestCase):
         self.assertTrue(a.file.name.endswith('/master.wav'))
 
     def test_o_campo_cabe_no_caminho_novo(self):
-        """A pasta de UUID acrescenta 33 caracteres. Com os 100 do padrão o
-        upload falhava por um motivo que não tem nada a ver com quem está
-        subindo."""
+        """O campo comporta a pasta UUID (max_length 255)."""
         self.assertEqual(Track._meta.get_field('file').max_length, 255)
 
         nome = ('a' * 80) + '.wav'

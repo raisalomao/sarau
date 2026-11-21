@@ -1,9 +1,4 @@
-"""
-ASGI config for sarau_project.
-
-Roteia requisições HTTP normais para o Django, e conexões WebSocket
-(usadas pela sincronização em tempo real das salas) para o Channels.
-"""
+"""ASGI: HTTP vai para o Django e WebSocket para o Channels."""
 import os
 
 from channels.auth import AuthMiddlewareStack

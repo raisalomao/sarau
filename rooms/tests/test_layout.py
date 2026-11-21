@@ -41,9 +41,7 @@ class InterfaceRegressionTests(TestCase):
     # --- waveform -----------------------------------------------------
 
     def test_waveform_e_arrastavel_sem_input_invisivel(self):
-        """O arraste dependia de um <input type=range> transparente por
-        cima da onda: o clique funcionava, mas o thumb (que ninguém via)
-        era quem controlava o arraste e o `change` só chegava no fim."""
+        """O arraste da onda não depende mais de um <input type=range> invisível."""
         html = self._room_html()
         self.assertNotIn('waveformScrubber', html)
         self.assertIn('id="waveformContainer"', html)
@@ -89,13 +87,7 @@ class InterfaceRegressionTests(TestCase):
         self.assertIn('--track-icon-size', css)   # kebab e avatar na mesma medida
 
     def test_avatar_de_quem_subiu_fica_discreto(self):
-        """O avatar é informação de apoio: nasce apagado e só o hover o traz.
-
-        O teste cravava `opacity: 0.4`. O valor foi afinado pra 0.2 depois,
-        e ele passou a falhar sem nada estar errado — media a decoração, e
-        não a intenção. Agora exige o que importa: que o avatar nasça
-        translúcido, na mesma caixa do kebab.
-        """
+        """O avatar nasce translúcido, na mesma caixa do kebab, e o hover o destaca."""
         css = css_bundle('room')
         bloco = css.split('.track-uploader {', 1)[1].split('}', 1)[0]
 
@@ -139,13 +131,7 @@ class InterfaceRegressionTests(TestCase):
     # --- sala fixada ---------------------------------------------------
 
     def test_sala_fixada_mostra_o_alfinete_no_home(self):
-        """Sala fixada mostra o alfinete no card; sala normal, não.
-
-        O `assertNotIn` cru não vale mais: o SVG do alfinete também mora
-        num <template>, que o home sempre entrega — é dele que o JS clona o
-        ícone ao fixar sem recarregar a página. O que importa é o alfinete
-        aparecer DENTRO do card, então a checagem ignora o template.
-        """
+        """Sala fixada mostra o alfinete no card; a checagem ignora o <template> do ícone."""
         def alfinetes_no_card(html):
             corpo = html.split('<template id="pinIconTemplate">')[0]
             return corpo.count('room-pin-icon')
@@ -265,10 +251,7 @@ class AjustesDeInterfaceTests(TestCase):
             modal = html.split('id="profileModal"', 1)[1].split('</div>\n</div>', 1)[0]
             self.assertIn('profile-logout', modal)
 
-            # `class="topbar` sem fechar as aspas: a topbar do menu
-            # principal virou `class="topbar home-topbar"` e o recorte
-            # antigo não a encontrava mais — o teste quebrava por causa do
-            # nome da classe, não por "Sair" ter voltado pra lá.
+            # Recorte por `class="topbar` sem fechar aspas, pois a topbar do home tem mais classes.
             topbar = html.split('class="topbar', 1)[1].split('</header>', 1)[0]
             self.assertNotIn('logout', topbar)
 
@@ -352,12 +335,10 @@ class LinhaDoRodapeTests(TestCase):
         self.assertIn('.bottom-bar-row .floating-player[hidden] ~ .fab-wrap .fab', css)
 
     def test_o_rotulo_do_botao_e_um_span(self):
-        """Sem o `<span>`, esconder o texto do botão redondo levaria o
-        ícone junto — e com ele o `aria-label`, que é o nome do botão pra
-        quem não vê o "+"."""
+        """O `<span>` permite esconder o texto do botão sem perder o ícone e o `aria-label`."""
         html = self.client.get('/rooms/').content.decode()
-        self.assertIn('class="fab-label">Criar uma sala<', html)
-        self.assertIn('aria-label="Criar uma sala"', html)
+        self.assertIn('class="fab-label">Adicionar<', html)
+        self.assertIn('aria-label="Adicionar"', html)
 
 
 
@@ -380,12 +361,12 @@ class IconeDosParticipantesTests(TestCase):
         sala = html.split('id="settings-pane-sala"', 1)[1].split('id="settings-pane-permissoes"', 1)[0]
         self.assertIn('id="settingsShowAvatars"', sala)
         self.assertIn('showUploaderAvatars: true', html)
-        self.assertIn('class="track-list" id="trackList"', html)
+        self.assertIn('class="track-list is-entrando" id="trackList"', html)
 
     def test_desligada_a_lista_nasce_sem_os_avatares(self):
         self.room.show_uploader_avatars = False
         self.room.save(update_fields=['show_uploader_avatars'])
-        self.assertIn('class="track-list hide-uploaders" id="trackList"', self._html())
+        self.assertIn('class="track-list is-entrando hide-uploaders" id="trackList"', self._html())
 
     def test_o_css_esconde_so_dentro_da_lista(self):
         css = css_bundle('room')

@@ -1,13 +1,4 @@
-"""
-Diz se o `db.sqlite3` está íntegro.
-
-Existe porque o sintoma de um banco corrompido não parece um problema de
-banco: o upload devolve 500, a sala não carrega, e a mensagem
-(`database disk image is malformed`) fica escondida no log. Rodar isto
-responde em um segundo se o problema é esse.
-
-    python manage.py checar_banco
-"""
+"""Diz se o `db.sqlite3` está íntegro: python manage.py checar_banco"""
 from django.core.management.base import BaseCommand
 from django.db import DatabaseError, connection
 

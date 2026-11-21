@@ -13,26 +13,16 @@ User = get_user_model()
 
 
 class StudioMetronomoNaGradeTests(TestCase):
-    """O metrônomo bate NA batida da faixa, não a partir do clique.
-
-    Era o que fazia ele parecer estar com o BPM errado: o andamento estava
-    certo e mesmo assim o clique caía no vão, porque a contagem começava no
-    instante em que alguém apertou o botão — e a chance de esse instante
-    coincidir com uma batida é o acaso.
-    """
+    """O metrônomo bate na batida da faixa, não a partir do clique."""
 
     def test_a_analise_devolve_a_ancora_da_batida(self):
         js = (Path(settings.BASE_DIR) / 'static/js/audio/analysis.js').read_text(encoding='utf-8')
         self.assertIn('beat_offset_ms', js)
-        # o instante absoluto, não reduzido pro primeiro compasso: trazer a
-        # fase de volta ao zero faz o errinho de BPM andar por cada batida
-        # do caminho
+        # Instante absoluto, para o erro de BPM não se acumular.
         self.assertIn("beat_offset_ms: Math.round(((inicioSegundos || 0) + tempo.faseSegundos) * 1000)", js)
 
     def test_o_andamento_passa_por_uma_varredura_fina(self):
-        """O refino parabólico em atrasos inteiros de quadro deixa décimos
-        de BPM na mesa, e décimo de BPM é meia batida de desalinho em um
-        minuto."""
+        """Refino fino do BPM além do refino parabólico."""
         js = (Path(settings.BASE_DIR) / 'static/js/audio/analysis.js').read_text(encoding='utf-8')
         afina = js.split('function afinaPeriodo(fluxo, periodoBruto)', 1)[1].split('\n  }', 1)[0]
         self.assertIn('periodoBruto * 0.985', afina)
@@ -65,11 +55,7 @@ class StudioMetronomoNaGradeTests(TestCase):
 
 
 class StudioFichaDoEqualizadorTests(TestCase):
-    """A banda em foco tem nome, frequência e ganho escritos.
-
-    Sem isso as três bolinhas eram três alturas sem unidade: dava pra ouvir
-    a diferença, nunca pra repetir o ajuste nem comparar com outra camada.
-    """
+    """A banda em foco mostra nome, frequência e ganho."""
 
     def setUp(self):
         self.host = User.objects.create_user('anderson', password='segredo123')
@@ -112,11 +98,7 @@ class StudioFichaDoEqualizadorTests(TestCase):
 
 
 class StudioCursorArrastavelTests(TestCase):
-    """Dá pra pegar o cursor amarelo e levar onde quiser.
-
-    Antes, chegar a um ponto exato era clicar, errar e clicar de novo:
-    cada clique era um salto às cegas.
-    """
+    """O cursor amarelo pode ser arrastado."""
 
     def test_descer_em_cima_do_cursor_arrasta_ele(self):
         js = js_da_sala()
@@ -154,13 +136,8 @@ class StudioCursorArrastavelTests(TestCase):
 
 
 class AnaliseMusicalTests(TestCase):
-    """Tom e BPM: o que a versão nova faz diferente, e por quê.
-
-    Os dois erravam por motivos opostos. O tempo, porque energia crua não
-    é ataque: num arranjo com baixo contínuo o envelope quase não cai
-    entre as batidas. O tom, porque somar a energia absoluta de cinco
-    oitavas fazia o cromagrama virar "qual nota o baixo mais tocou".
-    """
+    """Tom e BPM da nova versão do analisador: ataques em vez de energia crua,
+    e cromagrama que não é dominado pelo baixo."""
 
     def _js(self):
         return (Path(settings.BASE_DIR) / 'static/js/audio/analysis.js') \
@@ -168,14 +145,10 @@ class AnaliseMusicalTests(TestCase):
 
     def test_o_tempo_vem_do_fluxo_espectral(self):
         js = self._js()
-        self.assertIn('fluxo espectral', js)
         self.assertIn('Math.log1p(mag[k] * 40) - Math.log1p(magAnterior[k] * 40)', js)
 
     def test_o_nivel_metrico_e_decidido_pelo_grave(self):
-        """Um chimbal em colcheias põe ataques a 200 por minuto numa faixa
-        de 100 BPM, e acende centenas de raias contra a dúzia do bumbo —
-        somando tudo, o chimbal ganha. Quem diz onde está a batida é o
-        grave."""
+        """O grave decide onde está a batida, não o chimbal."""
         js = self._js()
         self.assertIn('const fluxoGrave = new Float32Array(quadros)', js)
         corrige = js.split('function corrigeNivelMetrico(', 1)[1].split('\n  }', 1)[0]
@@ -204,17 +177,13 @@ class AnaliseMusicalTests(TestCase):
             self.assertIn(intervalo, js)
 
     def test_faixa_sem_som_afinado_nao_ganha_tonalidade(self):
-        """Um loop só de bumbo e chimbal ainda encontra um perfil que casa
-        razoavelmente. Quem o separa de música é a fração de quadros com
-        som afinado: 1,00 na música, 0,08 no loop."""
+        """A fração de quadros com som afinado separa música de loop de bateria."""
         js = self._js()
         self.assertIn('FRACAO_TONAL_MINIMA', js)
         self.assertIn('if (fracaoTonal != null && fracaoTonal < FRACAO_TONAL_MINIMA) return null', js)
 
     def test_o_sinal_e_reduzido_antes_de_analisar(self):
-        """Nada do que se mede aqui mora acima de 11 kHz, e analisar
-        metade das amostras é metade do trabalho — numa conta que roda na
-        thread da interface."""
+        """Análise a meia taxa: nada medido fica acima de 11 kHz."""
         js = self._js()
         self.assertIn('const TAXA_ALVO = 22050', js)
         reduz = js.split('function reduz(amostras, sampleRate)', 1)[1].split('\n  }', 1)[0]

@@ -14,12 +14,7 @@ from rooms.services.membership import sala_esta_cheia
 
 
 def _cover_hues(room_id, n):
-    """N matizes determinísticos a partir do id da sala.
-
-    Usa md5 em vez de hash(): o hash() do Python é aleatorizado por
-    processo, então a capa de uma sala mudava de cor a cada restart do
-    servidor.
-    """
+    """N matizes determinísticos a partir do id da sala (md5, estável entre restarts)."""
     seed = int(hashlib.md5(str(room_id).encode()).hexdigest()[:8], 16)
     return [(seed + i * 67) % 360 for i in range(n)]
 
@@ -31,6 +26,15 @@ def _format_duration(total_ms):
     if hours:
         return f'{hours}h {minutes}m'
     return f'{minutes}m {seconds}s'
+
+
+# Modo de exibição do home (lista ou coletânea), guardado em cookie para o servidor já renderizar certo.
+ROOMS_VIEW_COOKIE = 'sarau_rooms_view'
+ROOMS_VIEW_MODES = ('grid', 'list')
+ROOMS_VIEW_DEFAULT = 'list'
+
+# quantas faixas o modo lista mostra embaixo do título
+ROOM_PREVIEW_TRACKS = 5
 
 
 @login_required
@@ -47,7 +51,9 @@ def home(request):
                 room=OuterRef('pk'), user=request.user,
             ).values('last_listened_at')[:1]),
         )
-        .prefetch_related(Prefetch('room_tracks', queryset=RoomTrack.objects.select_related('track')))
+        # na ordem da sala: o modo lista mostra as primeiras faixas dela
+        .prefetch_related(Prefetch('room_tracks', queryset=RoomTrack.objects.select_related('track')
+                                   .order_by('position', 'added_at')))
         .order_by('-is_pinned', F('last_listened_at').desc(nulls_last=True), '-created_at', 'id')
     )
     genres = {}
@@ -57,6 +63,9 @@ def home(request):
     for room in rooms:
         room.cover_tiles = _cover_hues(room.id, 1)
         tracks = [item.track for item in room.room_tracks.all()]
+        room.track_count = len(tracks)
+        room.total_duration = _format_duration(sum(track.duration_ms or 0 for track in tracks))
+        room.preview_titles = [track.title or 'Sem título' for track in tracks[:ROOM_PREVIEW_TRACKS]]
         room_genres = {}
         for track in tracks:
             room_genres.update(track_genres(track))
@@ -71,6 +80,10 @@ def home(request):
         room.matches_search = (all(word in room.search_text for word in normalize_search(query).split())
                                and (not selected_genre or selected_genre in room_genres))
         matches += int(room.matches_search)
+
+    rooms_view = request.COOKIES.get(ROOMS_VIEW_COOKIE)
+    if rooms_view not in ROOMS_VIEW_MODES:
+        rooms_view = ROOMS_VIEW_DEFAULT
 
     now_playing_room = None
     playing_state = (
@@ -92,6 +105,7 @@ def home(request):
         'rooms': rooms, 'now_playing_room': now_playing_room,
         'genres': sorted(genres.items(), key=lambda item: normalize_search(item[1])),
         'search_query': query, 'selected_genre': selected_genre, 'search_matches': matches,
+        'rooms_view': rooms_view,
     })
 
 
@@ -118,11 +132,7 @@ def room_detail(request, room_id):
         .order_by('position', 'added_at')
     )
 
-    # Conserta só o que está realmente faltando (faixa que subiu sem worker
-    # Celery e ficou sem duração/título). Antes, TODA renderização da sala
-    # relia o arquivo de cada faixa com mutagen e regravava o título com
-    # heurísticas — dezenas de leituras de disco e UPDATEs por page load,
-    # e títulos legítimos sendo mutilados. Agora é caso raro e idempotente.
+    # Corrige só faixas sem duração ou título (subiram sem worker Celery).
     broken = [rt.track for rt in room_tracks if rt.track.duration_ms is None or not rt.track.title]
     if broken:
         from tracks.tasks import extract_basic_metadata
@@ -151,10 +161,7 @@ def room_detail(request, room_id):
         'current_user_initials': _initials(request.user.username),
         'current_user_photo_url': photo_url(request.user),
         'state': state,
-        # A fila inicial sai da MESMA função que o WebSocket usa. Escrever
-        # esse array à mão no template já custou dois campos esquecidos
-        # (`title`, e depois `added_at`): a lista existia, mas sem eles, e
-        # a sala só ficava correta depois do primeiro `queue.update`.
+        # Fila inicial gerada pela mesma função do WebSocket para não divergir campos.
         'initial_queue': serialize_queue(room.id),
         'room_tracks': room_tracks,
         'track_count': len(room_tracks),

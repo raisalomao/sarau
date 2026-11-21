@@ -48,11 +48,8 @@ def warm_stem_model():
 
 
 def separate_to_directory(source_path, output_dir):
-    """Uma inferência por worker, preservando pesos entre músicas e limitando RAM.
-
-    Usa as primitivas presentes também no Demucs 4.0.1 do PyPI (sem depender
-    de demucs.api, que só existe em versões posteriores do repositório).
-    """
+    """Uma inferência por worker, mantendo os pesos entre músicas e limitando a RAM.
+    Usa primitivas do Demucs 4.0.1 do PyPI (sem demucs.api)."""
     if not 0 <= settings.SARAU_STEMS_OVERLAP < 1 or settings.SARAU_STEMS_SHIFTS < 0:
         raise ValueError('Configuração de overlap/shifts inválida para stems.')
     started = time.monotonic()

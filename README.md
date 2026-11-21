@@ -1,21 +1,74 @@
-# Sarau
+# [sarau].
 
-Escuta compartilhada em salas, com reprodução sincronizada, biblioteca, fila,
-ajustes de som e Studio de gravação e edição no navegador.
+Salas para ouvir música junto, cada pessoa no próprio dispositivo, no mesmo
+ponto da faixa. Além da reprodução sincronizada, cada sala tem biblioteca,
+fila "a seguir", ajustes compartilhados de velocidade e tom e um Studio para
+gravar camadas, cortar trechos e aplicar efeitos no navegador.
 
-## Organização
+**Aplicação em produção:** <https://sarau.app.br>
 
-O [guia de arquitetura](docs/architecture.md) mostra a árvore de pastas, onde
-alterar cada recurso, a ordem de carregamento e os contratos de manutenção.
+Trabalho de Conclusão de Curso de Análise e Desenvolvimento de Sistemas (IFBA,
+Campus Salvador): *Sincronização de Reprodução Musical entre Múltiplos Clientes
+Web: Uma Arquitetura com Separação entre Plano de Controle e Plano de Dados*.
 
-- `accounts/`: perfil e autenticação.
-- `rooms/`: salas, API por recurso, serviços, WebSocket, templates e testes.
-- `tracks/`: upload, armazenamento, metadados e processamento de áudio.
-- `static/js/`: código compartilhado, páginas, modais, áudio e módulos da sala.
-- `static/css/`: estilos por componente e responsabilidade.
-- `tests/`: testes JavaScript, testes de navegador e fixtures isoladas.
+## Como funciona
 
-## Executar localmente
+A comunicação é dividida em três vias que não se misturam:
+
+| Via | Protocolo | O que transporta |
+|---|---|---|
+| Controle | WebSocket (`/ws/rooms/<id>/`) | Comandos de reprodução, fila, presença, avisos e a calibração do relógio |
+| Dados | HTTP com `Range` (`/media/...`) | Os arquivos de áudio, baixados em trechos pelo próprio navegador |
+| Gerenciamento | API REST (`/api/...`) | Salas, faixas, capas, análises, Studio e stems |
+
+O servidor guarda, por sala, um `PlaybackState`: a posição de referência e o
+instante em que ela foi registrada. Cada navegador calcula sozinho onde a
+música deve estar, usando um relógio calibrado com o servidor pelo algoritmo
+de Cristian (cinco medições ao entrar e uma nova a cada 20 s). Um comando só
+reposiciona o áudio se o desvio passar de 60 ms; fora dos comandos, um monitor
+corrige sozinho desvios de 250 ms ou mais.
+
+## Estrutura do projeto
+
+```text
+sarau/
+├── accounts/                 Contas, login e foto de perfil
+├── rooms/                    Salas: o núcleo do sistema
+│   ├── consumers.py          WebSocket da sala (via de controle)
+│   ├── models.py             Room, PlaybackState, RoomTrack, QueuedTrack, Studio...
+│   ├── services/             Regras usadas pela API e pelo WebSocket
+│   │                         (eventos, fila, capas, exportação, membros, Studio)
+│   ├── views/                Páginas e API REST (salas, faixas, capas, Studio)
+│   ├── templates/            Páginas, modais, menus e partes da sala
+│   ├── management/commands/  checar_banco, recuperar_banco, reset_room_connections
+│   └── tests/                Testes do servidor, incluindo o teste de carga
+├── tracks/                   Envio de faixas, metadados, forma de onda e stems
+│   ├── tasks.py              Tarefas do Celery (processamento e separação)
+│   ├── stem_engine.py        Separação de instrumentos com o Demucs
+│   └── management/commands/  backfill_genres, stems_worker
+├── sarau_project/            Configurações do Django, ASGI, Celery e rotas
+├── static/
+│   ├── css/                  Estilos por componente (base, sala, player, Studio...)
+│   ├── js/audio/             Player (sincronização) e efeitos com Web Audio
+│   ├── js/room/              Módulos da sala: player, faixas, som, Studio, menus
+│   ├── js/pages/             Páginas de login e lista de salas
+│   └── js/shared/            Navegação, tema e utilitários
+├── templates/                Layout base e trechos comuns (favicon, metatags)
+├── tests/
+│   ├── unit/                 Testes do JavaScript (executor do Node.js)
+│   ├── browser/              Testes de navegador (Playwright com Chrome)
+│   ├── rede/                 Sincronização sob redes simuladas (Toxiproxy)
+│   └── fixtures/             Servidor isolado com banco e áudio temporários
+├── scripts/                  Cenário completo do WebSocket para diagnóstico
+├── docker-compose.yml        Redis e PostgreSQL para o desenvolvimento
+├── requirements.txt          Dependências Python
+└── package.json              Dependência dos testes de navegador (Playwright)
+```
+
+## Rodar em desenvolvimento
+
+Requisitos: Python 3.12 ou mais novo. Para os testes de JavaScript e de
+navegador, também Node.js e o Google Chrome.
 
 ```powershell
 python -m venv .venv
@@ -26,21 +79,58 @@ python manage.py createsuperuser
 python manage.py runserver
 ```
 
-No Linux/macOS, ative o ambiente com `source .venv/bin/activate`.
+Abra <http://127.0.0.1:8000>. No Linux ou macOS, ative o ambiente com
+`source .venv/bin/activate`.
 
-Sem variáveis externas, o desenvolvimento usa SQLite e Channels em memória.
-As configurações ficam em `sarau_project/settings.py` e aceitam .env ou variáveis
-de ambiente. Para PostgreSQL e Redis, configure DATABASE_URL e REDIS_URL;
-`docker compose up -d` inicia os serviços de docker-compose.yml.
+O `requirements.txt` inclui o Demucs, que instala o PyTorch e ocupa alguns
+gigabytes. Se você não for usar a separação de stems, comente a linha
+`demucs` antes de instalar.
 
-Com Redis configurado, execute o worker para as tarefas assíncronas:
+Sem nenhuma configuração extra, o desenvolvimento usa SQLite e o canal do
+WebSocket em memória, o que basta para usar e testar o sistema.
+
+### Opcional: PostgreSQL, Redis e tarefas em segundo plano
+
+Para rodar como em produção, com PostgreSQL, Redis e o Celery:
+
+```powershell
+docker compose up -d
+```
+
+Depois, crie um arquivo `.env` na raiz:
+
+```env
+DATABASE_URL=postgres://sarau:sarau@localhost:5432/sarau
+REDIS_URL=redis://localhost:6379/0
+```
+
+Rode as migrações de novo (`python manage.py migrate`) e, em outro terminal,
+o worker do Celery, que calcula a forma de onda das faixas enviadas:
 
 ```powershell
 celery -A sarau_project worker -l info
 ```
 
-Para separar stems com o modelo já carregado, use `python manage.py stems_worker`.
-Configuração de GPU, fila dedicada e medição: [separação de stems](docs/stems.md).
+Para a separação de stems com o modelo já carregado na memória:
+
+```powershell
+python manage.py stems_worker
+```
+
+Sem o worker, o envio de faixas continua funcionando: o próprio navegador
+calcula a forma de onda, o BPM e a tonalidade.
+
+### Variáveis de ambiente úteis
+
+| Variável | Padrão | Para que serve |
+|---|---|---|
+| `DJANGO_DEBUG` | `1` | Modo de desenvolvimento |
+| `DATABASE_URL` | SQLite local | Banco PostgreSQL |
+| `REDIS_URL` | canal em memória | Redis para o WebSocket, o cache e o Celery |
+| `SARAU_MAX_UPLOAD_MB` | `200` | Tamanho máximo de um arquivo de áudio |
+| `DJANGO_TIME_ZONE` | `America/Sao_Paulo` | Fuso horário |
+
+Elas podem ficar no `.env` ou no ambiente do terminal.
 
 ## Testes
 
@@ -50,65 +140,70 @@ python manage.py test
 node --test --test-isolation=none tests/unit/*.test.cjs
 ```
 
-Os [testes de navegador](docs/architecture.md#testes) usam banco e mídia
-temporários e verificam também reprodução contínua, Studio e responsividade.
+### Testes de navegador
 
-## Serviços e reprodução
-
-Django e DRF atendem páginas e API; Channels sincroniza a sala por WebSocket.
-Celery processa arquivos em segundo plano. O navegador reproduz e aplica
-pitch, velocidade e equalização via Web Audio e AudioWorklet.
-
-Principais entradas:
-
-- POST /api/rooms/: criar sala.
-- POST /api/rooms/{id}/join/: entrar na sala.
-- POST /api/rooms/{id}/listened/: registrar escuta do usuário.
-- POST /api/tracks/: enviar áudio.
-- /ws/rooms/{room_id}/: sincronização em tempo real.
-
-PlaybackState mantém o estado de reprodução. Ao conectar, o cliente recebe
-estado, fila e membros e calcula a posição atual usando o horário do servidor.
-Convidados tentam iniciar o áudio automaticamente e não veem o botão de
-sincronização. Se a política de autoplay bloquear o som, o primeiro clique,
-toque ou uso do teclado na página libera o áudio na posição atual da sala.
-Varispeed também faz parte do estado compartilhado; EQ e volume continuam locais.
-Detalhes de sincronização e diagnóstico estão em [docs/synchronization.md](docs/synchronization.md).
-
-A biblioteca (RoomTrack) e a fila seguinte (QueuedTrack) são independentes.
-A fila seguinte tem prioridade sobre a ordem automática, inclusive no aleatório.
-A navegação entre sala e lista preserva a sessão de áudio.
-
-Waveform, tonalidade e BPM também podem ser calculados no navegador e enviados
-para a API. Os gêneros vêm das tags dos arquivos e de nomes que indiquem um
-estilo; não há classificação automática pelo som. Para preencher registros
-existentes, use `python manage.py backfill_genres`.
-
-## Produção
-
-Configure DJANGO_DEBUG=0, DJANGO_SECRET_KEY, DJANGO_ALLOWED_HOSTS,
-DATABASE_URL e REDIS_URL. Conforme a origem do front-end, configure também
-DJANGO_CSRF_TRUSTED_ORIGINS e CORS_ALLOWED_ORIGINS.
-
-Com vários processos web, defina SARAU_SKIP_CONNECTION_RESET=1 e execute
-`python manage.py reset_room_connections` no início do deploy.
+Instale o Playwright uma vez (no PowerShell, use `npm.cmd` se o `npm` for
+bloqueado pela política de execução):
 
 ```powershell
-python manage.py migrate
-python manage.py collectstatic
-daphne -b 0.0.0.0 -p 8000 sarau_project.asgi:application
+npm install
 ```
 
-Em produção, sirva /media/ por um serviço com suporte a HTTP Range, necessário
-para buscar posições do áudio. O Django fornece mídia apenas em desenvolvimento.
+Em um terminal, suba o servidor de testes, que usa banco e áudio temporários
+e não mexe nos seus dados:
 
-## Diagnóstico do banco
+```powershell
+python tests\fixtures\browser_server.py
+```
+
+Em outro:
+
+```powershell
+node --test --test-concurrency=1 "tests/browser/*.test.cjs"
+```
+
+### Teste de carga
+
+Mede quanto tempo um comando leva para chegar a todos em salas de 10 a 200
+convidados. Fica fora da suíte normal porque leva alguns minutos:
+
+```powershell
+$env:CARGA=1; python manage.py test rooms.tests.test_carga -v 2
+```
+
+O resultado fica em `test-results/carga_sala.json`.
+
+### Sincronização sob redes simuladas
+
+Mede a sincronização com o convidado em redes como 4G, 3G e satélite. Precisa
+do servidor de testes e do [Toxiproxy](https://github.com/Shopify/toxiproxy)
+rodando, cada um em um terminal:
+
+```powershell
+python tests\fixtures\browser_server.py
+toxiproxy-server
+node --test tests\rede\sincronizacao_rede.test.cjs
+```
+
+Para repetir cada perfil, use `$env:RODADAS=3`; para rodar só alguns,
+`$env:PERFIS="3g,assimetrico"`. O resultado fica em
+`artifacts/test-results/rede.json`.
+
+## Manutenção do banco local
 
 `python manage.py checar_banco` verifica a integridade do SQLite. Antes de uma
-recuperação, preserve uma cópia do banco. O comando
+recuperação, guarde uma cópia do banco. O comando
 `python manage.py recuperar_banco --origem caminho/do/banco.sqlite3` recupera
-registros legíveis; `--anexar-em ID_DA_SALA` recupera vínculos de faixas quando
-necessário. Consulte --help dos comandos para os detalhes.
+os registros legíveis; `--anexar-em ID_DA_SALA` refaz os vínculos de faixas
+quando necessário. Veja `--help` de cada comando para os detalhes.
 
-Áudios e capas ficam em media/. Evite manter um SQLite ativo em uma pasta
-sincronizada, pois a cópia parcial de arquivos de banco pode causar corrupção.
+Áudios e capas ficam em `media/`. Evite manter o projeto com um SQLite ativo
+em uma pasta sincronizada (como o OneDrive), porque a cópia parcial dos
+arquivos do banco pode corrompê-lo.
+
+## Tecnologias
+
+Python, Django, Django REST Framework, Django Channels e Daphne no servidor;
+Redis, Celery e PostgreSQL; Mutagen, librosa e Demucs para o áudio no
+servidor; HTML, CSS e JavaScript com Web Audio API e AudioWorklet no
+navegador; Playwright e Toxiproxy nos testes.
