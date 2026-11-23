@@ -1,20 +1,5 @@
-"""
-Canal WebSocket de uma sala.
-
-Responsabilidades:
-  * validar quem pode fazer o quê (host / controller / membro);
-  * manter o PlaybackState (a fonte da verdade da reprodução);
-  * mandar um snapshot completo (estado + fila + membros) pra quem acabou
-    de conectar — é isso que faz um convidado cair direto na música que
-    já está tocando;
-  * contar conexões ativas pra pausar e limpar as configurações de som
-    quando a sala esvazia.
-
-Cada mensagem recebida faz no máximo UMA ida ao banco: as permissões que
-não mudam durante a conexão (é host? é membro?) são resolvidas no connect
-e ficam em memória, e a checagem de "controller" acontece dentro da mesma
-transação que aplica a ação.
-"""
+"""Canal WebSocket da sala: valida permissões, mantém o PlaybackState e envia o snapshot a quem conecta.
+Permissões fixas são resolvidas no connect; cada mensagem faz no máximo uma ida ao banco."""
 import time
 from collections import deque
 
@@ -37,32 +22,22 @@ TRANSPORT_ACTIONS = {'play', 'pause', 'seek', 'set_speed', 'set_pitch', 'set_var
 CONTROL_ACTIONS = {'request_control', 'grant_control', 'release_control'}
 QUEUE_ACTIONS = {'reorder_tracks', 'remove_track', 'request_remove_track', 'respond_remove_track', 'clear_queue'}
 
-# Fila "a seguir" — separada da biblioteca da sala. Ficam fora de
-# QUEUE_ACTIONS porque não mexem em `RoomTrack`: a ordem da lista principal
-# não pode mudar quando alguém escolhe a próxima música.
+# Fila "a seguir": fora de QUEUE_ACTIONS porque não altera a ordem de `RoomTrack`.
 UP_NEXT_ACTIONS = {'up_next_add', 'up_next_remove', 'up_next_clear'}
 
-# Efeitos sonoros. Só o host espalha pra sala; convidado ouve só no próprio
-# navegador — e essa decisão é do SERVIDOR, não do botão: senão bastaria
-# mandar a mensagem na mão pra tocar airhorn na sala dos outros.
-FX_ACTIONS = {'play_effect'}
-
-# ids válidos, espelhando static/js/audio/effects.js. É uma lista curta e
-# fechada de propósito: o que chega pelo socket vira som na máquina de
-# todo mundo, então não pode ser texto livre.
-VALID_EFFECTS = frozenset({
-    'airhorn', 'impacto', 'riser', 'scratch', 'palmas', 'laser', 'sino', 'rimshot',
-})
 VALID_ACTIONS = (TRANSPORT_ACTIONS | CONTROL_ACTIONS | QUEUE_ACTIONS
-                 | UP_NEXT_ACTIONS | FX_ACTIONS)
+                 | UP_NEXT_ACTIONS)
 
-# Proteção contra flood (slider de speed arrastado, script malicioso, bug
-# de loop no client). Mensagens acima do limite são descartadas em silêncio
-# — derrubar a conexão seria pior pra quem só arrastou rápido demais.
+# Anti-flood: mensagens acima do limite são descartadas sem derrubar a conexão.
 RATE_LIMIT_WINDOW_S = 1.0
 RATE_LIMIT_MAX_MESSAGES = 45
 
 MAX_QUEUE_REORDER = 500
+
+# Faixa nova começa um pouco no futuro para todos carregarem e iniciarem juntos no 0:00.
+INICIO_DE_FAIXA_FOLGA_MS = 600
+# Folga menor quando a faixa já está em memória: só cobre a mensagem chegar aos outros.
+INICIO_DE_FAIXA_PRONTA_MS = 200
 
 
 class RoomConsumer(AsyncJsonWebsocketConsumer):
@@ -179,10 +154,6 @@ class RoomConsumer(AsyncJsonWebsocketConsumer):
             await self._handle_up_next(action, content, user)
             return
 
-        if action in FX_ACTIONS:
-            await self._handle_effect(content, user)
-            return
-
         await self._handle_transport(action, content, user)
 
     # --- handlers -----------------------------------------------------
@@ -279,9 +250,7 @@ class RoomConsumer(AsyncJsonWebsocketConsumer):
         queue = await self.get_queue()
         await self.channel_layer.group_send(self.group_name, {'type': 'queue.update', 'queue': queue})
 
-        # a faixa que estava tocando pode ter saído da fila: nesse caso o
-        # estado precisa parar de apontar pra ela, senão todo mundo fica
-        # ouvindo uma faixa que não existe mais na lista
+        # Se a faixa tocando saiu da fila, o estado deixa de apontar para ela.
         state = await self.drop_orphan_track()
         if state is not None:
             await self.channel_layer.group_send(
@@ -289,9 +258,7 @@ class RoomConsumer(AsyncJsonWebsocketConsumer):
             )
 
     async def _handle_up_next(self, action, content, user):
-        """Fila "a seguir". Qualquer pessoa da sala pode enfileirar: é a
-        forma menos invasiva de participar da seleção — não interrompe o
-        que está tocando nem mexe na ordem da biblioteca."""
+        """Fila "a seguir": qualquer membro enfileira sem interromper nem reordenar a biblioteca."""
         if action == 'up_next_add':
             ok = await self.up_next_add(user, content.get('room_track_id'))
             if not ok:
@@ -308,32 +275,6 @@ class RoomConsumer(AsyncJsonWebsocketConsumer):
         await self.channel_layer.group_send(
             self.group_name, {'type': 'upnext.update', 'up_next': up_next}
         )
-
-    async def _handle_effect(self, content, user):
-        """Efeito sonoro tocado pra sala inteira.
-
-        Só o host chega aqui: pra quem é convidado, o botão toca localmente
-        e nem manda mensagem. A checagem é repetida aqui porque esconder o
-        caminho na interface não é o mesmo que fechá-lo.
-        """
-        if not self.is_host:
-            await self.send_json({
-                'type': 'error',
-                'detail': 'só o host pode tocar efeitos para a sala.',
-            })
-            return
-
-        effect = content.get('effect')
-        if effect not in VALID_EFFECTS:
-            await self.send_json({'type': 'error', 'detail': 'efeito desconhecido.'})
-            return
-
-        await self.channel_layer.group_send(self.group_name, {
-            'type': 'effect.play',
-            'effect': effect,
-            'by_id': user.id,
-            'by_name': user.username,
-        })
 
     async def _handle_transport(self, action, content, user):
         state, error = await self.apply_transport_action(user, action, content)
@@ -357,14 +298,6 @@ class RoomConsumer(AsyncJsonWebsocketConsumer):
             'requester_name': event['requester_name'],
         })
 
-    async def effect_play(self, event):
-        await self.send_json({
-            'type': 'effect.play',
-            'effect': event['effect'],
-            'by_id': event['by_id'],
-            'by_name': event['by_name'],
-        })
-
     async def presence_update(self, event):
         await self.send_json({'type': 'presence.update', 'presence': event['presence']})
 
@@ -378,19 +311,11 @@ class RoomConsumer(AsyncJsonWebsocketConsumer):
         await self.send_json({'type': 'members.update', 'members': event['members']})
 
     async def room_update(self, event):
-        """Nome / capa / alfinete mudaram (quem mudou foi a API REST).
-
-        A sala inteira repinta o que depende disso sem recarregar a página.
-        """
+        """Nome, capa ou alfinete mudaram via REST; a sala repinta sem recarregar."""
         await self.send_json({'type': 'room.update', 'room': event['room']})
 
     async def studio_update(self, event):
-        """Alguém salvou o Studio de uma faixa (ou gravou/apagou camada).
-
-        Vai pra sala inteira porque com a colaboração ligada duas pessoas
-        podem estar na mesma faixa: quem está com ela aberta recebe o
-        estado novo em vez de continuar editando um que já não existe.
-        """
+        """Studio de uma faixa salvo; quem está com ela aberta recebe o estado novo."""
         await self.send_json({
             'type': 'studio.update',
             'track_id': event['track_id'],
@@ -400,13 +325,16 @@ class RoomConsumer(AsyncJsonWebsocketConsumer):
             'by': event.get('by'),
         })
 
-    async def track_replaced(self, event):
-        """O arquivo de uma faixa foi trocado pela mistura do Studio.
+    async def studio_annotations(self, event):
+        """Anotações do Studio de uma faixa mudaram; quem está com ela aberta busca de novo."""
+        await self.send_json({
+            'type': 'studio.annotations',
+            'track_id': event['track_id'],
+            'by': event.get('by'),
+        })
 
-        Quem está na sala precisa largar o arquivo antigo e carregar o
-        novo: a URL mudou de nome justamente pra que o <audio> não continue
-        tocando o que ficou em cache.
-        """
+    async def track_replaced(self, event):
+        """Arquivo da faixa trocado pela mixagem do Studio; a URL nova evita o cache do <audio>."""
         await self.send_json({
             'type': 'track.replaced',
             'track_id': event['track_id'],
@@ -447,9 +375,7 @@ class RoomConsumer(AsyncJsonWebsocketConsumer):
 
     @database_sync_to_async
     def register_presence(self):
-        """Marca esta conexão como presente. `update_or_create` pelo
-        `channel_name` porque uma reconexão rápida pode chegar antes de a
-        linha antiga ter sido apagada."""
+        """Marca a conexão como presente; `update_or_create` cobre reconexão antes da limpeza da linha antiga."""
         from rooms.models import RoomPresence
 
         RoomPresence.objects.update_or_create(
@@ -538,18 +464,13 @@ class RoomConsumer(AsyncJsonWebsocketConsumer):
 
     @database_sync_to_async
     def apply_transport_action(self, user, action, content):
-        """Aplica play/pause/seek/speed/pitch/shuffle/change_track.
-
-        A permissão é checada aqui dentro (na mesma transação) porque
-        depende do `controller`, que pode mudar a qualquer momento.
-        Retorna (state, None) em caso de sucesso ou (None, mensagem).
-        """
+        """Aplica play/pause/seek/speed/pitch/shuffle/change_track com permissão checada na mesma transação.
+        Retorna (state, None) ou (None, mensagem)."""
         with transaction.atomic():
             state, _ = PlaybackState.objects.select_for_update().get_or_create(room_id=self.room_id)
 
-            # pular faixa é de qualquer membro enquanto "Deixar as pessoas
-            # mudarem o som" estiver ligada; o resto do transporte é do host
-            # ou de quem recebeu o controle
+            # Com "Deixar as pessoas mudarem o som", qualquer membro troca, toca e pausa;
+            # busca, velocidade, tom e aleatório ficam com host ou controller.
             if action == 'change_track':
                 pode_trocar = self.is_host or state.controller_id == user.id or \
                     Room.objects.filter(id=self.room_id, guests_can_change_tracks=True).exists()
@@ -558,13 +479,20 @@ class RoomConsumer(AsyncJsonWebsocketConsumer):
                 track_id = content.get('track_id')
                 if not RoomTrack.objects.filter(room_id=self.room_id, track_id=track_id).exists():
                     return None, 'essa faixa não está na fila desta sala.'
+                folga = INICIO_DE_FAIXA_PRONTA_MS if content.get('pronta') is True \
+                    else INICIO_DE_FAIXA_FOLGA_MS
                 state.track_id = track_id
-                state.position_ms = 0
+                state.position_ms = -folga
                 state.is_playing = True
                 state.save(update_fields=['track', 'position_ms', 'is_playing', 'server_timestamp'])
                 return serialize_playback_state(state), None
 
-            if not (self.is_host or state.controller_id == user.id):
+            if action in ('play', 'pause'):
+                pode_tocar = self.is_host or state.controller_id == user.id or \
+                    Room.objects.filter(id=self.room_id, guests_can_change_tracks=True).exists()
+                if not pode_tocar:
+                    return None, 'o host desta sala não deixa pausar nem dar play.'
+            elif not (self.is_host or state.controller_id == user.id):
                 return None, 'somente o host pode controlar a reprodução.'
 
             if action == 'set_shuffle' and not self.is_host:
@@ -704,9 +632,7 @@ class RoomConsumer(AsyncJsonWebsocketConsumer):
         rt = RoomTrack.objects.filter(id=room_track_id, room_id=self.room_id).first()
         if not rt:
             return False
-        # Regra padrão: host apaga qualquer uma, convidado só a que subiu.
-        # A sala pode afrouxar isso em Configurações ("Permitir exclusão por
-        # usuários convidados"), e aí qualquer membro apaga qualquer faixa.
+        # Host apaga qualquer faixa e convidado só a sua, salvo se a sala liberar a exclusão.
         if not (self.is_host or rt.added_by_id == user.id):
             liberado = Room.objects.filter(
                 id=self.room_id, guests_can_delete_tracks=True

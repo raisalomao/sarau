@@ -5,9 +5,9 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
-from rooms.models import RoomTrack, StudioEditLock, StudioLayer, StudioSession
+from rooms.models import RoomTrack, StudioEditLock, StudioLayer, StudioMessage, StudioSession, StudioTask
 from rooms.services.queue import serialize_queue
-from rooms.services.events import _broadcast, broadcast_studio_update
+from rooms.services.events import _broadcast, broadcast_studio_annotations, broadcast_studio_update
 
 # Formatos que o MediaRecorder dos navegadores produz (webm/opus no Chrome e
 # Firefox, mp4/aac no Safari), mais os que alguém possa mandar de um arquivo.
@@ -16,20 +16,13 @@ STUDIO_LAYER_EXTENSIONS = {'.webm', '.ogg', '.oga', '.opus', '.mp4', '.m4a', '.w
 # muitos minutos de opus e segura o disco de encher com gravação esquecida.
 MAX_STUDIO_LAYER_BYTES = 40 * 1024 * 1024
 
-# A mistura final sobe em WAV (é o que o navegador consegue escrever sem
-# um codificador embarcado), e WAV é gordo: ~10 MB por minuto em estéreo
-# 44.1 kHz. 120 MB dão uns doze minutos de faixa.
+# A mixagem final sobe em WAV (~10 MB/min); 120 MB dão cerca de 12 minutos.
 MAX_STUDIO_RENDER_BYTES = 120 * 1024 * 1024
 
 
 class RoomStudioActions:
     def _require_studio(self, room):
-        """Quem pode MEXER no Studio desta sala.
-
-        O host sempre. Convidado só com "Permitir colaboração de studio"
-        ligado — e a checagem é aqui, no servidor: esconder a aba no
-        navegador é conveniência, não permissão.
-        """
+        """Quem pode editar no Studio: o host, ou convidados com a colaboração ligada (checado no servidor)."""
         self._require_membership(room)
         if room.host_id == self.request.user.id:
             return
@@ -46,9 +39,7 @@ class RoomStudioActions:
         return None
 
     def _require_studio_lock(self, room, track):
-        """Gravar, salvar e regravar só com a trava (ou sem trava de
-        ninguém): é o que impede o "Salvar" de uma pessoa apagar o de outra
-        que abriu a mesma faixa ao mesmo tempo."""
+        """Gravar e salvar exigem a trava (ou nenhuma trava de outra pessoa)."""
         trava = self._lock_de_outro(room, track)
         if trava:
             from rest_framework.exceptions import APIException
@@ -62,12 +53,8 @@ class RoomStudioActions:
 
     @action(detail=True, methods=['post', 'delete'], url_path='studio-lock')
     def studio_lock(self, request, pk=None):
-        """POST: pega (ou renova) a trava de edição da faixa. DELETE: solta.
-
-        O POST é chamado ao abrir o Studio e a cada ~20 s enquanto ele está
-        aberto. Se outra pessoa está editando, responde 409 com o nome dela
-        — é o que o navegador mostra no aviso.
-        """
+        """POST pega ou renova a trava de edição (a cada ~20 s); DELETE solta.
+        Se outra pessoa edita, responde 409 com o nome dela."""
         from django.utils import timezone
 
         room = self.get_object()
@@ -113,15 +100,68 @@ class RoomStudioActions:
         )
         return serialize_session(room, track.id, session, self._can_edit_studio(room))
 
+    @action(detail=True, methods=['get', 'post', 'patch', 'delete'], url_path='studio-notes')
+    def studio_notes(self, request, pk=None):
+        """Anotações do Studio de uma faixa: GET lê; POST cria tarefa ou mensagem;
+        PATCH marca uma tarefa; DELETE apaga uma tarefa ou uma mensagem. Escrever exige acesso ao Studio;
+        apagar a própria mensagem só exige ser da sala."""
+        from rest_framework.exceptions import NotFound
+        from rooms.services.studio import serialize_annotations
+
+        room = self.get_object()
+        self._require_membership(room)
+        dados = request.query_params if request.method == 'GET' else (request.data or request.query_params)
+        track = self._studio_track(room, dados.get('track'))
+        apaga_mensagem = request.method == 'DELETE' and dados.get('message') is not None
+        if request.method != 'GET' and not apaga_mensagem:
+            self._require_studio(room)
+
+        if request.method == 'POST':
+            tipo = dados.get('kind')
+            texto = ' '.join(str(dados.get('text') or '').split())
+            if not texto:
+                raise ValidationError({'text': 'Escreva alguma coisa.'})
+            if tipo == 'task':
+                if StudioTask.objects.filter(room=room, track=track).count() >= StudioTask.MAX_POR_FAIXA:
+                    raise ValidationError({'text': f'Limite de {StudioTask.MAX_POR_FAIXA} tarefas por faixa.'})
+                StudioTask.objects.create(room=room, track=track, text=texto[:200], created_by=request.user)
+            elif tipo == 'message':
+                if len(texto) > StudioMessage.MAX_TEXTO:
+                    raise ValidationError({'text': f'Use no máximo {StudioMessage.MAX_TEXTO} caracteres.'})
+                StudioMessage.objects.create(room=room, track=track, text=texto, author=request.user)
+            else:
+                raise ValidationError({'kind': 'Use "task" ou "message".'})
+        elif apaga_mensagem:
+            ident = str(dados.get('message') or '')
+            mensagem = (StudioMessage.objects.filter(room=room, track=track, id=int(ident)).first()
+                        if ident.isdigit() else None)
+            if mensagem is None:
+                raise NotFound('Mensagem não encontrada.')
+            if mensagem.author_id != request.user.id:
+                raise PermissionDenied('Só quem escreveu a mensagem pode apagá-la.')
+            mensagem.delete()
+        elif request.method in ('PATCH', 'DELETE'):
+            ident = str(dados.get('task') or '')
+            tarefa = (StudioTask.objects.filter(room=room, track=track, id=int(ident)).first()
+                      if ident.isdigit() else None)
+            if tarefa is None:
+                raise NotFound('Tarefa não encontrada.')
+            if request.method == 'DELETE':
+                tarefa.delete()
+            else:
+                feita = dados.get('done') in (True, 'true', '1', 1)
+                tarefa.done = feita
+                tarefa.done_by = request.user if feita else None
+                tarefa.save(update_fields=['done', 'done_by'])
+
+        if request.method != 'GET':
+            broadcast_studio_annotations(room, track.id, request.user.id)
+        payload = serialize_annotations(room.id, track.id, self._can_edit_studio(room))
+        return Response(payload, status=201 if request.method == 'POST' else 200)
+
     @action(detail=True, methods=['get', 'post'])
     def studio(self, request, pk=None):
-        """GET: o que já foi feito nesta faixa. POST: salva a receita.
-
-        O POST é o botão "Salvar" do Studio: manda a sessão inteira de uma
-        vez (base + reprodução + os ajustes de cada camada), porque é assim
-        que a pessoa pensa a ação — um único "salvar o que eu fiz", e não um
-        pedido por controle mexido.
-        """
+        """GET: o que já foi feito na faixa. POST: salva a receita inteira de uma vez (botão "Salvar")."""
         room = self.get_object()
         self._require_membership(room)
         dados = request.data if request.method == 'POST' else request.query_params
@@ -163,12 +203,7 @@ class RoomStudioActions:
 
     @action(detail=True, methods=['post', 'delete'], url_path='studio-layers')
     def studio_layers(self, request, pk=None):
-        """POST (multipart): guarda uma gravação nova. DELETE: apaga uma.
-
-        A gravação sobe assim que o take termina, antes do "Salvar": um
-        arquivo de áudio não caberia num PATCH de JSON, e perder o take por
-        causa de um F5 no meio do trabalho seria o pior jeito de falhar.
-        """
+        """POST (multipart) guarda uma gravação assim que o take termina; DELETE apaga uma."""
         room = self.get_object()
         self._require_studio(room)
 
@@ -233,21 +268,8 @@ class RoomStudioActions:
 
     @action(detail=True, methods=['post'], url_path='studio-render')
     def studio_render(self, request, pk=None):
-        """Troca o ARQUIVO da faixa pelo que o Studio acabou de misturar.
-
-        É o "Salvar" do Studio, e é o único ponto do Sarau em que um arquivo
-        de áudio é substituído — daí a confirmação na tela antes de chegar
-        aqui. A mistura é feita no navegador (OfflineAudioContext), como
-        todo o resto do áudio: o servidor recebe um arquivo pronto.
-
-        Depois da troca a receita é JOGADA FORA, e não guardada: cortes,
-        ganhos e camadas agora estão DENTRO do arquivo. Mantê-la faria o
-        Studio aplicar tudo de novo por cima na próxima abertura.
-
-        O arquivo novo tem nome novo de propósito. Reaproveitar o antigo
-        deixaria a URL igual, e o <audio> de quem está na sala continuaria
-        tocando a versão em cache — a troca só apareceria no próximo F5.
-        """
+        """Troca o arquivo da faixa pela mixagem feita no navegador e descarta a receita.
+        O nome novo muda a URL para o <audio> não tocar o cache."""
         import os
 
         room = self.get_object()
@@ -277,13 +299,7 @@ class RoomStudioActions:
         except (TypeError, ValueError):
             pass
 
-        # A onda e a âncora da batida eram do áudio ANTERIOR: zeradas, o
-        # navegador recalcula e devolve. O BPM e o tom NÃO precisam ser
-        # adivinhados de novo: o Studio sabe exatamente o que fez (BPM ×
-        # velocidade, tom deslocado pelo Pitch/Varispeed) e manda os dois
-        # junto. Sem isso a faixa reabria com o BPM e o tom de ANTES — o
-        # cache do navegador ainda tinha os antigos — ou com uma segunda
-        # detecção que podia discordar da primeira.
+        # Onda e âncora são zeradas para recálculo; BPM e tom vêm do Studio, que sabe o que aplicou.
         from tracks.views import (
             ANALYSIS_VERSION, BPM_MAXIMO, BPM_MINIMO, TONALIDADES_VALIDAS)
 

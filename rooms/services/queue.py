@@ -1,8 +1,4 @@
-"""
-Serializadores "crus" (sem DRF) usados tanto pelo consumer (WebSocket)
-quanto pelas views REST — assim os dois lados emitem exatamente o mesmo
-formato de payload e o front-end tem um contrato só.
-"""
+"""Serializadores sem DRF compartilhados pelo consumer e pelas views REST (um só formato de payload)."""
 from django.db.models import Max
 
 from accounts.photos import photo_url
@@ -24,12 +20,7 @@ MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho',
 
 
 def data_curta(quando):
-    """Data como uma pessoa diria: "Hoje", "Ontem", "14 de agosto".
-
-    O ano só aparece quando NÃO é o atual. O `naturalday` do Django
-    devolvia "14 De Agosto De 2026" pra qualquer data passada — o ano é
-    ruído quando é o ano corrente, e ocupa espaço numa linha estreita.
-    """
+    """Data como uma pessoa diria ("Hoje", "Ontem", "14 de agosto"); o ano só aparece se não for o atual."""
     if quando is None:
         return ''
 
@@ -49,9 +40,7 @@ def data_curta(quando):
 
 
 def _avatar_hue(user_id):
-    """Cor determinística por usuário — mesmo usuário, mesma cor em qualquer
-    sala e em qualquer processo (nada de hash() do Python, que é aleatório
-    por processo)."""
+    """Cor determinística por usuário (não usa hash(), que muda por processo)."""
     if user_id is None:
         return 220
     return (int(user_id) * 137) % 360
@@ -130,15 +119,7 @@ def serialize_cover(cover):
 
 
 def serialize_room(room):
-    """Os dados da sala que a página mantém em dia sem recarregar: nome,
-    capa, o estado do alfinete e as duas regras que mudam a interface na
-    hora. É o payload do evento `room.update`.
-
-    As permissões entram aqui pelo mesmo motivo da capa: ligá-las ou
-    desligá-las precisa chegar em QUEM JÁ ESTÁ na sala — é o que faz um
-    item aparecer ou sumir do menu da faixa na hora, em vez de só no
-    próximo F5 de cada pessoa.
-    """
+    """Payload do `room.update`: nome, capa, alfinete e permissões que mudam a interface na hora."""
     return {
         'id': str(room.id),
         'name': room.name,
@@ -188,18 +169,15 @@ def serialize_members(room_id):
             'photo_url': photo_url(m.user),
             'hue': _avatar_hue(m.user_id),
             'is_host': m.user_id == room['host_id'],
+            'joined_at': m.joined_at.isoformat() if m.joined_at else None,
+            'last_listened_at': m.last_listened_at.isoformat() if m.last_listened_at else None,
         }
         for m in memberships
     ]
 
 
 def serialize_up_next(room_id):
-    """A fila "a seguir": o que vai tocar depois da faixa atual.
-
-    Cada entrada carrega os mesmos campos de uma faixa da biblioteca (pra
-    o modal desenhar igual) mais o `entry_id`, que é como se remove uma
-    entrada específica — a mesma faixa pode estar na fila duas vezes.
-    """
+    """Fila "a seguir"; `entry_id` identifica a entrada, pois a mesma faixa pode repetir."""
     from rooms.models import QueuedTrack
 
     entradas = (
@@ -230,12 +208,7 @@ def serialize_up_next(room_id):
 
 
 def serialize_presence(room_id):
-    """Quem está com a sala ABERTA agora — pessoas, não conexões.
-
-    Duas abas da mesma pessoa são uma pessoa só: é o `distinct` que faz
-    isso. O contador `active_connections` responde outra pergunta (quantos
-    sockets há) e não serve pra mostrar na tela.
-    """
+    """Pessoas com a sala aberta agora (distintas, não conexões)."""
     from rooms.models import Room, RoomPresence
 
     room = Room.objects.filter(id=room_id).values('host_id').first()

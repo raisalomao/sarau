@@ -17,26 +17,13 @@ def _broadcast(room_id, payload):
 
 
 def broadcast_room_update(room):
-    """Avisa quem está na sala que nome/capa/alfinete mudaram.
-
-    É o que permite renomear ou trocar a capa sem ninguém dar F5: a página
-    recebe o payload e repinta o que depende dele (título da aba inclusive).
-    """
+    """Avisa a sala que nome, capa ou alfinete mudaram, para repintar sem F5."""
     _broadcast(room.id, {'type': 'room.update', 'room': serialize_room(room)})
 
 
 def broadcast_studio_update(room, track_id, payload, by_user_id=None):
-    """Avisa a sala que o Studio daquela faixa mudou.
-
-    Com "Permitir colaboração de studio" ligado, duas pessoas podem estar
-    com a mesma faixa aberta: quem salvou manda o estado novo, quem está
-    olhando recarrega em vez de continuar editando uma versão que já não
-    existe mais.
-
-    `by_user_id` é quem fez a mudança, e vai no evento porque o autor
-    também recebe a própria mensagem: sem isso, quem acabou de salvar era
-    avisado de que "alguém salvou esta faixa".
-    """
+    """Avisa a sala que o Studio da faixa mudou; quem está olhando recarrega.
+    `by_user_id` evita que o próprio autor seja avisado."""
     _broadcast(room.id, {
         'type': 'studio.update',
         'track_id': track_id,
@@ -45,3 +32,10 @@ def broadcast_studio_update(room, track_id, payload, by_user_id=None):
     })
 
 
+def broadcast_studio_annotations(room, track_id, by_user_id=None):
+    """Avisa a sala que as anotações do Studio da faixa mudaram; quem está com ela aberta busca de novo."""
+    _broadcast(room.id, {
+        'type': 'studio.annotations',
+        'track_id': track_id,
+        'by': by_user_id,
+    })

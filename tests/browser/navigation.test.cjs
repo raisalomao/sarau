@@ -15,9 +15,9 @@ test('room → home → room preserves the live player, including browser histor
   try {
     await page.goto('http://127.0.0.1:8765/rooms/');
     await page.locator('#showFormBtn').click();
-    await page.locator('[name=username]').fill('browser-test');
-    await page.locator('[name=password]').fill('browser-test-password');
-    await page.locator('button[type=submit]').click();
+    await page.locator('#loginForm [name=username]').fill('browser-test');
+    await page.locator('#loginForm [name=password]').fill('browser-test-password');
+    await page.locator('#loginForm button[type=submit]').click();
     await page.waitForSelector('.room-card');
     await page.locator('#focusRoomSearch').click();
     // busca aberta e nada digitado: o cartaz do meio da tela, e nenhuma
@@ -60,12 +60,12 @@ test('room → home → room preserves the live player, including browser histor
     await page.waitForSelector('#sarauHomePage');
     assert.equal(new URL(page.url()).pathname, '/rooms/');
     assert.equal(await page.locator('#floatingPlayer:visible').count(), 1);
-    // com a barra na tela, "Criar uma sala" divide a linha do rodapé com
-    // ela (e vira o "+" redondo) em vez de cair por cima
-    assert.equal(await page.locator('.bottom-bar-row #home-createRoomBtn').count(), 1);
+    // com a barra na tela, o "+" redondo (que abre "Criar sala") divide a
+    // linha do rodapé com ela em vez de cair por cima
+    assert.equal(await page.locator('.bottom-bar-row #home-fabAddBtn').count(), 1);
     const par = await page.evaluate(() => {
       const barra = document.querySelector('#floatingPlayer').getBoundingClientRect();
-      const botao = document.querySelector('#home-createRoomBtn').getBoundingClientRect();
+      const botao = document.querySelector('#home-fabAddBtn').getBoundingClientRect();
       return { aDireita: botao.left >= barra.right, semSobrepor: botao.top < barra.bottom && botao.bottom > barra.top,
                redondo: Math.abs(botao.width - botao.height) < 2 };
     });
