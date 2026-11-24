@@ -5,7 +5,7 @@
       <div class="home-search-row">
         <label class="home-search-field">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="m16 16 4.5 4.5"></path></svg>
-          <input id="roomSearchInput" type="search" placeholder="Buscar salas, músicas ou artistas" aria-label="Buscar salas, músicas ou artistas" value="{{ search_query }}" autocomplete="off">
+          <input id="roomSearchInput" type="search" placeholder="Buscar salas ou músicas" aria-label="Buscar salas ou músicas" value="{{ search_query }}" autocomplete="off">
         </label>
       </div>
       <div class="home-genre-filters" aria-label="Filtrar por estilo musical">
@@ -18,21 +18,36 @@
     </section>
 
     <div class="topbar-actions" id="homeTopbarActions">
-      <button class="icon-btn" id="joinByCodeBtn" title="Entrar com código" aria-label="Entrar com código">
+      {% comment %}A topbar remove `title` (SELETOR_SEM_TOOLTIP em shared/ui.js); o balão vem em `data-sarau-tip`.{% endcomment %}
+      <button class="icon-btn" id="joinByCodeBtn" data-sarau-tip="Entrar em uma sala" aria-label="Entrar em uma sala">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
           <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
         </svg>
       </button>
       {# "Sair" agora vive dentro do modal de perfil, junto do resto da conta #}
-      {% comment %}
-      Perfil: o nome de usuário aparece na sala inteira, então mexer nele
-      precisa estar a um clique — e não no admin.
-      {% endcomment %}
+      {% comment %}Perfil a um clique, pois o nome aparece na sala inteira.{% endcomment %}
       <button class="icon-btn" id="profileBtn" title="Seu perfil ({{ request.user.username }})" aria-label="Seu perfil">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
           <circle cx="12" cy="7" r="4"></circle>
+        </svg>
+      </button>
+      {% comment %}O ícone mostra o modo para onde o clique leva; o home.js troca ícone e rótulo.{% endcomment %}
+      <button class="icon-btn rooms-view-toggle" id="roomsViewToggle" type="button"
+              data-view="{{ rooms_view }}"
+              title="{% if rooms_view == 'list' %}Ver em coletânea{% else %}Ver em lista{% endif %}"
+              aria-label="{% if rooms_view == 'list' %}Ver em coletânea{% else %}Ver em lista{% endif %}">
+        <svg class="view-icon-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="6" height="6" rx="1.5"></rect>
+          <rect x="3" y="14" width="6" height="6" rx="1.5"></rect>
+          <path d="M13 6h8M13 9h5M13 16h8M13 19h5"></path>
+        </svg>
+        <svg class="view-icon-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="7.5" height="7.5" rx="1.8"></rect>
+          <rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8"></rect>
+          <rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8"></rect>
+          <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.8"></rect>
         </svg>
       </button>
       <button class="icon-btn" id="focusRoomSearch" title="Buscar" aria-label="Buscar" aria-controls="roomSearchPanel" aria-expanded="false">
@@ -42,11 +57,6 @@
         </svg>
       </button>
     </div>
-    {% comment %}
-    "Fechar", e não "Limpar": ele ocupa o lugar dos botões da topbar
-    enquanto a busca está aberta, então o que se espera dele é a saída — e
-    limpar o campo já é um clique no X do próprio <input type="search">.
-    Fechar limpa junto (ver `closeSearch`), então nada se perde.
-    {% endcomment %}
+    {% comment %}"Fechar" sai da busca e limpa o campo junto (ver `closeSearch`).{% endcomment %}
     <button type="button" class="home-search-close" id="closeRoomSearch" hidden>Fechar</button>
   </header>

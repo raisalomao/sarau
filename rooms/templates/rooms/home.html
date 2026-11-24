@@ -11,11 +11,12 @@
   <div class="app" data-home-page data-csrf-token="{{ csrf_token }}" style="padding-bottom: 160px;">
     {% include "rooms/partials/home/_topbar.html" %}
     {% if rooms %}
-      <div class="room-grid" id="roomSearchGrid">
+      <div class="room-grid is-entrando{% if rooms_view == 'list' %} is-list{% endif %}" id="roomSearchGrid">
         {% for room in rooms %}
           {% include "rooms/partials/home/_room_card.html" %}
         {% endfor %}
       </div>
+      <script>if (window.matchMedia('(max-width: 640px)').matches) document.getElementById('roomSearchGrid').classList.add('is-list');</script>
     {% else %}
       <div class="empty-state" id="roomCatalogEmpty">
         <h2>Nenhuma sala ainda</h2>
@@ -26,14 +27,7 @@
       <h2>Nenhuma sala encontrada</h2>
       <p>Tente outro nome de sala, música ou estilo musical.</p>
     </div>
-    {% comment %}
-    A busca aberta e ainda sem nada digitado.
-
-    Antes, este era o único estado da página que não dizia nada: a grade
-    das salas sumia (filtrar por "" traria tudo de volta, o que faz a
-    busca parecer que não fez nada) e no lugar dela ficava tela vazia. O
-    cartaz é a resposta: a busca está de pé, esperando o que procurar.
-    {% endcomment %}
+    {% comment %}Busca aberta e vazia: cartaz no lugar da grade, indicando que a busca espera um termo.{% endcomment %}
     <div class="empty-state" id="roomSearchIdle" hidden>
       <svg class="empty-state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -49,6 +43,7 @@
 
   {% include "rooms/partials/home/_room_menu.html" %}
   {% include "rooms/partials/home/_fab.html" %}
+  {% include "rooms/partials/home/_recorder.html" %}
   {% include "rooms/partials/modals/_join.html" %}
   {% include "rooms/partials/modals/_profile.html" %}
   {% include "rooms/partials/home/_modal_rename.html" %}
@@ -61,6 +56,7 @@
       csrfToken: '{{ csrf_token }}',
     };
   </script>
+  <script src="{% static_v 'js/pages/recorder.js' %}"></script>
   <script src="{% static_v 'js/pages/home.js' %}"></script>
   <script src="{% static_v 'js/modals/profile.js' %}"></script>
 {% endblock %}

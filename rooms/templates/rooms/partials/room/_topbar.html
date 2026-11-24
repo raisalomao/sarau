@@ -1,8 +1,10 @@
   <header class="topbar">
-    <a href="{% url 'home' %}" class="logo" id="leaveRoomLink"><span style="color: var(--text-dim);">[sarau]</span><span class="dot">.</span> / {{ room.host.username }}</a>
+    <a href="{% url 'home' %}" class="logo" id="leaveRoomLink"><span style="color: var(--text-dim);">[sarau]</span><span class="dot">.</span></a>
+    <!-- <a href="{% url 'home' %}" class="logo" id="leaveRoomLink"><span style="color: var(--text-dim);">[sarau]</span><span class="dot">.</span> /<span class="logo-sub">{{ room.host.username }}</span></a> -->
 
     <div class="topbar-actions">
-      <button class="icon-btn" id="shareBtn" title="Compartilhar sala" aria-label="Compartilhar sala">
+      {% comment %}A topbar remove `title` (SELETOR_SEM_TOOLTIP em shared/ui.js); o balão vem em `data-sarau-tip`.{% endcomment %}
+      <button class="icon-btn" id="shareBtn" data-sarau-tip="Clique para compartilhar" aria-label="Compartilhar sala">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
           <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
@@ -16,10 +18,7 @@
         <span class="notif-badge" id="notifBadge" hidden>0</span>
       </button>
       {# "Sair" vive dentro do modal de perfil, junto do resto da conta #}
-      {% comment %}
-      Perfil: o nome de usuário aparece na sala inteira, então mexer nele
-      precisa estar a um clique — e não no admin.
-      {% endcomment %}
+      {% comment %}Perfil a um clique, pois o nome aparece na sala inteira.{% endcomment %}
       <!-- <button class="icon-btn" id="profileBtn" title="Seu perfil ({{ request.user.username }})" aria-label="Seu perfil">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>

@@ -1,20 +1,32 @@
-{% comment %}
-"Criar uma sala".
-
-No menu principal ele mora na MESMA linha do tocador flutuante (ver
-`.bottom-bar-row` em sarau.css): quem volta pra cá com música tocando tem os
-dois controles do rodapé lado a lado, em vez de um por cima do outro.
-Ao lado da barra o botão fica redondo, só com o "+" — o rótulo volta
-sozinho quando não há barra nenhuma na tela.
-
-Daí o `aria-label`/`title`: sem eles, o botão redondo ficaria sem nome
-pra quem usa leitor de tela ou passa o mouse.
-{% endcomment %}
+{% comment %}"Adicionar": abre o menu com "Criar sala", "Entrar na sala" e "Gravação"; aberto, o "+" vira "×". Ao lado do tocador (`.bottom-bar-row`) fica redondo, só com ícone, por isso o `aria-label`.{% endcomment %}
 <div class="fab-wrap">
-  <button class="fab" id="createRoomBtn" title="Criar uma sala" aria-label="Criar uma sala">
+  <div class="fab-menu" id="fabMenu" role="menu" aria-label="Adicionar" hidden>
+    <button type="button" class="fab-menu-item" id="createRoomBtn" role="menuitem">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"></circle>
+        <path d="M12 8v8M8 12h8"></path>
+      </svg>
+      <span>Criar sala</span>
+    </button>
+    <button type="button" class="fab-menu-item" id="fabJoinBtn" role="menuitem">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+      </svg>
+      <span>Entrar na sala</span>
+    </button>
+    <button type="button" class="fab-menu-item" id="fabRecordBtn" role="menuitem">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="6.5" fill="#ff3b30"></circle>
+      </svg>
+      <span>Gravação</span>
+    </button>
+  </div>
+  <button class="fab" id="fabAddBtn" type="button" aria-label="Adicionar"
+          aria-haspopup="menu" aria-expanded="false" aria-controls="fabMenu">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
       <path d="M12 5v14M5 12h14"></path>
     </svg>
-    <span class="fab-label">Criar uma sala</span>
+    <span class="fab-label">Adicionar</span>
   </button>
 </div>
