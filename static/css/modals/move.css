@@ -1,0 +1,7 @@
+.modal-overlay.is-closing .move-card {
+  animation: sarau-modal-out 0.14s ease forwards;
+}
+
+.move-card .rec-room-list {
+  min-height: 60px;
+}

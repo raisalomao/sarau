@@ -1,15 +1,3 @@
-/* =========================================================================
- * Identidade da sala: edição do nome e atualizações recebidas pelo player.
- *
- * Parte da sala (static/js/room/). Os arquivos compartilham escopo e são
- * carregados na ordem definida em rooms/partials/room/_scripts.html — a
- * ordem importa: cada um usa o que os anteriores declararam.
- * ====================================================================== */
-
-// ---------------------------------------------------------------------
-// título editável
-// ---------------------------------------------------------------------
-
 const roomNameEl = document.getElementById('roomNameEditable');
 const MAX_LENGTH = 40;
 
@@ -41,12 +29,6 @@ roomNameEl.addEventListener('paste', function (e) {
 
 let lastSavedName = roomNameEl.textContent.trim();
 
-/** Ponto único de "o nome da sala mudou".
- *
- *  Renomear não recarrega mais a página, então tudo que exibe o nome
- *  precisa ser repintado aqui — inclusive o título da aba do navegador,
- *  que antes só mudava no próximo F5. Vale pra quem renomeou E pra quem
- *  recebeu a mudança pelo WebSocket. */
 function setRoomName(name) {
   const clean = String(name || '').trim();
   if (!clean) return;
@@ -60,18 +42,13 @@ function setRoomName(name) {
   if (floatingSub) floatingSub.textContent = clean;
   document.querySelector('a.floating-player-info')?.setAttribute('aria-label', `Voltar para a sala ${clean}`);
 
-  // o popover da fila usa o nome da sala como legenda de cada faixa
   if (typeof queueListModal !== 'undefined' && queueListModal && !queueListModal.hidden) {
     renderQueueModal();
   }
 
-  // o Studio mostra "projeto · quem subiu · duração" embaixo do nome da
-  // faixa, e o projeto É a sala: renomear lá em cima tem de chegar aqui
   if (typeof studioAberto !== 'undefined' && studioAberto) studioPinta();
 }
 
-/** Salva o novo nome. Devolve true/false pra quem chamou decidir o que
- *  fazer com o erro (toast no inline, mensagem dentro do modal). */
 async function saveRoomName(newName) {
   const clean = String(newName || '').trim();
   if (!clean || clean === lastSavedName) return true;
@@ -83,6 +60,8 @@ async function saveRoomName(newName) {
 }
 
 roomNameEl.addEventListener('blur', async () => {
+  roomNameEl.scrollLeft = 0;
+
   const newName = roomNameEl.textContent.trim();
   if (!newName || newName === lastSavedName) {
     roomNameEl.textContent = lastSavedName;
@@ -102,15 +81,8 @@ roomNameEl.addEventListener('blur', async () => {
   }
 });
 
-// o host renomeou pelo modal (ou por outro dispositivo): todo mundo na
-// sala recebe o evento e atualiza nome e capa sem recarregar
 player.onRoomUpdate = (room) => {
   if (!room) return;
-  if (room.guests_can_adjust_sync !== undefined) {
-    ROOM_SETTINGS.guests_can_adjust_sync = !!room.guests_can_adjust_sync;
-    GUESTS_CAN_ADJUST_SYNC = !!room.guests_can_adjust_sync;
-    aplicaPermissaoDeSincronia();
-  }
   if (room.guests_can_delete_tracks !== undefined) {
     ROOM_SETTINGS.guests_can_delete_tracks = !!room.guests_can_delete_tracks;
     GUESTS_CAN_DELETE = !!room.guests_can_delete_tracks;
@@ -119,10 +91,8 @@ player.onRoomUpdate = (room) => {
   if (room.name) setRoomName(room.name);
   if (room.is_pinned !== undefined) {
     roomIsPinned = room.is_pinned;
-    if (pinLabel) pinLabel.textContent = roomIsPinned ? 'Desfixar sala' : 'Fixar sala';
+    if (pinLabel) pinLabel.textContent = roomIsPinned ? 'Desfixar' : 'Fixar';
   }
-  // as duas regras que mudam a cara da sala na hora, pra quem mudou e pra
-  // quem só estava com a página aberta
   if (room.show_cover !== undefined) {
     ROOM_SETTINGS.show_cover = !!room.show_cover;
     aplicaMostrarCapa(room.show_cover);

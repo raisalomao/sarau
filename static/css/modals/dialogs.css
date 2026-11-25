@@ -1,4 +1,3 @@
-/* --- modal de confirmação centralizado (ex: Deletar) --- */
 .modal-card.centered {
   text-align: center;
   padding: 32px 24px 24px;
@@ -12,6 +11,87 @@
 .modal-card.centered .modal-sub {
   margin-bottom: 28px;
   font-size: 14px;
+}
+
+.confirm-tocando {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0 12px;
+  padding: 8px 14px 8px 8px;
+  border-radius: 16px;
+  background: #222;
+  text-align: left;
+}
+
+.confirm-tocando[hidden] {
+  display: none;
+}
+
+.confirm-tocando + .modal-sub {
+  font-size: 13px;
+}
+
+.confirm-tocando-capa {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.confirm-tocando-texto {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.confirm-tocando-titulo {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.confirm-tocando-sub {
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--text-dim);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.confirm-tocando-ondas {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.confirm-tocando-ondas i {
+  display: block;
+  width: 2px;
+  height: 100%;
+  border-radius: 1px;
+  background: var(--text-dim);
+  animation: track-bar-bounce 0.9s ease-in-out infinite;
+}
+
+.confirm-tocando-ondas i:nth-child(1) { animation-delay: -0.6s; }
+.confirm-tocando-ondas i:nth-child(2) { animation-delay: -0.2s; }
+.confirm-tocando-ondas i:nth-child(3) { animation-delay: -0.8s; }
+.confirm-tocando-ondas i:nth-child(4) { animation-delay: -0.4s; }
+
+html[data-theme="light"] .confirm-tocando {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confirm-tocando-ondas i { animation: none; }
 }
 
 .modal-actions-stacked {
@@ -47,7 +127,7 @@
 }
 
 .modal-btn-full.is-red {
-  background: rgba(255, 107, 107, 0.1); /* Fundo vermelho bem escuro */
+  background: rgba(255, 107, 107, 0.1);
   color: #ff6b6b;
 }
 
@@ -55,10 +135,6 @@
   background: rgba(255, 107, 107, 0.15);
 }
 
-/* Ações de confirmação ("Salvar", "Fechar", "Entrar") em branco sólido com
-   texto preto. É o contraste mais alto que a tela tem, então elas se
-   destacam de tudo sem precisar de cor — e a cor fica reservada pro que
-   é destrutivo (vermelho). */
 .modal-btn-full.is-white,
 .modal-btn-full.is-secondary,
 .modal-btn-full.is-primary {
@@ -72,9 +148,15 @@
   background: #e6e6e6;
 }
 
-/* "Cancelar"/"Fechar" dos modais que não destroem nada: nesses, o botão
-   sólido é a ação principal (Entrar, Salvar) e o de baixo precisa ficar
-   mais discreto que ela. */
+.modal-btn-full.is-cancel {
+  background: #252525;
+  color: #ffffff;
+}
+
+.modal-btn-full.is-cancel:hover:not(:disabled) {
+  background: #2e2e2e;
+}
+
 .modal-btn-full.is-ghost {
   background: transparent;
   border: 1px solid var(--border);
@@ -86,7 +168,6 @@
   color: var(--text);
 }
 
-/* nos modais centralizados, campo e erro seguem o alinhamento do card */
 .modal-card.centered .modal-field {
   text-align: center;
 }
@@ -108,7 +189,7 @@
   column-gap: 24px;
   height: auto;
   min-height: 108px;
-  /* The shared header mask would fade out the filters inside this header. */
+
   -webkit-mask-image: none;
   mask-image: none;
 }
@@ -156,13 +237,14 @@
   .home-search { max-width: 560px; justify-self: center; }
 }
 @media (max-width: 640px) {
-  .topbar.home-topbar { margin: -24px -24px 32px; padding: 24px 24px 20px; }
+  .topbar.home-topbar { margin: -24px -24px 8px; padding: 24px 32px 20px; }
+
+  [data-home-page] .room-grid { padding: 0 8px; }
 }
 a.floating-player-info { text-decoration: none; color: inherit; border-radius: 6px; }
 a.floating-player-info:hover .floating-player-title { text-decoration: underline; }
 a.floating-player-info:focus-visible { outline: 2px solid #ddd; outline-offset: 5px; }
 
-/* Menus and settings appear/disappear immediately. */
 .room-menu, .volume-popover, .queue-popover, .modal-overlay,
 .modal-overlay .modal-card, .modal-tab-content,
 .room-menu.is-closing, .volume-popover.is-closing, .queue-popover.is-closing,
@@ -192,4 +274,3 @@ a.floating-player-info:focus-visible { outline: 2px solid #ddd; outline-offset: 
   .modal-field, .modal-card select { font-size: 16px; }
   .room-menu button { min-height: 44px; white-space: normal; }
 }
-

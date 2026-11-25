@@ -1,7 +1,6 @@
-/* --- grid de salas --- */
 .room-grid {
   display: grid;
-  /* Troque auto-fill por auto-fit aqui: */
+
   grid-template-columns: repeat(auto-fit, minmax(168px, 168px));
   justify-content: center;
   gap: 36px 28px;
@@ -37,7 +36,6 @@
   }
 }
 
-/* capa enviada pelo host: cobre os ladrilhos de gradiente do card */
 .room-cover .room-cover-photo {
   position: absolute;
   inset: 0;
@@ -79,9 +77,8 @@
   position: relative;
 }
 
-
 .room-title {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   line-height: 1.3;
 }
@@ -97,12 +94,17 @@
   font-size: 16px;
   letter-spacing: 1px;
   cursor: pointer;
-  padding: 2px 4px;
   background: none;
   border: none;
   font-family: inherit;
 
-  /* Adicione esta linha para empurrar o botão para baixo: */
+  display: inline-flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 0 0 0 4px;
+
+  margin-right: -6.5px;
+
   align-self: -4px;
 }
 
@@ -116,8 +118,6 @@
   position: fixed;
   z-index: 150;
 
-  /* o menu passa a ter o tamanho do que tem dentro: um menu de 1 botão
-     não ocupa mais a altura de um de 4 (era o `min-height: 160px` fixo) */
   width: max-content;
   min-width: 170px;
   max-width: min(280px, calc(100vw - 24px));
@@ -162,21 +162,32 @@
   color: #ff6b6b;
 }
 
-/* Cria uma coluna para manter o título e o texto alinhados perfeitamente */
+.room-menu-sep {
+  height: 1px;
+  margin: 4px 8px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.room-menu-sep[hidden] {
+  display: none;
+}
+
+html[data-theme="light"] .room-menu-sep {
+  background: rgba(0, 0, 0, 0.1);
+}
+
 .room-title-stack {
   display: flex;
   flex-direction: column;
 }
 
 .room-sub {
-  font-size: 13px; /* Reduzindo de 14px para 13px melhora a hierarquia visual por estarem mais colados */
+  font-size: 14px;
   color: var(--text-dim);
-  
-  /* A mágica acontece aqui: margem negativa puxa o texto de ouvintes para cima */
-  margin-top: 2px; 
+
+  margin-top: 2px;
 }
 
-/* --- estado vazio --- */
 .empty-state {
   display: flex;
   flex-direction: column;
@@ -208,9 +219,9 @@
   max-width: 320px;
 }
 
-/* --- botão flutuante --- */
 .fab-wrap {
   position: fixed;
+  z-index: 60;
   left: 0;
   right: 0;
   bottom: 32px;
@@ -224,14 +235,17 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: linear-gradient(#40404080, #28282880), #282828cc;
+
+  background: linear-gradient(#404040eb, #282828eb), #282828f2;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
   border: 1px solid var(--border);
   color: var(--text);
   font-family: inherit;
   font-size: 14px;
   font-weight: 700;
   padding: 20px 26px;
-  border-radius: 32px;              /* ← era var(--radius-full) (999px = pílula total) */
+  border-radius: 32px;
   cursor: pointer;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 -2px 4px rgba(0, 0, 0, 0);
   transition: background 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
@@ -252,5 +266,398 @@
 .fab svg {
   width: 16px;
   height: 16px;
+  transition: transform 0.18s ease;
 }
 
+.fab[aria-expanded="true"] svg {
+  transform: rotate(45deg);
+}
+
+.fab-menu {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: auto;
+  min-width: 210px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: linear-gradient(#363636f2, #262626f2), #262626;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+  transform-origin: bottom center;
+  animation: fab-menu-in 0.16s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+@keyframes fab-menu-in {
+  from { opacity: 0; transform: translateX(-50%) translateY(6px) scale(0.97); }
+  to   { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+}
+
+.fab-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 12px 14px;
+  background: none;
+  border: none;
+  border-radius: 14px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.fab-menu-item svg {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+@media (hover: hover) {
+  .fab-menu-item:hover {
+    background: rgba(255, 255, 255, 0.07);
+  }
+}
+
+.fab-menu-item:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.bottom-bar-row .floating-player:not([hidden]) ~ .fab-wrap .fab-menu {
+  left: auto;
+  right: 0;
+  transform: none;
+  transform-origin: bottom right;
+  animation-name: fab-menu-in-right;
+}
+
+@keyframes fab-menu-in-right {
+  from { opacity: 0; transform: translateY(6px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+html[data-theme="light"] .fab-menu {
+  background: var(--surface);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.16);
+}
+
+html[data-theme="light"] .fab-menu-item:hover {
+  background: var(--theme-subtle);
+}
+
+.rooms-view-toggle[data-view="grid"] .view-icon-grid,
+.rooms-view-toggle[data-view="list"] .view-icon-list {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .rooms-view-toggle {
+    display: none;
+  }
+}
+
+.room-grid:not(.is-list) .room-sub-stats,
+.room-grid:not(.is-list) .room-tracks {
+  display: none;
+}
+
+.room-grid.is-list {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+}
+
+.room-grid.is-list .room-card {
+  width: auto;
+  min-width: 0;
+  display: flex;
+  gap: 22px;
+}
+
+.room-grid.is-list .room-cover {
+  flex-shrink: 0;
+}
+
+.room-grid.is-list .room-meta {
+  flex: 1;
+  min-width: 0;
+  margin-top: 4px;
+  padding-right: 0;
+}
+
+.room-grid.is-list .room-title-wrap,
+.room-grid.is-list .room-title-stack {
+  display: block;
+  flex: 1;
+  min-width: 0;
+}
+
+.room-grid.is-list .room-title-wrap {
+  position: relative;
+}
+
+.room-grid.is-list .room-pin-icon {
+  position: absolute;
+  left: 0;
+  top: 4px;
+  margin: 0;
+}
+
+.room-grid.is-list .room-title {
+  font-size: 17px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.room-grid.is-list .room-pin-icon ~ .room-title-stack .room-title {
+  text-indent: 19px;
+}
+
+.room-grid.is-list .room-menu.card-menu {
+  top: 28px;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .room-grid.is-list .room-menu.card-menu {
+    top: 46px;
+  }
+}
+
+.room-grid.is-list:not(:has(> .room-card:not([hidden]) ~ .room-card:not([hidden]))) > .room-card:not([hidden]) {
+  grid-column: auto;
+  justify-self: stretch;
+  width: auto;
+}
+
+.room-grid.is-list .room-kebab {
+  width: 40px;
+  margin-right: 0;
+  padding: 0;
+  justify-content: center;
+}
+
+.room-grid.is-list .room-sub-members {
+  display: none;
+}
+
+.room-grid.is-list .room-sub {
+  font-size: 13.5px;
+  margin-top: 3px;
+}
+
+.room-sub-stats > span {
+  white-space: nowrap;
+}
+
+.room-tracks {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0 0 0 20px;
+  font-size: 13.5px;
+  line-height: 20px;
+  color: var(--text-dim);
+
+  -webkit-mask-image: linear-gradient(to bottom, #000 25%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 25%, transparent 100%);
+}
+
+.room-tracks li {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.room-track-num {
+  display: inline-block;
+  min-width: 20px;
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+  .room-grid.is-list .room-card {
+    gap: 14px;
+  }
+
+  .room-grid.is-list .room-cover {
+    width: 96px;
+    height: 96px;
+    border-radius: var(--radius-md);
+  }
+
+  .room-grid.is-list .room-meta {
+    margin-top: 0;
+  }
+
+  .room-grid.is-list .room-title {
+    font-size: 15px;
+  }
+
+  .room-tracks {
+    margin-top: 8px;
+    font-size: 13px;
+    line-height: 19px;
+  }
+}
+
+.room-card {
+  position: relative;
+  --capa: 168px;
+}
+
+@keyframes sarau-sala-entra {
+  from { opacity: 0; transform: translateY(-20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.room-grid.is-entrando .room-card {
+  animation: sarau-sala-entra 0.9s cubic-bezier(0.25, 0.8, 0.3, 1) both;
+  animation-delay: calc(min(var(--entrada, 0), 10) * 90ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .room-grid.is-entrando .room-card { animation: none; }
+}
+
+.room-cover {
+  z-index: 1;
+}
+
+.room-disc {
+  position: absolute;
+  top: calc(var(--capa) * 0.04);
+  left: calc(var(--capa) * 0.04);
+  width: calc(var(--capa) * 0.92);
+  height: calc(var(--capa) * 0.92);
+  z-index: 0;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.3, 1), opacity 0.2s ease;
+}
+
+.room-disc-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #161616 0 8%, #e9e9e9 8.5% 10%,
+      rgba(200, 200, 200, 0.55) 10.5% 21%, #9a9a9a 21.5% 22.5%, transparent 23%),
+    repeating-radial-gradient(circle, rgba(255, 255, 255, 0.06) 0 1px, rgba(0, 0, 0, 0.05) 1px 2px),
+    conic-gradient(from 20deg, #ececec, #b9b9b9 11%, #f6f6f6 24%, #a6a6a6 37%,
+      #e2e2e2 50%, #b3b3b3 62%, #f3f3f3 75%, #a9a9a9 88%, #ececec);
+
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18);
+  animation: sarau-disco-gira 6s linear infinite;
+  animation-play-state: paused;
+}
+
+.room-card.is-now-playing .room-disc {
+  opacity: 1;
+}
+
+.room-card.is-playing .room-disc {
+  transform: translateX(12%);
+}
+
+.room-card.is-playing .room-disc-face {
+  animation-play-state: running;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .room-disc-face { animation: none; }
+}
+
+.room-card {
+  --botao: 40px;
+  --botao-sobra-x: 10px;
+  --botao-sobra-y: 6px;
+}
+
+.room-cover-play {
+  position: absolute;
+  left: calc(var(--capa) - var(--botao) + var(--botao-sobra-x));
+  top: calc(var(--capa) - var(--botao) + var(--botao-sobra-y));
+  z-index: 2;
+  width: var(--botao);
+  height: var(--botao);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--botao) * 0.34);
+  background: linear-gradient(180deg, #3b3b3b 0%, #202020 100%);
+  box-shadow:
+    0 6px 14px rgba(0, 0, 0, 0.45),
+    0 1px 3px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  color: #fff;
+  cursor: pointer;
+  transition: transform 0.18s ease, filter 0.15s ease;
+}
+
+.room-card.is-playing .room-cover-play,
+.room-card.is-in-player .room-cover-play {
+  display: flex;
+}
+
+@media (hover: hover) {
+  .room-card:hover .room-cover-play {
+    transform: translateY(-3px);
+  }
+
+  .room-cover-play:hover {
+    filter: brightness(1.15);
+  }
+}
+
+.room-cover-play:active {
+  transform: scale(0.94);
+}
+
+.room-cover-play-icon {
+  height: 14px;
+  width: auto;
+}
+
+.room-cover-play-icon.is-pause,
+.room-card.is-playing .room-cover-play-icon.is-play {
+  display: none;
+}
+
+.room-card.is-playing .room-cover-play-icon.is-pause {
+  display: block;
+}
+
+@media (max-width: 640px) {
+  .room-grid.is-list .room-card {
+    --capa: 96px;
+  }
+
+  .room-card.is-playing .room-disc {
+    transform: translateY(12%);
+  }
+
+  .room-grid.is-list .room-card {
+    --botao: 32px;
+    --botao-sobra-x: 7px;
+    --botao-sobra-y: 5px;
+  }
+
+  .room-cover-play-icon {
+    height: 11px;
+  }
+}

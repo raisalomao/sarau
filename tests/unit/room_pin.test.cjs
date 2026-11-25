@@ -58,7 +58,7 @@ for (const initial of [false, true]) {
         if (order === 'after') app.broadcast(desired);
         assert.equal(app.state(), desired);
         app.open();
-        assert.equal(app.label.textContent, desired ? 'Desfixar sala' : 'Fixar sala');
+        assert.equal(app.label.textContent, desired ? 'Desfixar' : 'Fixar');
         assert.equal(app.button.disabled, false);
       }
     });
@@ -87,7 +87,7 @@ for (const failure of ['server', 'network']) {
     else app.requests[0].reject(new Error('offline'));
     await pending;
     app.open();
-    assert.equal(app.label.textContent, 'Fixar sala');
+    assert.equal(app.label.textContent, 'Fixar');
     assert.equal(app.button.disabled, false);
     assert.deepEqual(app.messages, ['Erro ao atualizar a sala.']);
     const retry = app.click();
@@ -95,7 +95,7 @@ for (const failure of ['server', 'network']) {
     app.requests[1].resolve({ ok: true, data: { is_pinned: true } });
     await retry;
     app.open();
-    assert.equal(app.label.textContent, 'Desfixar sala');
+    assert.equal(app.label.textContent, 'Desfixar');
   });
 }
 
@@ -103,10 +103,10 @@ test('pin changes from another device update the action on menu reopen', () => {
   const app = setup();
   app.broadcast(true);
   app.open();
-  assert.equal(app.label.textContent, 'Desfixar sala');
+  assert.equal(app.label.textContent, 'Desfixar');
   app.open();
   app.broadcast(false);
   app.open();
-  assert.equal(app.label.textContent, 'Fixar sala');
+  assert.equal(app.label.textContent, 'Fixar');
   assert.equal(app.requests.length, 0);
 });

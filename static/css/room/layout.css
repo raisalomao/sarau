@@ -1,30 +1,23 @@
-
-    /* Estilos específicos da sala aproveitando as variáveis do sarau.css */
     .room-layout {
       display: flex;
       gap: 40px;
-      margin-top: 40px; 
-      align-items: flex-start; /* Essencial: impede que as colunas estiquem até o final */
-      justify-content: center; 
-      max-width: 1000px;       
-      margin-left: auto;       
+      margin-top: 40px;
+      align-items: flex-start;
+      justify-content: center;
+      max-width: 1000px;
+      margin-left: auto;
       margin-right: auto;
-      /* Não coloque height nem max-height aqui! */
     }
 
     .settings-section .control-group {
-      width: 100% !important; /* Força a ocupar todo o espaço do modal */
+      width: 100% !important;
     }
 
     .settings-section .control-group input[type="range"] {
       flex: 1 1 auto;
-      width: 100%;    /* Estica a barra */
+      width: 100%;
     }
 
-    /* A coluna fica no fluxo só pra segurar a largura: quem trava na tela
-       é o invólucro de dentro. Com `sticky` a capa acompanhava a rolagem
-       até encostar no topo e voltava a subir ao chegar no fim da lista —
-       `fixed` não se mexe nunca. */
     .room-sidebar {
       width: 400px;
       flex-shrink: 0;
@@ -32,53 +25,27 @@
 
     .room-cover-fixed {
       position: fixed;
-      /* Matemática exata: 100px (topbar) + 56px (margem) = 156px */
+
       top: 131px;
       width: 408px;
 
-      /* sem `left`: fixo sem coordenada horizontal fica onde ficaria no
-         fluxo, então acompanha a centralização do layout sozinho */
-
-      /* âncora da auréola, posicionada em relação a este invólucro */
-      margin-left: 21px;
+      /* 24px = o recuo direito da lista (--room-inset-right): capa + lista ficam exatamente no centro */
+      margin-left: 24px;
       z-index: 1;
     }
 
-    /* =====================================================================
-       Auréola de cor atrás da capa
-       =====================================================================
-       Três manchas radiais desfocadas que giram devagar. São gradientes e
-       não canvas de propósito: o navegador compõe na GPU e o JavaScript só
-       precisa mexer em quatro variáveis de vez em quando, em vez de
-       redesenhar tudo a cada quadro.
-
-       As variáveis vêm de static/js/audio/ambient.js:
-         --amb-c1..3  as três cores, tiradas da capa atual
-         --amb-hue    matiz de reserva, quando não há capa
-         --amb-sat    saturação (andamento: quanto mais rápido, mais viva)
-         --amb-glow   intensidade (energia do que está tocando AGORA)
-         --amb-speed  duração da volta (também vem do andamento)
-    ================================================================== */
     .room-cover-ambient {
       position: absolute;
-      /* estoura a caixa da capa: é o vazamento de luz que dá o efeito */
+
       inset: -14% -14% -18%;
       z-index: 0;
       pointer-events: none;
       border-radius: 50%;
       opacity: var(--amb-glow, 0.18);
       filter: blur(52px) saturate(1.4);
-      /* 0,4s acompanhando a música; 3s ao pausar (ver ambient.js) */
+
       transition: opacity var(--amb-fade, 0.4s) ease;
 
-      /* As três cores vêm da CAPA (ver ambient.js). O padrão de cada uma
-         não é uma cor fixa: é o matiz da sala (`--amb-hue`, escrito pelo
-         servidor no próprio elemento — ver room/_cover.html) em três
-         claridades. Assim a auréola nasce na cor da capa gerada e o
-         JavaScript só refina, em vez de corrigir.
-
-         Antes eram três cores literais — azul 220, roxo 265, teal 180 — e
-         toda sala piscava esse arco-íris antes do script chegar. */
       background:
         radial-gradient(closest-side at 30% 30%,
           var(--amb-c1, hsl(var(--amb-hue, 220) var(--amb-sat, 45%) 55%)) 0%, transparent 100%),
@@ -90,15 +57,12 @@
       animation: sarau-ambient-drift var(--amb-speed, 26s) linear infinite;
     }
 
-    /* a rotação só move as manchas; o desfoque some as bordas, então
-       ninguém percebe que é um círculo girando */
     @keyframes sarau-ambient-drift {
       from { transform: rotate(0deg) scale(1); }
       50% { transform: rotate(180deg) scale(1.08); }
       to { transform: rotate(360deg) scale(1); }
     }
 
-    /* a capa fica por cima da auréola */
     .room-cover-large {
       position: relative;
       z-index: 1;
@@ -123,9 +87,6 @@
       display: block;
     }
 
-    /* --- capa enviada pelo host ------------------------------------- */
-    /* a imagem cobre os ladrilhos de gradiente em vez de substituí-los:
-       remover a capa devolve o visual antigo sem re-render nenhum */
     .room-cover-large {
       position: relative;
     }
@@ -141,9 +102,6 @@
       pointer-events: none;
     }
 
-    /* ladrilho e imagem são decoração: sem isto, o ladrilho (que é
-       `position: relative` por causa do ruído no ::after) fica na frente e
-       engole o clique do botão "Alterar capa" */
     .room-cover-large .cover-tile {
       pointer-events: none;
     }
@@ -152,20 +110,6 @@
       display: none;
     }
 
-    /* "Alterar capa": o botão É a camada que escurece a capa.
-       ------------------------------------------------------------------
-       Em vez de uma pílula flutuando sobre a imagem, o botão ocupa a capa
-       inteira com um véu preto e o texto no rodapé. Três coisas saem de
-       graça disso:
-
-         * escurecer a capa e revelar o texto viram UMA transição só, sem
-           precisar de overlay separado nem de `:has()` pra não escurecer
-           a capa de quem não é host (o botão só existe pro host);
-         * a capa inteira fica clicável, que é o que a pessoa tenta fazer;
-         * nada de `pointer-events: none` no estado invisível — quem está
-           com o ponteiro sobre o botão está sobre a capa, ou seja, ele já
-           apareceu. Desligar o ponteiro só criava um instante em que o
-           clique atravessava o botão e não fazia nada. */
     .cover-change-btn {
       position: absolute;
       inset: 0;
@@ -202,23 +146,11 @@
       background: rgba(0, 0, 0, 0.68);
     }
 
-    /* Touch não tem hover, e o rótulo ficava aceso o tempo todo — tapando
-       justamente a capa que a pessoa entrou na sala pra ver. Aqui ele
-       aparece num TOQUE na capa e some no toque seguinte, em qualquer
-       lugar (quem liga e desliga o `is-revealed` é o modals/cover.js).
-
-       O véu é só um degradê no rodapé: escurecer a capa inteira pra ler
-       duas palavras seria pagar caro demais pela legibilidade.
-
-       O `:hover` também é anulado aqui: navegador de celular às vezes
-       "gruda" um hover depois do toque, e era ele que acendia o rótulo
-       de novo sozinho. */
     @media (hover: none) {
       .cover-change-btn,
       .room-cover-large:hover .cover-change-btn {
         opacity: 0;
-        /* escondido não recebe toque: sem isto, o primeiro toque na capa
-           cairia no botão invisível e abriria o seletor direto */
+
         pointer-events: none;
         background: linear-gradient(to top, rgba(0, 0, 0, 0.62) 0%, rgba(0, 0, 0, 0) 55%);
       }
@@ -250,13 +182,6 @@
       flex-grow: 1;
       min-width: 0;
 
-      /* Recuo da coluna, num lugar só.
-         Antes cada bloco carregava seu próprio `margin-left: 24px` — o
-         título, a linha de botões, cada faixa — e o cabeçalho não tinha
-         nenhum. Bastava um deles destoar (ou ganhar um `width: 100%`) pra
-         a borda direita sair do lugar, que é o que fazia "Configurações de
-         som" terminar depois do botão de play. Com a medida vindo daqui,
-         as bordas coincidem por construção. */
       --room-inset: 40px;
       --room-inset-right: 24px;
       margin-top: -18px;
@@ -274,18 +199,25 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 16px;
       margin-bottom: 20px;
     }
 
     .room-title-area {
-      margin-left: 0;   /* o recuo agora é do cabeçalho inteiro */
+      margin-left: 0;
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .room-header .header-controls {
+      flex-shrink: 0;
     }
 
     .room-title-area h2 {
       font-size: 24px;
-      /* font-weight: 800; */
+
       margin: 0;
-      /* letter-spacing: -0.02em; */
+
       line-height: 1.1;
       color: var(--text);
     }
@@ -293,10 +225,19 @@
     .room-name-editable {
       outline: none;
       display: inline-block;
+      box-sizing: border-box;
       white-space: nowrap;
       overflow: hidden;
-      text-overflow: ellipsis;
+      text-overflow: clip;
       max-width: 100%;
+      padding-right: 24px;
+      -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+      mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+    }
+
+    .room-name-editable:focus {
+      -webkit-mask-image: none;
+      mask-image: none;
     }
 
     .room-title-area .sub {
@@ -304,4 +245,3 @@
       color: var(--text-dim);
       margin-top: 2px;
     }
-

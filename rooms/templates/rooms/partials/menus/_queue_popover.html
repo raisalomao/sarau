@@ -1,12 +1,11 @@
-{% comment %}
-Popover da fila, aberto pelo botão de fila do tocador flutuante.
-{% endcomment %}
+{% comment %}Popover da fila, aberto pelo botão de fila do tocador flutuante.{% endcomment %}
 <div class="queue-popover shadow-2xl backdrop-blur-2xl" id="queueListModal" hidden>
   <header class="queue-header">
     <button class="queue-close-btn" id="closeQueueBtn" aria-label="Fechar fila">
       <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
     </button>
     <h2 id="queueListTitle">Fila</h2>
+    <button type="button" class="queue-clear-btn" id="queueClearBtn" hidden>Limpar</button>
   </header>
   
   <div class="queue-scroll-area" id="queueListContainer"></div>

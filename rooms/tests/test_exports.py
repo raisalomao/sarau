@@ -150,3 +150,32 @@ class RoomExportTests(TestCase):
         self.client.logout()
         response = self.client.get(f'/api/stem-jobs/active/?room={self.room.id}')
         self.assertIn(response.status_code, (401, 403))
+
+
+class AvisoDeDownloadTests(TestCase):
+    """O aviso "Preparando seu download" some quando o cookie `sarau_dl_<marca>` chega com o arquivo."""
+
+    setUp = RoomExportTests.setUp
+    track = RoomExportTests.track
+
+    def test_zip_marca_o_cookie_do_aviso(self):
+        self.track('Faixa', b'audio')
+        response = self.client.get(self.url, {'dl': 'abc123'})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.cookies['sarau_dl_abc123'].value, '1')
+        response.close()
+
+    def test_faixa_marca_o_cookie_do_aviso(self):
+        track = self.track('Faixa', b'audio')
+        response = self.client.get(f'/api/rooms/{self.room.id}/export-track/', {'track': track.id, 'dl': 'x9'})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('sarau_dl_x9', response.cookies)
+        response.close()
+
+    def test_marca_estranha_nao_vira_cookie(self):
+        self.track('Faixa', b'audio')
+        for marca in ('a;b', 'á', 'x' * 40, ''):
+            with self.subTest(marca=marca):
+                response = self.client.get(self.url, {'dl': marca})
+                self.assertFalse([nome for nome in response.cookies if nome.startswith('sarau_dl_')])
+                response.close()

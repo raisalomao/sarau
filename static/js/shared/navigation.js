@@ -1,4 +1,3 @@
-/* Keep the active room, its AudioContext and WebSocket alive behind /rooms/. */
 (function () {
   'use strict';
   let session = null;
@@ -27,8 +26,6 @@
   }
 
   function namespaceIds(root) {
-    // Room handlers retain their elements. Home controls get unique IDs so
-    // background room updates cannot accidentally address a home modal.
     root.querySelectorAll('[id]').forEach((el) => {
       el.dataset.sarauId = el.id;
       el.id = `home-${el.id}`;
@@ -69,7 +66,6 @@
       const marker = next?.querySelector('[data-home-page]');
       if (!marker) throw new Error('Unexpected page');
       if (token !== sequence) return;
-      // Fetched scripts are never executed. Mount the existing home module.
       next.querySelectorAll('script').forEach((el) => el.remove());
       namespaceIds(next);
       next.id = 'sarauHomePage';
@@ -114,20 +110,13 @@
       const persistent = document.createElement('div');
       persistent.id = 'sarauPersistentPlayer';
       document.body.appendChild(persistent);
-      // A barra do rodapé mora numa LINHA, e não solta: no menu principal
-      // o botão "Criar uma sala" entra nesta mesma linha (ver
-      // SarauHome.mount), e os dois ficam lado a lado em vez de um por cima
-      // do outro. A linha é persistente porque a barra é.
       const bottomRow = document.createElement('div');
       bottomRow.className = 'bottom-bar-row';
       bottomRow.id = 'sarauBottomBar';
       persistent.appendChild(bottomRow);
       const player = document.getElementById('floatingPlayer');
       if (player) bottomRow.appendChild(player);
-      // `queueListModal` não entra nesta lista: ela é filha do tocador
-      // (ver `_floating_player.html`) e já viajou junto com ele — tirá-la
-      // de lá pra cá a desancoraria da barra.
-      ['queueMenu', 'soundSettingsModal', 'confirmModal'].forEach((id) => {
+      ['queueMenu', 'queueTrackMenu', 'soundSettingsModal', 'confirmModal'].forEach((id) => {
         const el = document.getElementById(id);
         if (el) persistent.appendChild(el);
       });
@@ -138,6 +127,25 @@
       if (!accepts(url)) return false;
       void visit(url);
       return true;
+    },
+    precisaConfirmarTroca(href) {
+      if (!session?.confirmar) return false;
+      if (!session.isPlaying?.()) return false;
+      let url;
+      try { url = new URL(href, location.href); } catch (e) { return false; }
+      const sala = url.origin === location.origin && url.pathname.match(/^\/rooms\/([^/]+)\/$/);
+      return !!sala && sala[1] !== String(session.roomId);
+    },
+    confirmaTrocaDeSala() {
+      if (!session?.confirmar) return Promise.resolve(true);
+      return session.confirmar({
+        title: 'Parar a música?',
+        message: 'Continua tocando para quem ficar na sala.',
+        confirmLabel: 'Trocar de sala',
+        cancelLabel: 'Continuar ouvindo',
+        danger: false,
+        tocando: session.agora?.() || null,
+      });
     },
     release() {
       sequence++;

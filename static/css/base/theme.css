@@ -1,4 +1,3 @@
-/* Preferência global; as regras claras não alteram a paleta escura existente. */
 :root { color-scheme: dark; }
 
 .profile-theme-toggle {
@@ -69,7 +68,7 @@ html[data-theme="light"] :is(.floating-player, .fab, .sarau-controls) {
 html[data-theme="light"] :is(.icon-btn, .add-track-btn, .modal-field, .home-search-field,
   .home-search-close, .room-settings-list, .cover-action-btn, .login-btn, .member-avatar.extra,
   .room-settings-tabs, .settings-section .badge, .footer-btn, .track-info-icon-btn,
-  .queue-close-btn, .queue-track-kebab, .fx-btn, .room-settings-value,
+  .queue-close-btn, .queue-track-kebab, .room-settings-value,
   .studio-btn.is-ghost, .studio-chip, .studio-icon-btn, .studio-layer-btn, .studio-bypass,
   .studio-saved, .eq-bypass-btn, .control-toast button.accept) {
   background: var(--theme-subtle);
@@ -78,7 +77,7 @@ html[data-theme="light"] :is(.icon-btn, .add-track-btn, .modal-field, .home-sear
 html[data-theme="light"] :is(.home-search-field input, .floating-time, .floating-transport-btn,
   .floating-player.is-expanded .floating-transport-btn, .home-search-close, .track-action) { color: var(--text); }
 html[data-theme="light"] :is(.floating-player-sub, .home-search-field) { color: var(--text-dim); }
-/* Esses elementos recebem branco diretamente do template/atualizações da fila. */
+
 html[data-theme="light"] :is(.room-kebab, .queue-track-title) { color: var(--text) !important; }
 html[data-theme="light"] #volumeBtn.is-muted { color: var(--text); }
 html[data-theme="light"] #volumeBtn .volume-icon-off path { fill: currentColor; }
@@ -90,7 +89,7 @@ html[data-theme="light"] .home-genre-chip[aria-pressed="true"] { background: #51
 
 html[data-theme="light"] :is(.modal-btn.primary, .modal-btn-full.is-white,
   .modal-btn-full.is-secondary, .modal-btn-full.is-primary, .studio-btn.is-save,
-  .eq-bypass-btn.active, .fx-btn.is-playing, .studio-icon-btn.is-metro.is-on,
+  .eq-bypass-btn.active, .studio-icon-btn.is-metro.is-on,
   .studio-layer-btn.is-on, .studio-icon-btn.is-play.is-playing) {
   background: var(--text);
   color: #fff;
@@ -100,6 +99,8 @@ html[data-theme="light"] :is(.modal-btn.primary, .modal-btn-full.is-white,
   background: #3a3d45;
   color: #fff;
 }
+html[data-theme="light"] .modal-btn-full.is-cancel { background: #e8e8ec; color: var(--text); }
+html[data-theme="light"] .modal-btn-full.is-cancel:hover:not(:disabled) { background: #dcdce2; }
 html[data-theme="light"] :is(.room-menu button.danger, .modal-error, .track-date.is-failed,
   .modal-btn-full.is-red, .profile-logout-btn:hover) { color: #b62d35; }
 html[data-theme="light"] .control-note.is-warning { color: #946000; }
@@ -133,14 +134,14 @@ html[data-theme="light"] :is(.queue-scroll-area, .room-settings-list,
 @media (hover: hover) {
   html[data-theme="light"] :is(.icon-btn, .add-track-btn, .track-item, .fab, .cover-action-btn,
     .footer-btn, .queue-close-btn, .queue-track-item, .queue-track-kebab, .track-action,
-    .track-info-icon-btn, .fx-btn, .studio-btn.is-ghost, .studio-icon-btn, .eq-bypass-btn,
+    .track-info-icon-btn, .studio-btn.is-ghost, .studio-icon-btn, .eq-bypass-btn,
     .floating-transport-btn, .modal-tab, .home-genre-chip):hover:not(.active):not(.is-playing):not(.is-on):not([aria-pressed="true"]) {
     background: var(--surface-hover);
   }
 }
-/* A cor de ativo prevalece sobre o hover e sobre o player expandido. */
+
 html[data-theme="light"] :is(#floatingShuffleBtn.active, .shuffle-btn.active) { color: var(--sarau-playhead); }
-/* A capa e os painéis de áudio mantêm seu contraste e as cores das faixas. */
+
 html[data-theme="light"] :is(.eq-stage, .studio-stage, .studio-eq-stage) {
   --text: #f5f5f6;
   --text-dim: #b0b3bc;
@@ -162,10 +163,11 @@ html[data-theme="light"] :is(.eq-stage, .studio-eq-stage) button.eq-bypass-btn.a
   }
 }
 
-/* toast: a mesma pílula, invertida pro tema claro */
 html[data-theme="light"] .control-toast {
   background: #e9e9ec;
   color: #111;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
 }
 html[data-theme="light"] .control-toast :is(strong, a) { color: #111; }
+
+html[data-theme="light"] .icon-btn { border-color: var(--border); }

@@ -1,10 +1,4 @@
-{% comment %}
-Menu dos três pontinhos da sala. O host vê configurações/fixar/ordenar;
-quem é convidado vê apenas sair.
-
-Renomear e deletar saíram daqui: viraram parte do modal de configurações,
-onde ficam junto das outras regras da sala.
-{% endcomment %}
+{% comment %}Menu dos três pontinhos da sala: o host vê configurações, fixar e ordenar; o convidado, só sair.{% endcomment %}
   <div class="room-menu" id="roomMenu" hidden>
     {% if is_host %}
       <button data-action="settings" id="roomSettingsBtn">
@@ -13,7 +7,7 @@ onde ficam junto das outras regras da sala.
       </button>
       <button data-action="pin">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M16 3v6l2 3v2h-6v6l-1 2-1-2v-6H4v-2l2-3V3z"/></svg>
-        <span id="pinLabel">{% if room.is_pinned %}Desfixar{% else %}Fixar{% endif %} sala</span>
+        <span id="pinLabel">{% if room.is_pinned %}Desfixar{% else %}Fixar{% endif %}</span>
       </button>
       <button data-action="sort" id="sortTracksBtn" aria-haspopup="true" aria-expanded="false">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="15" y2="6"></line><line x1="3" y1="12" x2="11" y2="12"></line><line x1="3" y1="18" x2="7" y2="18"></line><polyline points="17 8 20 5 23 8"></polyline><line x1="20" y1="5" x2="20" y2="19"></line></svg>
@@ -26,9 +20,14 @@ onde ficam junto das outras regras da sala.
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M12 3v12m-5-5 5 5 5-5"></path></svg>
         Exportar
       </button>
+      <button data-action="participants" id="roomParticipantsBtn" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+        <span class="menu-label">Participantes</span>
+        <span class="menu-count" id="roomParticipantsCount"></span>
+      </button>
     {% if not is_host %}
       <button data-action="leave-room" class="danger">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+        <svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M10.0469 4.21252C9.05467 4.21252 8.24998 3.40784 8.24998 2.41565C8.24998 1.41565 9.05467 0.610962 10.0469 0.610962C11.0469 0.610962 11.8437 1.41565 11.8437 2.41565C11.8437 3.40784 11.0469 4.21252 10.0469 4.21252ZM11.8515 18.4391L10.0937 14.8922C10.0234 14.7438 9.99998 14.6656 9.83592 14.4625L8.1406 12.3375C7.48435 11.5094 7.27342 11.0485 7.34373 10.1344L7.47654 8.36096C7.49998 8.14221 7.22654 8.03284 7.03123 8.20471L6.46873 8.71252L6.28123 10.8688C6.23435 11.4235 5.92967 11.7203 5.42967 11.6891C4.94529 11.6735 4.6406 11.2906 4.68748 10.7672L4.83592 8.78284C4.88279 8.22815 5.02342 7.87659 5.44529 7.46252L6.72654 6.20471C7.54685 5.40784 8.15623 4.9469 9.06248 4.9469C10.2578 4.9469 10.9687 5.82971 10.8828 7.02502L10.7109 9.4469C10.6562 10.3063 10.5312 10.8297 10.25 11.7047L10.1875 11.9078L11.2578 13.4235C11.4219 13.6656 11.6015 13.9391 11.7344 14.2047L13.4375 17.6656C14.0312 18.861 12.3906 19.5406 11.8515 18.4391ZM14.8047 8.22034C15.3359 8.22034 15.6953 8.54065 15.6953 9.01721C15.6953 9.51721 15.3437 9.8219 14.8047 9.8219H13C12.4922 9.8219 12.25 9.72815 11.9609 9.45471L11.5703 9.0719L11.7109 6.91565L12.8906 8.22034H14.8047ZM5.79685 18.6969C5.10154 19.525 3.72654 18.5406 4.57029 17.5485L7.04685 14.611L7.44529 12.775L8.85935 14.5563L8.7031 15.025C8.60154 15.3219 8.57029 15.4 8.31248 15.7047L5.79685 18.6969Z"></path></svg>
         Sair da sala
       </button>
     {% endif %}

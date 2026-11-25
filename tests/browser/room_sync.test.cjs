@@ -13,14 +13,15 @@ test('host and guest synchronize sound, removal replies and live permissions', a
   const login = async (page, username) => {
     await page.goto('http://127.0.0.1:8765/rooms/');
     await page.locator('#showFormBtn').click();
-    await page.locator('[name=username]').fill(username);
-    await page.locator('[name=password]').fill('browser-test-password');
-    await page.locator('button[type=submit]').click();
+    await page.locator('#loginForm [name=username]').fill(username);
+    await page.locator('#loginForm [name=password]').fill('browser-test-password');
+    await page.locator('#loginForm button[type=submit]').click();
     await page.waitForSelector('#sarauPage');
   };
   try {
     await login(host, 'browser-test');
     await host.locator('.room-card').filter({ hasText: 'Estúdio da Praça' }).click();
+    await host.waitForFunction(() => typeof player !== 'undefined' && typeof QUEUE !== 'undefined');
     await host.waitForFunction(() => player._clockSamples.length === 5);
     await host.evaluate(() => {
       playTrackId(QUEUE[0].track_id);
@@ -62,7 +63,7 @@ test('host and guest synchronize sound, removal replies and live permissions', a
     assert.equal(await guest.locator('#trackMenuRemoveLabel').textContent(), 'Pedir remoção');
     await guest.locator('#trackMenuRemove').click();
     await host.locator('.control-toast .reject').click();
-    await guest.locator('.control-toast').filter({ hasText: /Seu pedido de remoção.*foi negado/ }).waitFor();
+    await guest.locator('.control-toast').filter({ hasText: /Remoção de .* negada/ }).waitFor();
     assert.equal(await guest.locator('.track-item').count(), 1);
 
     // The already-open menu must change as soon as settings are saved.
@@ -71,7 +72,7 @@ test('host and guest synchronize sound, removal replies and live permissions', a
       openTrackMenu(item, item);
     });
     await host.evaluate(() => salvaConfiguracao({ guests_can_delete_tracks: true }));
-    await guest.waitForFunction(() => document.getElementById('trackMenuRemoveLabel').textContent === 'Remover');
+    await guest.waitForFunction(() => document.getElementById('trackMenuRemoveLabel').textContent === 'Deletar');
     await host.evaluate(() => salvaConfiguracao({ guests_can_delete_tracks: false }));
     await guest.waitForFunction(() => document.getElementById('trackMenuRemoveLabel').textContent === 'Pedir remoção');
 

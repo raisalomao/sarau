@@ -1,19 +1,3 @@
-/* =========================================================================
- * Upload por seleção ou arrastando arquivos pra tela.
- * 
- * O teto de faixas da sala é conferido aqui ANTES de enviar, mas quem decide
- * é o servidor: o navegador sobe vários arquivos em paralelo e só a
- * transação do lado de lá consegue contar direito.
- *
- * Parte da sala (static/js/room/). Os arquivos compartilham escopo e são
- * carregados na ordem definida em rooms/partials/room/_scripts.html — a
- * ordem importa: cada um usa o que os anteriores declararam.
- * ====================================================================== */
-
-// ---------------------------------------------------------------------
-// requisito 4: upload por seleção OU arrastando arquivos pra tela
-// ---------------------------------------------------------------------
-
 const addTracksBtn = document.getElementById('addTracksBtn');
 const trackFileInput = document.getElementById('trackFileInput');
 const dropOverlay = document.getElementById('dropOverlay');
@@ -24,8 +8,6 @@ const AUDIO_EXTENSIONS = ['.mp3', '.wav', '.flac', '.ogg', '.oga', '.opus', '.m4
 let pendingUploads = 0;
 
 addTracksBtn.addEventListener('click', () => trackFileInput.click());
-// o botão de dentro da fila vazia nasce e morre com ela (template e
-// `ensureEmptyState`), então o clique é pego na lista, e não nele.
 trackList.addEventListener('click', (e) => {
   if (e.target.closest('[data-add-tracks]')) trackFileInput.click();
 });
@@ -45,13 +27,6 @@ function formatSpeed(bytesPerSec) {
   return `${Math.round(bytesPerSec / 1024)} KB/s`;
 }
 
-/** Sobe um arquivo por XHR (e não `fetch`) porque é o único caminho que
- *  dá PROGRESSO de upload — e é o número que a linha da faixa mostra.
- *
- *  Um lugar só pros dois destinos: `/api/tracks/` (entra na fila) e
- *  `replace-track-file` (vira a versão nova de uma faixa). O que muda é a
- *  URL e o nome dos campos; o resto — progresso, velocidade, a mensagem
- *  de erro REAL do servidor — é igual, e tinha de continuar igual. */
 function enviaArquivoComProgresso(url, campos, onProgress) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
@@ -69,11 +44,10 @@ function enviaArquivoComProgresso(url, campos, onProgress) {
 
     xhr.addEventListener('load', () => {
       let payload = {};
-      try { payload = JSON.parse(xhr.responseText); } catch (err) { /* resposta não-JSON */ }
+      try { payload = JSON.parse(xhr.responseText); } catch (err) {  }
       if (xhr.status >= 200 && xhr.status < 300) {
         resolve(payload);
       } else {
-        // mostra a mensagem real do servidor (formato inválido, tamanho, etc.)
         const detail = payload.file || payload.detail || payload.room
           || payload.track || `status ${xhr.status}`;
         reject(new Error(Array.isArray(detail) ? detail[0] : detail));
@@ -97,8 +71,6 @@ function createUploadRow(file) {
   if (emptyState) emptyState.remove();
 
   const row = document.createElement('div');
-  // nasce "na fila": a linha aparece na hora pra TODO arquivo escolhido,
-  // e não só pros que já estão subindo (ver uploadFiles)
   row.className = 'track-item is-uploading is-queued';
   row.innerHTML = `
     <span class="track-num"><span class="track-num-digit">${trackList.children.length + 1}</span></span>
@@ -122,22 +94,11 @@ async function uploadOne(file, linhaPronta) {
   const pctEl = row.querySelector('.upload-pct');
 
   try {
-    // sem barra de progresso: o número e a velocidade já dizem tudo, e a
-    // barra puxava o olho pra uma linha que ainda nem é uma faixa
     pctEl.textContent = '0%';
     const data = await uploadTrackWithProgress(file, (pct, speed) => {
       pctEl.textContent = speed > 0 ? `${pct}% · ${formatSpeed(speed)}` : `${pct}%`;
     });
 
-    // A linha de upload vira uma linha de faixa DE VERDADE, redesenhada
-    // pelo mesmo `trackRowTemplate` que a fila usa.
-    //
-    // Antes ela era remendada à mão (tirava a barra, colava um kebab), e o
-    // remendo esquecia duas coisas: as cinco barrinhas do `track-num-playing`
-    // — por isso a animação de "tocando" não aparecia até recarregar — e a
-    // cor do avatar, que ficava no cinza-azulado fixo de 220 em vez da cor
-    // do usuário. Recriar a partir do template resolve os dois de uma vez e
-    // impede que o próximo campo novo seja esquecido aqui.
     const item = {
       room_track_id: data.room_track_id,
       track_id: data.id,
@@ -165,7 +126,6 @@ async function uploadOne(file, linhaPronta) {
     attachTrackItemHandlers(row);
     return true;
   } catch (err) {
-    // erro é a exceção: aí sim o texto acende em vermelho
     row.classList.add('is-failed-row');
     pctEl.textContent = err.message || 'Falhou ao subir';
     dateEl.classList.remove('is-uploading');
@@ -174,16 +134,12 @@ async function uploadOne(file, linhaPronta) {
   }
 }
 
-/** Quantas faixas ainda cabem na sala, ou `null` quando não há teto.
- *  Conta os uploads em andamento junto: sem isso, selecionar dois lotes
- *  seguidos passaria do limite antes de o primeiro terminar. */
 function vagasDeFaixa() {
   const teto = ROOM_SETTINGS && ROOM_SETTINGS.track_limit;
   if (teto == null) return null;
   return Math.max(0, teto - QUEUE.length - pendingUploads);
 }
 
-/** Sobe uma lista de arquivos com no máximo UPLOAD_CONCURRENCY em paralelo. */
 async function uploadFiles(fileList) {
   const files = Array.from(fileList).filter(isAudioFile);
   const rejected = fileList.length - files.length;
@@ -192,11 +148,6 @@ async function uploadFiles(fileList) {
   }
   if (files.length === 0) return;
 
-  // Corta o excedente ANTES de subir.
-  //
-  // O servidor é quem decide (e recusa de verdade), mas mandar arquivo que
-  // vai ser rejeitado é gastar a banda de quem está enviando pra receber
-  // um erro no fim. Aqui a pessoa descobre na hora quantas cabem.
   const cabem = vagasDeFaixa();
   if (cabem !== null && files.length > cabem) {
     const cortados = files.length - cabem;
@@ -209,11 +160,6 @@ async function uploadFiles(fileList) {
   pendingUploads += files.length;
   addTracksBtn.disabled = true;
 
-  // Todas as linhas aparecem JÁ, na ordem escolhida — as que esperam
-  // vaga dizem "Na fila". Antes só nasciam as UPLOAD_CONCURRENCY que
-  // estavam subindo, e a lista parecia ter perdido o resto dos arquivos.
-  // O envio continua de dois em dois: mais que isso só divide a mesma
-  // banda e faz todos terminarem mais tarde.
   const queue = files.map((file) => ({ file, row: createUploadRow(file) }));
   const workers = Array.from({ length: Math.min(UPLOAD_CONCURRENCY, queue.length) }, async () => {
     while (queue.length) {
@@ -231,7 +177,6 @@ async function uploadFiles(fileList) {
   addTracksBtn.disabled = false;
   renumberTracks();
 
-  // aplica a fila que chegou pelo WebSocket enquanto o upload rolava
   if (deferredQueue) {
     const q = deferredQueue;
     deferredQueue = null;
@@ -241,32 +186,12 @@ async function uploadFiles(fileList) {
 
 trackFileInput.addEventListener('change', async () => {
   const files = Array.from(trackFileInput.files);
-  trackFileInput.value = '';   // limpa antes: permite subir o mesmo arquivo de novo
+  trackFileInput.value = '';
   await uploadFiles(files);
 });
 
-// ---------------------------------------------------------------------
-// arrastar arquivos pra dentro da sala
-// ---------------------------------------------------------------------
-//
-// Dois destinos, e o gesto é o mesmo — o que decide é ONDE o cursor está
-// quando se solta:
-//
-//   na sala          -> os arquivos entram na fila (o de sempre)
-//   em cima de uma   -> aquele arquivo vira a VERSÃO NOVA da faixa; a
-//   faixa               linha fica onde está, com o nome e a posição dela
-//
-// Por isso a dica não é um cartaz no meio da tela: enquanto se arrasta, a
-// pergunta é "onde vai cair?", e quem responde é a moldura tracejada em
-// volta do alvo da vez, com uma pílula no rodapé dizendo o que acontece.
-//
-// Uma faixa só acende se ela PUDER receber o arquivo (`podeSubstituirFaixa`,
-// em room/tracks/actions.js — a mesma regra do servidor). Sem permissão, a
-// moldura volta pra sala: o gesto continua valendo, só não como
-// substituição.
-
 let dragDepth = 0;
-let dropAlvo = null;          // .track-item sob o cursor, ou null = a sala
+let dropAlvo = null;
 
 function hasFiles(e) {
   if (window.SarauNavigation?.isHome) return false;
@@ -280,16 +205,32 @@ function tituloDaFaixa(item) {
   return (item.querySelector('.track-title')?.textContent || '').trim() || 'esta faixa';
 }
 
-/** A faixa que está debaixo do cursor E pode receber o arquivo. */
 function faixaSobOCursor(e) {
   const alvo = e.target instanceof Element ? e.target.closest('.track-item') : null;
   if (!alvo || !alvo.dataset.trackId) return null;
-  // linha que ainda está subindo não tem id no servidor
   if (alvo.classList.contains('is-uploading')) return null;
   return podeSubstituirFaixa(alvo) ? alvo : null;
 }
 
-/** Acende a moldura no alvo e escreve na pílula o que vai acontecer. */
+function medeMolduraDoDrop() {
+  if (!dropRoomZone) return;
+  const topo = document.querySelector('#sarauPage .topbar');
+  const pecas = topo ? Array.from(topo.children).map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0) : [];
+  const largura = document.documentElement.clientWidth;
+  const altura = window.innerHeight;
+  const celular = largura <= 768;
+  const esquerda = celular ? 10 : (pecas.length ? Math.min(...pecas.map((r) => r.left)) : 16);
+  const direita = celular ? largura - 10 : (pecas.length ? Math.max(...pecas.map((r) => r.right)) : largura - 16);
+  const cima = topo ? Math.max(10, topo.getBoundingClientRect().bottom + (celular ? 0 : 12)) : 10;
+  const barra = document.getElementById('floatingPlayer');
+  const caixaDaBarra = barra && !barra.hidden ? barra.getBoundingClientRect() : null;
+  const baixo = caixaDaBarra && caixaDaBarra.height ? altura - caixaDaBarra.top + 16 : 24;
+  dropRoomZone.style.setProperty('--drop-left', `${Math.round(esquerda)}px`);
+  dropRoomZone.style.setProperty('--drop-right', `${Math.round(largura - direita)}px`);
+  dropRoomZone.style.setProperty('--drop-top', `${Math.round(cima)}px`);
+  dropRoomZone.style.setProperty('--drop-bottom', `${Math.round(baixo)}px`);
+}
+
 function pintaAlvoDeDrop(item) {
   if (dropAlvo && dropAlvo !== item) dropAlvo.classList.remove('is-drop-target');
   dropAlvo = item;
@@ -312,9 +253,10 @@ function apagaAlvoDeDrop() {
 }
 
 window.addEventListener('dragenter', (e) => {
-  if (!hasFiles(e)) return;   // arrastar faixa dentro da fila não abre a dica
+  if (!hasFiles(e)) return;
   e.preventDefault();
   dragDepth += 1;
+  if (dragDepth === 1) medeMolduraDoDrop();
   dropOverlay.hidden = false;
   pintaAlvoDeDrop(faixaSobOCursor(e));
 });
@@ -322,9 +264,6 @@ window.addEventListener('dragenter', (e) => {
 window.addEventListener('dragover', (e) => {
   if (!hasFiles(e)) return;
   e.preventDefault();
-  // "copy" na sala (nasce uma faixa) e "link" numa faixa (a linha continua
-  // a mesma, muda o que ela aponta): o cursor do sistema já conta qual dos
-  // dois gestos está em curso, antes de a pessoa ler a pílula
   const alvo = faixaSobOCursor(e);
   e.dataTransfer.dropEffect = alvo ? 'link' : 'copy';
   pintaAlvoDeDrop(alvo);
@@ -338,10 +277,7 @@ window.addEventListener('dragleave', (e) => {
 
 window.addEventListener('drop', async (e) => {
   if (!hasFiles(e)) return;
-  e.preventDefault();          // sem isso o navegador ABRE o arquivo e sai da sala
-  // o alvo sai do EVENTO, e não do que a última pintura deixou guardado:
-  // é o mesmo cálculo, mas sem depender de um `dragover` ter chegado no
-  // lugar exato de onde o dedo soltou
+  e.preventDefault();
   const alvo = faixaSobOCursor(e);
   const arquivos = Array.from(e.dataTransfer.files);
   apagaAlvoDeDrop();
@@ -350,13 +286,6 @@ window.addEventListener('drop', async (e) => {
   else await uploadFiles(arquivos);
 });
 
-// ---------------------------------------------------------------------
-// nova versão de uma faixa (arquivo solto EM CIMA da linha)
-// ---------------------------------------------------------------------
-
-/** Mostra o progresso na própria linha, no lugar da data. Devolve uma
- *  função que desfaz — o sucesso não precisa dela (a fila é redesenhada
- *  pelo WebSocket), o erro sim. */
 function marcaLinhaEnviando(item) {
   const dateEl = item.querySelector('.track-date');
   const antes = dateEl ? dateEl.innerHTML : '';
@@ -375,7 +304,6 @@ function marcaLinhaEnviando(item) {
       dateEl.classList.remove('is-uploading');
       dateEl.classList.add('is-failed');
       dateEl.textContent = mensagem;
-      // o vermelho é um aviso, não um estado da faixa: passa e a data volta
       setTimeout(() => {
         dateEl.classList.remove('is-failed');
         dateEl.innerHTML = antes;
@@ -393,8 +321,6 @@ async function soltaNovaVersao(item, arquivos) {
     showToast('Só arquivos de áudio.');
     return;
   }
-  // uma faixa recebe UMA versão: a segunda cobriria a primeira e o
-  // resultado dependeria da ordem em que os uploads terminassem
   if (audios.length > 1) {
     showToast('Só o primeiro arquivo foi usado.');
   }
@@ -402,9 +328,6 @@ async function soltaNovaVersao(item, arquivos) {
   const file = audios[0];
   const nome = tituloDaFaixa(item);
 
-  // A MESMA cautela do arraste de faixa sobre faixa e do "Salvar" do
-  // Studio: são os três pontos do Sarau que trocam os bytes de uma faixa, e
-  // meio segundo de arraste não pode apagar o áudio de alguém sem aviso.
   const ok = await askConfirm({
     title: 'Nova versão da faixa?',
     message: `"${nome}" passa a tocar o áudio de "${cleanFilenameTitle(file.name)}" — `
@@ -427,7 +350,6 @@ async function soltaNovaVersao(item, arquivos) {
       },
     );
     desfaz();
-    // a URL nova já vale pro tocador antes de a fila ser redesenhada
     if (data.file_url) player.trackUrls[data.track_id] = data.file_url;
     showToast('Faixa substituída.');
   } catch (err) {

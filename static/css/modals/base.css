@@ -1,15 +1,13 @@
-/* --- modal --- */
-/* No arquivo sarau.css */
 .modal-overlay {
   position: fixed;
   inset: 0;
-  /* background: rgba(0, 0, 0, 0.75); */
+
   backdrop-filter: blur(5px);
   -webkit-backdrop-filter: blur(5px);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 200; /* Garante que fique acima de tudo */
+  z-index: 200;
   padding: 20px;
 }
 
@@ -21,13 +19,6 @@
   width: 100%;
   max-width: 340px;
 
-  /* O cartão é item de um flex (`.modal-overlay`), e item de flex nasce
-     com `min-width: auto`: ele se recusa a ficar menor que o conteúdo.
-     Bastava um canvas, uma linha de botões ou uma palavra comprida lá
-     dentro pra o cartão passar da largura da tela — e, como o overlay
-     centraliza, ele estourava dos DOIS lados e o conteúdo ficava cortado
-     no celular. Com `min-width: 0` o cartão volta a caber na tela e quem
-     cede é o conteúdo (ver as travas de canvas/imagem no fim do arquivo). */
   min-width: 0;
   overflow-wrap: break-word;
 
@@ -85,13 +76,14 @@
   --code-slot: 36px;
   --code-ink: #737373;
   display: block;
-  width: calc(6 * var(--code-slot));
+
+  width: calc(6 * var(--code-slot) + 12px);
   max-width: 100%;
   margin: 20px auto 14px;
   padding: 8px 0 12px 9px;
   border: 0;
   border-radius: 0;
-  background: repeating-linear-gradient(to right, var(--code-ink) 0 26px, transparent 26px var(--code-slot)) left bottom / 100% 2px no-repeat;
+  background: repeating-linear-gradient(to right, var(--code-ink) 0 26px, transparent 26px var(--code-slot)) left bottom / calc(6 * var(--code-slot)) 2px no-repeat;
   font-family: ui-monospace, monospace;
   letter-spacing: calc(var(--code-slot) - 1ch);
   font-weight: 700;
@@ -158,71 +150,33 @@
   transform: scale(0.97);
 }
 
-/* --- responsivo --- */
 @media (max-width: 640px) {
-  /* A folga lateral no celular é 24px: é a medida da referência de
-     desenho, e é a mesma pra TUDO — barra do topo, nome da sala, botões
-     e lista de faixas começam e terminam na mesma linha vertical. A capa
-     é a única que recua mais (ver `.room-sidebar`), de propósito.
-
-     Este valor tem um par obrigatório: as margens negativas da `.topbar`
-     (aqui embaixo e na `.home-topbar`), que sangram a barra até a borda.
-     Se os dois discordarem, sobra largura, a página passa a rolar na
-     horizontal e todo `position: fixed` sai do lugar no celular. */
   .app {
     padding: 24px 24px 140px;
   }
 
-  /* A barra é "full-bleed": ela sangra até a borda da tela puxando pra
-     fora, com margem negativa, exatamente o padding lateral do `.app`.
-     No desktop esse padding é 40px; aqui em cima ele cai pra 20px, mas as
-     margens continuavam -40px e sobravam 20px de cada lado.
-
-     Isso não é um detalhe visual: 20px de sobra abrem rolagem horizontal
-     na página, e página com rolagem horizontal no celular desloca TODO
-     overlay `position: fixed`. O navegador passa a medir o que é "fixo"
-     pela largura do documento, não pela da tela, então cada modal era
-     centralizado num retângulo maior que o visível e aparecia jogado pra
-     direita, cortado. Era essa a causa dos modais fora da tela. */
   .topbar {
     margin: -24px -24px 32px;
     padding: 24px 24px 20px;
 
-    /* o esfumado de baixo encolhe junto com a barra: 48px de degradê numa
-       barra de 72px deixavam meia barra transparente, e o que passava por
-       baixo (título, capa) se misturava com os botões */
     -webkit-mask-image: linear-gradient(to bottom, black 0%, black calc(100% - 22px), transparent 100%);
     mask-image: linear-gradient(to bottom, black 0%, black calc(100% - 22px), transparent 100%);
 
-    /* 100px de altura fixa comiam um oitavo de uma tela de celular; aqui
-       a barra tem a altura do que está dentro dela, com um piso de alvo
-       de toque. */
     height: auto;
     min-height: 72px;
   }
 
-  /* Duas colunas que ESTICAM, em vez de duas colunas de 140px fixos:
-     numa tela de 360 sobravam 40px de um lado, e o mesmo CSS servia a um
-     celular pequeno e a um grande. A capa vira quadrada por
-     `aspect-ratio`, não por altura fixa. */
   .room-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 28px 16px;
     max-width: 100%;
   }
 
-  /* O `height: 140px` que estava aqui era a causa dos cards embolados:
-     ele valia pro CARTÃO INTEIRO (capa + nome + "x ouvintes"), então o
-     texto vazava por baixo e caía em cima da linha seguinte. Os 80px de
-     espaço entre linhas eram o curativo disso — some junto. Altura de
-     cartão é do conteúdo; quem é quadrada é só a capa. */
   .room-card {
     width: 100%;
     height: auto;
   }
 
-  /* Uma única sala visível mantém o tamanho de uma coluna e fica no
-     centro da primeira linha, inclusive quando a busca filtra a lista. */
   .room-grid:not(:has(> .room-card:not([hidden]) ~ .room-card:not([hidden]))) > .room-card:not([hidden]) {
     grid-column: 1 / -1;
     justify-self: center;
@@ -235,8 +189,6 @@
     aspect-ratio: 1;
   }
 
-  /* nome comprido para em duas linhas: a terceira empurrava o card
-     inteiro e desalinhava a dupla da linha */
   .room-title {
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -245,7 +197,6 @@
   }
 }
 
-/* --- acessibilidade: foco visível --- */
 a:focus-visible,
 button:focus-visible {
   outline: 2px solid var(--accent);
@@ -262,12 +213,10 @@ button:focus-visible {
   }
 }
 
-/* --- modal largo (equalizador) --- */
 .modal-card.wide {
   max-width: 460px;
 }
 
-/* --- toast de pedido de controle --- */
 .control-toast {
   position: fixed;
   top: 20px;
@@ -278,7 +227,7 @@ button:focus-visible {
   max-width: min(620px, calc(100vw - 24px));
   width: max-content;
   overflow-wrap: anywhere;
-  /* pílula cinza, sem borda: uma frase curta e objetiva ("Sala criada.") */
+
   background: #262626;
   border: none;
   border-radius: 14px;
@@ -321,12 +270,20 @@ button:focus-visible {
   color: var(--text);
 }
 
+/* O texto quebra em linhas, mas os botões não encolhem nem partem a palavra. */
+.control-toast > span {
+  min-width: 0;
+}
+
 .control-toast .toast-actions {
   display: flex;
   gap: 6px;
+  flex-shrink: 0;
 }
 
 .control-toast button {
+  white-space: nowrap;
+  overflow-wrap: normal;
   font-family: inherit;
   font-size: 12px;
   font-weight: 700;
@@ -336,6 +293,57 @@ button:focus-visible {
   border: 1px solid var(--border);
   background: transparent;
   color: var(--text-dim);
+}
+
+.control-toast.is-download {
+  gap: 12px;
+  padding: 10px 10px 10px 16px;
+  border-radius: 16px;
+}
+
+.control-toast .toast-spinner {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  border-top-color: var(--text);
+  border-radius: 50%;
+  animation: sarau-toast-giro 0.8s linear infinite;
+}
+
+.control-toast button.toast-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--text);
+}
+
+.control-toast button.toast-close:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+html[data-theme="light"] .control-toast .toast-spinner {
+  border-color: rgba(0, 0, 0, 0.18);
+  border-top-color: #111;
+}
+
+html[data-theme="light"] .control-toast button.toast-close {
+  background: rgba(0, 0, 0, 0.1);
+  color: #111;
+}
+
+@keyframes sarau-toast-giro {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .control-toast .toast-spinner { animation-duration: 2.4s; }
 }
 
 .control-toast button.accept {

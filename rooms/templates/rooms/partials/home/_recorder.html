@@ -1,0 +1,104 @@
+{% comment %}"Gravar" do botão Adicionar: escolher o dispositivo, gravar (metrônomo e BPM no topo) e salvar numa sala, existente ou nova. Montado em `js/pages/recorder.js`.{% endcomment %}
+{% load sarau_extras %}
+<div class="modal-overlay rec-overlay" id="recDeviceModal" data-modal-proprio hidden>
+  <div class="modal-card rec-device-card" role="dialog" aria-modal="true" aria-labelledby="recDeviceTitle">
+    <h2 id="recDeviceTitle">Gravar com</h2>
+    <p class="modal-sub rec-device-sub">Escolha o microfone para esta gravação.</p>
+    <div class="rec-device-list" id="recDeviceList" role="radiogroup" aria-labelledby="recDeviceTitle"></div>
+    <p class="rec-device-empty" id="recDeviceEmpty" hidden></p>
+    <div class="modal-actions-stacked">
+      <button type="button" class="modal-btn-full is-primary rec-open-btn" id="recOpenBtn"><span class="rec-dot" aria-hidden="true"></span>Abrir gravador</button>
+      <button type="button" class="modal-btn-full is-cancel" id="recDeviceCancel">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay rec-overlay" id="recModal" data-modal-proprio hidden>
+  <div class="rec-card" role="dialog" aria-modal="true" aria-labelledby="recTitle">
+    <header class="rec-head">
+      <div class="rec-tempo">
+        <button type="button" class="rec-metro" id="recMetroBtn" aria-pressed="false" aria-label="Metrônomo"
+                data-click-src="{% static_v 'audio/Metronome2.wav' %}">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l4 18H5z"></path><path d="M12 17l5-9"></path></svg>
+          <span class="rec-beats" id="recBeats" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+        </button>
+        <label class="rec-bpm">
+          <input type="number" id="recBpm" min="40" max="240" step="1" value="140" inputmode="numeric" aria-label="BPM">
+          <span>BPM</span>
+        </label>
+      </div>
+      <h2 id="recTitle">Gravando</h2>
+      <div class="rec-head-end">
+        <button type="button" class="rec-icon-btn rec-listen" id="recListenBtn" aria-pressed="false" aria-label="Ouvir o que foi gravado" hidden>
+          <svg class="rec-listen-play" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"></path></svg>
+          <svg class="rec-listen-stop" viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"></rect></svg>
+        </button>
+        <button type="button" class="rec-icon-btn rec-pause" id="recPauseBtn" aria-pressed="false" aria-label="Pausar">
+          <svg class="rec-pause-icon" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg>
+          <span class="rec-resume-icon" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="rec-icon-btn" id="recExpandBtn" aria-pressed="false" aria-label="Tela cheia">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="rec-stage" id="recStage">
+      <div class="rec-clock" id="recClock"><span id="recClockText">00:00:00.00</span></div>
+      <div class="rec-playhead" aria-hidden="true"></div>
+      <canvas class="rec-wave" id="recWave" aria-hidden="true"></canvas>
+    </div>
+
+    <div class="rec-actions">
+      <button type="button" class="rec-action is-danger" id="recCancelBtn">
+        <svg class="icone-lixeira" viewBox="0 0 20 20" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M6.39844 18.8734C5.13281 18.8734 4.34375 18.139 4.28906 16.8812L3.76562 5.70154H2.96094C2.53125 5.70154 2.1875 5.37341 2.1875 4.93591C2.1875 4.50623 2.53125 4.1781 2.96094 4.1781H6.35938V3.02966C6.35938 1.78748 7.14062 1.06091 8.5 1.06091H11.4766C12.8359 1.06091 13.625 1.78748 13.625 3.02966V4.1781H17.0312C17.4688 4.1781 17.8047 4.50623 17.8047 4.93591C17.8047 5.37341 17.4688 5.70154 17.0312 5.70154H16.2266L15.7031 16.8734C15.6484 18.139 14.8516 18.8734 13.5938 18.8734H6.39844ZM7.95312 3.09216V4.1781H12.0312V3.09216C12.0312 2.71716 11.7734 2.48279 11.3594 2.48279H8.61719C8.21094 2.48279 7.95312 2.71716 7.95312 3.09216ZM6.59375 17.3344H13.3906C13.8281 17.3344 14.1172 17.0375 14.1328 16.5687L14.6328 5.70154H5.33594L5.85156 16.5687C5.875 17.0297 6.16406 17.3344 6.59375 17.3344ZM7.70312 16.1312C7.36719 16.1312 7.13281 15.9125 7.125 15.5765L6.89062 7.51404C6.88281 7.18591 7.10938 6.95935 7.46094 6.95935C7.79688 6.95935 8.03125 7.1781 8.03906 7.51404L8.27344 15.5687C8.28125 15.8969 8.05469 16.1312 7.70312 16.1312ZM10 16.1312C9.64844 16.1312 9.41406 15.9047 9.41406 15.5765V7.51404C9.41406 7.1781 9.64844 6.95935 10 6.95935C10.3438 6.95935 10.5781 7.1781 10.5781 7.51404V15.5765C10.5781 15.9047 10.3438 16.1312 10 16.1312ZM12.2891 16.1312C11.9375 16.1312 11.7109 15.9047 11.7188 15.5687L11.9531 7.51404C11.9609 7.1781 12.1953 6.95935 12.5312 6.95935C12.8828 6.95935 13.1094 7.18591 13.1016 7.51404L12.8672 15.5765C12.8594 15.9125 12.625 16.1312 12.2891 16.1312Z"></path></svg>
+        Cancelar
+      </button>
+      <button type="button" class="rec-save" id="recSaveBtn">Salvar</button>
+      <button type="button" class="rec-action" id="recRetryBtn">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><polyline points="3 3 3 8 8 8"></polyline></svg>
+        Refazer
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay rec-overlay" id="recSaveModal" data-modal-proprio hidden>
+  <div class="rec-save-card" role="dialog" aria-modal="true" aria-labelledby="recSaveSub">
+    <header class="rec-save-head">
+      <div>
+        <p class="rec-save-sub" id="recSaveSub">Escolha onde salvar sua gravação</p>
+      </div>
+      <button type="button" class="rec-icon-btn" id="recSaveBack" aria-label="Voltar para a gravação">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </header>
+
+    <label class="rec-search">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.6" y2="16.6"></line></svg>
+      <input type="search" id="recSaveSearch" placeholder="Buscar nas suas salas" aria-label="Buscar nas suas salas" autocomplete="off">
+    </label>
+
+    <ul class="rec-room-list" id="recRoomList">
+      <li data-rec-new-room-item>
+        <button type="button" class="rec-room" data-rec-new-room>
+          <span class="rec-room-cover is-new" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></span>
+          <span class="rec-room-text"><span class="rec-room-name">Criar nova sala</span><span class="rec-room-meta">Começa com esta gravação</span></span>
+        </button>
+      </li>
+      {% for room in rooms %}
+        <li data-rec-room-item data-search="{{ room.name|lower }}">
+          <button type="button" class="rec-room" data-rec-room="{{ room.id }}"
+                  {% if room.track_limit and room.track_count >= room.track_limit %}disabled{% endif %}>
+            <span class="rec-room-cover" aria-hidden="true" style="background: linear-gradient(145deg, hsl({{ room.cover_tiles.0 }} 45% 24%), hsl({{ room.cover_tiles.0 }} 25% 9%));">{% if room.cover_url %}<img src="{{ room.cover_url }}" alt="" loading="lazy">{% endif %}</span>
+            <span class="rec-room-text">
+              <span class="rec-room-name">{{ room.name }}</span>
+              <span class="rec-room-meta">{% if room.track_limit and room.track_count >= room.track_limit %}Sala cheia · {{ room.track_count }} de {{ room.track_limit }} faixas{% elif room.track_count %}{{ room.track_count }} faixa{{ room.track_count|pluralize }} · {{ room.total_duration }}{% else %}Nenhuma faixa ainda{% endif %}</span>
+            </span>
+          </button>
+        </li>
+      {% endfor %}
+    </ul>
+    <p class="rec-save-empty" id="recSaveEmpty" hidden>Nenhuma sala encontrada.</p>
+  </div>
+</div>

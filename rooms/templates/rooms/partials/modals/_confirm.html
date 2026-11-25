@@ -1,15 +1,20 @@
-{% comment %}
-Modal genérico de confirmação, com a mesma cara do "Deletar sala".
-Deletar, sair da sala e limpar fila passam por aqui em vez de usarem o
-confirm() do navegador.
-{% endcomment %}
+{% comment %}Modal genérico de confirmação (deletar, sair da sala, limpar fila) no lugar do confirm().{% endcomment %}
 <div class="modal-overlay" id="confirmModal" hidden>
   <div class="modal-card centered" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
     <h2 id="confirmModalTitle">Tem certeza?</h2>
+    {% comment %}Só na troca de sala com música tocando: mostra o que vai parar.{% endcomment %}
+    <div class="confirm-tocando" id="confirmModalTocando" hidden>
+      <span class="confirm-tocando-capa" id="confirmModalTocandoCapa" aria-hidden="true"></span>
+      <span class="confirm-tocando-texto">
+        <span class="confirm-tocando-titulo" id="confirmModalTocandoTitulo"></span>
+        <span class="confirm-tocando-sub" id="confirmModalTocandoSub"></span>
+      </span>
+      <span class="confirm-tocando-ondas" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    </div>
     <p class="modal-sub" id="confirmModalSub"></p>
     <div class="modal-actions-stacked">
       <button class="modal-btn-full is-red" id="confirmModalOk">Confirmar</button>
-      <button class="modal-btn-full is-secondary" data-close-modal>Cancelar</button>
+      <button class="modal-btn-full is-cancel" id="confirmModalCancel" data-close-modal>Cancelar</button>
     </div>
   </div>
 </div>

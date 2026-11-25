@@ -10,26 +10,19 @@ from rooms.services.queue import serialize_queue
 from rooms.services.events import _broadcast
 
 
+def _avisa_download(request, resposta):
+    """Marca com um cookie curto que o arquivo começou a descer, para o aviso "Preparando seu download" sumir na hora certa."""
+    marca = request.query_params.get('dl', '')
+    if marca.isascii() and marca.isalnum() and len(marca) <= 32:
+        resposta.set_cookie(f'sarau_dl_{marca}', '1', max_age=120, samesite='Lax')
+    return resposta
+
+
 class RoomTrackActions:
     @action(detail=True, methods=['post'], url_path='replace-track')
     def replace_track(self, request, pk=None):
-        """Uma faixa da sala passa a ser outra: arrastar A por cima de B.
-
-        B fica com o arquivo, o nome e a ficha de A, e A sai da sala. É
-        "esta é a versão nova daquela": a linha continua onde estava, com a
-        posição e o histórico dela, e o conteúdo é o do arquivo que acabou
-        de chegar.
-
-        Deixar as duas na lista seria o contrário do pedido — duas linhas
-        com o mesmo áudio e o mesmo nome, e ninguém saberia qual é a boa.
-
-        O arquivo de A é COPIADO para um caminho novo, e não movido: A e B
-        são duas linhas do banco que podem estar em outras salas, e mexer
-        no arquivo de A apagaria a faixa de alguém em outro lugar. O nome
-        novo é o mesmo truque do "Salvar" do Studio — com a URL igual, o
-        <audio> de quem está na sala continuaria tocando o que tem em
-        cache, e a troca só apareceria no próximo F5.
-        """
+        """Arrastar A sobre B: B fica com arquivo, nome e ficha de A, e A sai da sala.
+        O arquivo é copiado com nome novo (A pode estar em outras salas e a URL nova evita cache)."""
         import os
 
         from django.core.files.base import ContentFile
@@ -60,9 +53,7 @@ class RoomTrackActions:
         if antigo and antigo != alvo.file.name:
             alvo.file.storage.delete(antigo)
 
-        # a ficha inteira vem junto: são do arquivo, não da linha. Deixar a
-        # onda ou o BPM antigos faria a faixa mostrar a análise de um áudio
-        # que não existe mais ali.
+        # A ficha acompanha o arquivo, para não exibir a análise do áudio antigo.
         alvo.title = origem.title
         alvo.artist = origem.artist
         alvo.duration_ms = origem.duration_ms
@@ -109,23 +100,8 @@ class RoomTrackActions:
 
     @action(detail=True, methods=['post'], url_path='replace-track-file')
     def replace_track_file(self, request, pk=None):
-        """Nova versão de uma faixa: um ARQUIVO solto em cima dela.
-
-        É o irmão de `replace_track`. A diferença é de onde vem o áudio: lá
-        de outra faixa que já está na sala, aqui de um arquivo do
-        dispositivo — e por isso aqui não há ninguém pra sair da lista.
-
-        A linha continua a MESMA: posição, quem a pôs na sala e o título
-        ficam onde estão. O que muda é o arquivo, e com ele a ficha que sai
-        do arquivo (duração, taxa, bits, tamanho). Onda, BPM, tonalidade e
-        âncora de batida são ZERADOS: eram medidos no áudio anterior, e um
-        número desses sobrando é pior que não ter número — o navegador
-        recalcula e devolve, como numa faixa recém-enviada.
-
-        A permissão é a MESMA do arraste de faixa (`_require_replace`): os
-        dois gestos fazem a mesma coisa com o mesmo peso, e teriam que ser
-        recusados pelos mesmos motivos.
-        """
+        """Nova versão de uma faixa a partir de um arquivo do dispositivo; a linha e o título ficam.
+        Onda, BPM, tom e âncora são zerados; a permissão é a mesma do arraste (`_require_replace`)."""
         import os
 
         from tracks.tasks import extract_basic_metadata, process_track
@@ -151,10 +127,7 @@ class RoomTrackActions:
             limite = MAX_UPLOAD_BYTES // (1024 * 1024)
             raise ValidationError({'file': f'Arquivo maior que o limite de {limite} MB.'})
 
-        # nome novo no disco de propósito: com a URL igual, o <audio> de
-        # quem está na sala continuaria tocando o que tem em cache e a
-        # troca só apareceria no próximo F5 (o mesmo motivo do "Salvar" do
-        # Studio e do arraste de faixa)
+        # Nome novo no disco para mudar a URL e o <audio> não tocar o cache.
         antigo = alvo.file.name if alvo.file else None
         alvo.file.save(f'{uuid.uuid4().hex}{extensao}', arquivo, save=False)
         if antigo and antigo != alvo.file.name:
@@ -164,9 +137,7 @@ class RoomTrackActions:
         alvo.bpm = None
         alvo.musical_key = ''
         alvo.beat_offset_ms = None
-        # a duração e a ficha técnica saem do cabeçalho do arquivo novo
-        # (mutagen, leitura barata). `extract_basic_metadata` só preenche
-        # título/artista que estiverem vazios, então o nome da faixa fica.
+        # Duração e ficha técnica saem do cabeçalho (mutagen); título e artista só se estiverem vazios.
         alvo.duration_ms = None
         extract_basic_metadata(alvo, original_filename=arquivo.name)
         alvo.save(update_fields=[
@@ -201,23 +172,83 @@ class RoomTrackActions:
             'queue': fila,
         })
 
+    @action(detail=True, methods=['get'], url_path='move-targets')
+    def move_targets(self, request, pk=None):
+        """Salas para onde o host pode mover a faixa: as outras salas que ele criou."""
+        from django.db.models import Count, Sum
+
+        from rooms.models import Room
+        from rooms.views.pages import _cover_hues
+
+        room = self.get_object()
+        self._require_move(room)
+        track = self._studio_track(room, request.query_params.get('track'))
+        salas = list(
+            Room.objects.filter(host=request.user).exclude(id=room.id)
+            .select_related('cover').annotate(n_faixas=Count('room_tracks'), total_ms=Sum('room_tracks__track__duration_ms'))
+            .order_by('-is_pinned', '-created_at')
+        )
+        ja_tem = set(RoomTrack.objects.filter(track=track, room__in=salas).values_list('room_id', flat=True))
+        return Response({'rooms': [{
+            'id': str(sala.id),
+            'name': sala.name,
+            'track_count': sala.n_faixas,
+            'duration_ms': sala.total_ms or 0,
+            'track_limit': sala.track_limit,
+            'cover_url': sala.cover_url,
+            'hue': _cover_hues(sala.id, 1)[0],
+            'has_track': sala.id in ja_tem,
+            'full': bool(sala.track_limit and sala.n_faixas >= sala.track_limit),
+        } for sala in salas]})
+
+    @action(detail=True, methods=['post'], url_path='move-track')
+    def move_track(self, request, pk=None):
+        """Move a faixa desta sala para outra sala do mesmo host (só o host)."""
+        from django.core.exceptions import ValidationError as ErroDeValor
+        from django.db import transaction
+
+        from rooms.models import PlaybackState, Room, RoomMembership
+        from rooms.services.move import FaixaNaoMovida, mover_faixa
+        from rooms.services.queue import serialize_up_next
+
+        room = self.get_object()
+        self._require_move(room)
+        track = self._studio_track(room, request.data.get('track'))
+        alvo = request.data.get('target')
+        nova = alvo == 'new'
+        try:
+            with transaction.atomic():
+                if nova:
+                    # mesmo caminho do "+ Nova sala": nasce 'default', pública, com o host dentro
+                    destino = Room.objects.create(name='default', is_public=True, host=request.user)
+                    RoomMembership.objects.create(room=destino, user=request.user, is_host=True)
+                    PlaybackState.objects.get_or_create(room=destino)
+                else:
+                    try:
+                        destino = Room.objects.filter(id=alvo, host=request.user).first()
+                    except (ErroDeValor, ValueError):
+                        destino = None
+                    if destino is None or destino.id == room.id:
+                        raise ValidationError({'target': 'Escolha outra sala criada por você.'})
+                estado = mover_faixa(room, destino, track)
+        except FaixaNaoMovida as erro:
+            raise ValidationError({'target': str(erro)})
+
+        fila = serialize_queue(room.id)
+        _broadcast(room.id, {'type': 'queue.update', 'queue': fila})
+        _broadcast(room.id, {'type': 'upnext.update', 'up_next': serialize_up_next(room.id)})
+        if estado is not None:
+            _broadcast(room.id, {'type': 'playback.update', 'state': estado})
+        _broadcast(destino.id, {'type': 'queue.update', 'queue': serialize_queue(destino.id)})
+        return Response({'target': {'id': str(destino.id), 'name': destino.name, 'created': nova}, 'queue': fila})
+
+    def _require_move(self, room):
+        if room.host_id != self.request.user.id:
+            raise PermissionDenied('só o host pode mover faixas entre salas.')
+
     def _require_replace(self, room, alvo):
-        """Quem pode trocar o arquivo de uma faixa por arraste.
-
-        O host sempre; quem subiu a faixa que está sendo coberta ou quem a
-        pôs nesta sala também (é o arquivo dela que some); e qualquer
-        pessoa da sala com "Permitir substituir faixas" ligado.
-
-        Os dois donos contam pelo mesmo motivo que contam em "Remover da
-        fila": a mesma faixa pode ter sido enviada por uma pessoa e trazida
-        pra cá por outra, e nenhuma das duas precisa de licença pra mexer
-        no que é dela.
-
-        É uma permissão própria, e não a da colaboração de studio, porque
-        são gestos de peso diferente: no Studio se entra, se ouve, se edita
-        e se confirma num botão; aqui meio segundo de arraste descarta a
-        gravação de outra pessoa.
-        """
+        """Pode substituir por arraste: host, quem subiu ou trouxe a faixa coberta,
+        ou qualquer membro com "Permitir substituir faixas"."""
         self._require_membership(room)
         eu = self.request.user.id
         if room.host_id == eu:
@@ -261,15 +292,7 @@ class RoomTrackActions:
 
     @action(detail=True, methods=['get'], url_path='export-track')
     def export_track(self, request, pk=None):
-        """Entrega o arquivo da faixa pra download.
-
-        Podia devolver só a URL da mídia — ela já está na fila — mas aí o
-        arquivo baixaria com o nome que tem no DISCO (`a1b2c3.wav`), e o
-        `download` do `<a>` não adianta: o `Content-Disposition` do
-        servidor de mídia ganha dele. Entregando aqui, a faixa cai na pasta
-        de quem baixou com o nome que ela tem na sala — e a permissão vale
-        pros bytes, não só pro item do menu.
-        """
+        """Entrega o arquivo para download com o nome da faixa na sala, aplicando a permissão aos bytes."""
         import os
 
         from django.http import FileResponse
@@ -292,7 +315,7 @@ class RoomTrackActions:
             arquivo = track.file.open('rb')
         except (FileNotFoundError, ValueError):
             raise ValidationError({'track': 'O arquivo desta faixa não está no servidor.'})
-        return FileResponse(arquivo, as_attachment=True, filename=f'{limpo[:80]}{extensao}')
+        return _avisa_download(request, FileResponse(arquivo, as_attachment=True, filename=f'{limpo[:80]}{extensao}'))
 
     @action(detail=True, methods=['get'], url_path='export')
     def export_room(self, request, pk=None):
@@ -301,5 +324,5 @@ class RoomTrackActions:
 
         room = self.get_object()
         self._require_track_permission(room, 'guests_can_export_tracks', 'exportar faixas')
-        return room_archive(room)
+        return _avisa_download(request, room_archive(room))
 

@@ -1,35 +1,12 @@
-/* =========================================================================
- * Popover da fila.
- * 
- * Mostra duas listas: "A seguir" (o que foi enfileirado à mão) e "Na sala" (a
- * biblioteca). São coisas diferentes, e misturá-las era o problema de antes —
- * enfileirar reordenava a sala inteira.
- *
- * Parte da sala (static/js/room/). Os arquivos compartilham escopo e são
- * carregados na ordem definida em rooms/partials/room/_scripts.html — a
- * ordem importa: cada um usa o que os anteriores declararam.
- * ====================================================================== */
-
-// =====================================================================
-// Funcionalidade do Popover de Queue (Fila)
-// =====================================================================
 const floatingQueueBtn = document.getElementById('floatingQueueBtn');
 const queueListModal = document.getElementById('queueListModal');
 const queueListContainer = document.getElementById('queueListContainer');
 const closeQueueBtn = document.getElementById('closeQueueBtn');
+const queueClearBtn = document.getElementById('queueClearBtn');
 
-// O MESMO arraste da lista de faixas (ver room/tracks/drag.js e room/tracks/actions.js):
-// eventos de ponteiro, roda do mouse funcionando e auto-rolagem na borda —
-// que aqui pesa ainda mais, porque quem rola é o próprio modal e a lista
-// costuma ser mais alta que ele.
-//
-// Sem "soltar em cima": aqui se decide ORDEM DE TOCAR, não conteúdo. Uma
-// faixa por cima da outra na fila não quer dizer nada.
 const arrasteDaFila = ligaArrasteDeLista({
   raiz: queueListContainer,
   seletor: '.queue-track-item',
-  // o contêiner É a área que rola (`.queue-scroll-area`), então a borda de
-  // auto-rolagem é a dele, e não a da janela
   rolavel: queueListContainer,
   aoReordenar: (raiz) => {
     const ordem = ordemDaLista(raiz, '.queue-track-item');
@@ -41,7 +18,6 @@ function attachQueueDragHandlers(item) {
   arrasteDaFila.anexa(item);
 }
 
-/** Cabeçalho de seção dentro do modal da fila. */
 function secaoDaFila(titulo, acao) {
   const cabecalho = document.createElement('div');
   cabecalho.className = 'queue-section';
@@ -61,24 +37,17 @@ function secaoDaFila(titulo, acao) {
   return cabecalho;
 }
 
-/** As faixas enfileiradas à mão, em cima da lista da sala.
- *
- *  Elas NÃO são arrastáveis nem numeradas junto com a biblioteca: são
- *  outra coisa. E cada uma tem seu X, porque tirar da fila não é o mesmo
- *  que remover a faixa da sala. */
 function renderUpNext(roomName) {
   if (!UP_NEXT.length) return;
 
-  queueListContainer.appendChild(secaoDaFila('A seguir', {
-    rotulo: 'Limpar',
-    aoClicar: () => player.upNextClear(),
-  }));
+  queueListContainer.appendChild(secaoDaFila('A seguir'));
 
   UP_NEXT.forEach((item) => {
     const el = document.createElement('div');
     el.className = 'queue-track-item is-up-next';
     el.dataset.trackId = item.track_id;
     el.dataset.entryId = item.entry_id;
+    el.dataset.roomTrackId = item.room_track_id;
 
     const coverStyle = ROOM_COVER_URL
       ? `background-image: url('${encodeURI(ROOM_COVER_URL)}'); background-size: cover; background-position: center;`
@@ -90,8 +59,8 @@ function renderUpNext(roomName) {
         <span class="queue-track-title">${escapeHtml(item.title || 'Sem título')}</span>
         <span class="queue-track-sub">${escapeHtml(roomName)}</span>
       </div>
-      <button class="queue-track-kebab" aria-label="Tirar da fila" title="Tirar da fila">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      <button class="queue-track-kebab" aria-label="Opções da faixa">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="19" cy="12" r="2"></circle></svg>
       </button>
     `;
 
@@ -105,9 +74,10 @@ function renderUpNext(roomName) {
       playTrackId(item.track_id);
     });
 
-    el.querySelector('.queue-track-kebab').addEventListener('click', (e) => {
+    const kebab = el.querySelector('.queue-track-kebab');
+    kebab.addEventListener('click', (e) => {
       e.stopPropagation();
-      player.upNextRemove(item.entry_id);
+      abreMenuDaFaixaNaFila(kebab, el);
     });
 
     queueListContainer.appendChild(el);
@@ -116,6 +86,7 @@ function renderUpNext(roomName) {
 
 function renderQueueModal() {
   queueListContainer.innerHTML = '';
+  if (queueClearBtn) queueClearBtn.hidden = UP_NEXT.length === 0;
 
   if (QUEUE.length === 0 && UP_NEXT.length === 0) {
     queueListContainer.innerHTML = '<p class="notif-empty" style="text-align: center; margin-top: 20px;">A fila está vazia.</p>';
@@ -132,15 +103,13 @@ function renderQueueModal() {
   QUEUE.forEach((item) => {
     const isPlaying = CURRENT_TRACK_ID === item.track_id;
     const hue = ROOM_COVER_HUE;
-    
+
     const el = document.createElement('div');
     el.className = `queue-track-item ${isPlaying ? 'is-playing' : ''}`;
     el.dataset.trackId = item.track_id;
     el.dataset.roomTrackId = item.room_track_id;
     el.dataset.addedBy = item.added_by_id != null ? item.added_by_id : '';
 
-    // com capa enviada, a miniatura da fila mostra a imagem; sem ela,
-    // continua o gradiente derivado do id da sala
     const coverStyle = ROOM_COVER_URL
       ? `background-image: url('${encodeURI(ROOM_COVER_URL)}'); background-size: cover; background-position: center;`
       : `background: linear-gradient(145deg, hsl(${hue} 45% 24%), hsl(${hue} 25% 9%));`;
@@ -157,32 +126,22 @@ function renderQueueModal() {
     `;
 
     el.addEventListener('click', (e) => {
-      if (e.target.closest('.queue-track-kebab')) return; 
-      
+      if (e.target.closest('.queue-track-kebab')) return;
+
       if (!canSkipTracks()) {
         showToast(AVISO_SEM_TROCA_DE_FAIXA);
         return;
       }
       playTrackId(item.track_id);
-      // REMOVIDA: linha que fechava o popover foi excluída
     });
 
     const kebab = el.querySelector('.queue-track-kebab');
     kebab.addEventListener('click', (e) => {
       e.stopPropagation();
-
-      const isAlreadyOpen = window.SarauUI.isOpen(trackMenu) && activeTrackMenuRoomTrackId === parseInt(el.dataset.roomTrackId, 10);
-      
-      if (isAlreadyOpen) {
-        closeTrackMenu();
-      } else {
-        openTrackMenu(kebab, el);
-      }
+      abreMenuDaFaixaNaFila(kebab, el);
     });
 
-
-
-    attachQueueDragHandlers(el); // ATIVA OS EVENTOS DE DRAG & DROP
+    attachQueueDragHandlers(el);
     queueListContainer.appendChild(el);
   });
 }
@@ -191,7 +150,7 @@ floatingQueueBtn.addEventListener('click', (e) => {
   e.stopPropagation();
   if (queueListModal.hidden) {
     renderQueueModal();
-    window.SarauUI.closeAll(); 
+    window.SarauUI.closeAll();
     queueListModal.hidden = false;
   } else {
     queueListModal.hidden = true;
@@ -200,23 +159,8 @@ floatingQueueBtn.addEventListener('click', (e) => {
 
 closeQueueBtn.addEventListener('click', () => { queueListModal.hidden = true; });
 
-/* Mexer no tocador flutuante NÃO fecha a fila: quem aperta voltar, tocar,
- * avançar, aleatório, volume ou arrasta a waveform está justamente
- * acompanhando a lista enquanto controla a música.
- *
- * A decisão é tomada no `pointerdown`, e o que fica guardado é um booleano
- * — não o elemento. São dois motivos, cada um responsável por um bug:
- *
- *  1. `updatePlayIcon()` reescreve o `innerHTML` do botão de play. O ícone
- *     que recebeu o pointerdown deixa de existir antes do `click` chegar
- *     aqui, e um nó solto do documento faz `closest()` devolver null — o
- *     clique parecia vir "de fora" e fechava a fila. (Vale pro shuffle
- *     também, que repinta o ícone quando o estado volta do servidor.)
- *  2. Arrastar a waveform e soltar longe dela faz o navegador disparar o
- *     `click` no ancestral comum dos dois pontos, normalmente o <body>.
- *
- * O listener é de captura pra chegar mesmo quando alguém dá
- * stopPropagation no meio do caminho. */
+queueClearBtn?.addEventListener('click', () => player.upNextClear());
+
 let gestureFromPlayer = false;
 let gestureFromQueue = false;
 
@@ -224,29 +168,20 @@ document.addEventListener('pointerdown', (e) => {
   const el = e.target;
   const closest = (sel) => !!(el && el.closest && el.closest(sel));
   gestureFromPlayer = closest('#floatingPlayer');
-  gestureFromQueue = closest('#queueListModal');
+  gestureFromQueue = closest('#queueListModal') || closest('#queueTrackMenu');
 }, true);
 
 document.addEventListener('click', (e) => {
   if (queueListModal.hidden) return;
 
-  // clique de teclado (Enter/Espaço num botão) não passa por pointerdown:
-  // `detail === 0` denuncia isso, e aí o alvo do próprio clique serve
   const doTeclado = e.detail === 0;
   const dentroDoPlayer = doTeclado ? !!e.target.closest('#floatingPlayer') : gestureFromPlayer;
-  const dentroDaFila = doTeclado ? !!e.target.closest('#queueListModal') : gestureFromQueue;
+  const dentroDaFila = doTeclado ? !!e.target.closest('#queueListModal, #queueTrackMenu') : gestureFromQueue;
 
   if (dentroDoPlayer || dentroDaFila) return;
   queueListModal.hidden = true;
 });
 
-queueListContainer.addEventListener('scroll', () => {
-  if (window.SarauUI.isOpen(trackMenu)) {
-    closeTrackMenu();
-  }
-}, { passive: true });
-
-// --- menu da fila ---
 const queueMenuBtn = document.getElementById('queueMenuBtn');
 const queueMenu = document.getElementById('queueMenu');
 const clearQueueBtn = document.getElementById('clearQueueBtn');
@@ -274,9 +209,6 @@ if (clearQueueBtn) {
   });
 }
 
-/* Todo popover da página numa lista só. É uma função (e não uma const)
- * porque `volumePopover` e `notificationsPanel` só são declarados mais
- * abaixo no arquivo — avaliar a lista aqui cairia na zona morta do `const`. */
 function allPopovers() {
   return [roomMenu, shareMenu, trackMenu, queueMenu, volumePopover, notificationsPanel]
     .filter(Boolean);
@@ -286,7 +218,6 @@ function popoverAnchors() {
   return [roomOptionsBtn, shareBtn, queueMenuBtn, volumeBtn, notificationsBtn].filter(Boolean);
 }
 
-// fecha tudo com um clique fora / Esc — um listener só em vez de quatro
 document.addEventListener('click', (e) => {
   if (popoverAnchors().some((btn) => btn.contains(e.target))) return;
   allPopovers().forEach((el) => {
@@ -294,9 +225,6 @@ document.addEventListener('click', (e) => {
   });
 });
 
-/* Esc fecha uma camada por vez: primeiro o menu que estiver aberto (o
- * "Opções" da capa vive por cima do modal dela), e só quando não há mais
- * menu é que o modal se fecha. Antes, um Esc levava os dois embora. */
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
 
@@ -306,10 +234,9 @@ document.addEventListener('keydown', (e) => {
   window.SarauUI.closeAll();
   if (menuAberto) return;
 
-  document.querySelectorAll('.modal-overlay:not([hidden])').forEach(closeModal);
+  document.querySelectorAll('.modal-overlay:not([hidden]):not([data-modal-proprio])').forEach(closeModal);
 });
 
-// --- modais ---
 function openModal(overlay, focusEl) {
   window.SarauUI.closeAll();
   overlay.classList.remove('is-closing');
@@ -318,25 +245,21 @@ function openModal(overlay, focusEl) {
 }
 
 function closeModal(overlay) {
-  // o fechamento é animado: o SarauUI espera a animação terminar pra só
-  // então marcar `hidden` (um elemento `[hidden]` não anima)
   window.SarauUI.close(overlay);
   overlay.querySelectorAll('.modal-error').forEach((el) => (el.textContent = ''));
 }
 
-document.querySelectorAll('.modal-overlay').forEach((overlay) => {
+document.querySelectorAll('.modal-overlay:not([data-modal-proprio])').forEach((overlay) => {
   overlay.addEventListener('click', (e) => { if (e.target === overlay) closeModal(overlay); });
   overlay.querySelectorAll('[data-close-modal]').forEach((btn) => btn.addEventListener('click', () => closeModal(overlay)));
 });
 
-/* Confirmação no padrão do modal de deletar, no lugar do `confirm()` do
- * navegador — que ignora o tema da página, trava a aba inteira enquanto
- * está aberto e não dá pra rotular os botões. É uma promessa: quem chama
- * usa `await askConfirm({...})` e segue a vida. */
 const confirmModal = document.getElementById('confirmModal');
 const confirmModalTitle = document.getElementById('confirmModalTitle');
 const confirmModalSub = document.getElementById('confirmModalSub');
 const confirmModalOk = document.getElementById('confirmModalOk');
+const confirmModalCancel = document.getElementById('confirmModalCancel');
+const confirmModalTocando = document.getElementById('confirmModalTocando');
 let confirmResolver = null;
 
 function settleConfirm(result) {
@@ -345,14 +268,27 @@ function settleConfirm(result) {
   if (resolve) resolve(result);
 }
 
-function askConfirm({ title, message, confirmLabel = 'Confirmar', danger = true } = {}) {
-  // uma confirmação por vez: se já havia uma aberta, ela é respondida
-  // com "não" antes da nova entrar
+function pintaFaixaDoConfirm(tocando) {
+  if (!confirmModalTocando) return;
+  confirmModalTocando.hidden = !tocando;
+  if (!tocando) return;
+  document.getElementById('confirmModalTocandoTitulo').textContent = tocando.titulo || 'Sem título';
+  document.getElementById('confirmModalTocandoSub').textContent = tocando.sub || '';
+  const capa = document.getElementById('confirmModalTocandoCapa');
+  const tom = Number(tocando.tom) || 0;
+  capa.style.background = tocando.capa
+    ? `center / cover no-repeat url('${encodeURI(tocando.capa)}')`
+    : `linear-gradient(145deg, hsl(${tom} 45% 24%), hsl(${tom} 25% 9%))`;
+}
+
+function askConfirm({ title, message, confirmLabel = 'Confirmar', cancelLabel = 'Cancelar', danger = true, tocando = null } = {}) {
   settleConfirm(false);
 
   confirmModalTitle.textContent = title || 'Tem certeza?';
   confirmModalSub.textContent = message || '';
   confirmModalOk.textContent = confirmLabel;
+  if (confirmModalCancel) confirmModalCancel.textContent = cancelLabel;
+  pintaFaixaDoConfirm(tocando);
   confirmModalOk.classList.toggle('is-red', danger);
   confirmModalOk.classList.toggle('is-secondary', !danger);
 
@@ -365,7 +301,6 @@ confirmModalOk.addEventListener('click', () => {
   settleConfirm(true);
 });
 
-// fechar por fora (clique no overlay, Cancelar ou Esc) = "não"
 confirmModal.addEventListener('click', (e) => { if (e.target === confirmModal) settleConfirm(false); });
 confirmModal.querySelectorAll('[data-close-modal]').forEach((btn) => {
   btn.addEventListener('click', () => settleConfirm(false));

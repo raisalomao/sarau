@@ -1,26 +1,15 @@
-{% comment %}
-Menu dos três pontinhos de uma faixa.
-{% endcomment %}
+{% comment %}Menu dos três pontinhos de uma faixa.{% endcomment %}
 <div class="room-menu" id="trackMenu" hidden>
   <button data-action="queue-next" id="trackMenuQueueNext">
-    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="14" y2="6"></line><line x1="3" y1="12" x2="14" y2="12"></line><line x1="3" y1="18" x2="10" y2="18"></line><polyline points="17 9 21 12 17 15"></polyline></svg>
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M6 6.25H18C18.5523 6.25 19 6.69772 19 7.25C19 7.80228 18.5523 8.25 18 8.25H6C5.44772 8.25 5 7.80228 5 7.25C5 6.69772 5.44772 6.25 6 6.25ZM3 7.25C3 5.59315 4.34315 4.25 6 4.25H18C19.6569 4.25 21 5.59315 21 7.25C21 8.90685 19.6569 10.25 18 10.25H6C4.34315 10.25 3 8.90685 3 7.25ZM3 14C3 13.4477 3.44772 13 4 13H13.8762C13.4128 13.5928 13.05 14.268 12.8135 15H4C3.44772 15 3 14.5523 3 14ZM13.1087 19.75C12.8189 19.1303 12.6241 18.4574 12.5428 17.75H4C3.44772 17.75 3 18.1977 3 18.75C3 19.3023 3.44772 19.75 4 19.75H13.1087ZM17.0703 21.6058C17.6734 21.8686 18.3183 22 19.0048 22C19.685 22 20.3266 21.8686 20.9297 21.6058C21.5329 21.3429 22.0654 20.9808 22.5274 20.5192C22.9894 20.0577 23.3487 19.5256 23.6054 18.9231C23.8685 18.3205 24 17.6795 24 17C24 16.3077 23.8717 15.6603 23.615 15.0577C23.3584 14.4551 22.999 13.9263 22.5371 13.4712C22.0751 13.0096 21.5425 12.6506 20.9394 12.3942C20.3362 12.1314 19.6914 12 19.0048 12C18.3183 12 17.6734 12.1314 17.0703 12.3942C16.4671 12.6506 15.9346 13.0096 15.4726 13.4712C15.017 13.9327 14.6577 14.4647 14.3946 15.0673C14.1315 15.6635 14 16.3077 14 17C14 17.6859 14.1315 18.3301 14.3946 18.9327C14.6577 19.5353 15.017 20.0641 15.4726 20.5192C15.9346 20.9808 16.4671 21.3429 17.0703 21.6058ZM19.5245 20C19.3962 20.1282 19.2262 20.1923 19.0144 20.1923C18.8027 20.1923 18.6326 20.1282 18.5043 20C18.376 19.8718 18.3118 19.7019 18.3118 19.4904V17.7019H16.5216C16.3163 17.7019 16.1463 17.6378 16.0115 17.5096C15.8832 17.3814 15.819 17.2115 15.819 17C15.819 16.7884 15.8832 16.6186 16.0115 16.4904C16.1399 16.3622 16.3099 16.2981 16.5216 16.2981H18.3118V14.5192C18.3118 14.3077 18.376 14.1378 18.5043 14.0096C18.6326 13.8814 18.8027 13.8173 19.0144 13.8173C19.2262 13.8173 19.3962 13.8814 19.5245 14.0096C19.6528 14.1378 19.717 14.3077 19.717 14.5192V16.2981H21.5072C21.7125 16.2981 21.8793 16.3622 22.0077 16.4904C22.1424 16.6186 22.2098 16.7884 22.2098 17C22.2098 17.2115 22.1424 17.3814 22.0077 17.5096C21.8793 17.6378 21.7125 17.7019 21.5072 17.7019H19.717V19.4904C19.717 19.7019 19.6528 19.8718 19.5245 20Z"></path></svg>
     Adicionar à fila
   </button>
-  {% comment %}
-  O Studio é sobre ESTA faixa — gravar por cima dela, cortar um trecho,
-  pôr um efeito. Por isso mora aqui, e não nas configurações da sala.
-  Nasce escondido: aparece pro host sempre e pro convidado só com
-  "Permitir colaboração de studio" ligada (ver `pintaAcessoAoStudio`).
-  {% endcomment %}
+  {% comment %}Studio: visível ao host e ao convidado com colaboração ligada (ver `pintaAcessoAoStudio`).{% endcomment %}
   <button data-action="studio" id="trackMenuStudio" hidden>
     <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>
     Studio
   </button>
-  {% comment %}
-  Renomear e Exportar nascem escondidos pelo mesmo motivo do Studio: o host
-  sempre os vê, e o convidado só com a permissão da sala ligada (ver
-  `pintaPermissoesDaFaixa`). O servidor confere a mesma regra.
-  {% endcomment %}
+  {% comment %}Renomear e Exportar seguem a permissão da sala (ver `pintaPermissoesDaFaixa`), conferida também no servidor.{% endcomment %}
   <button data-action="rename" id="trackMenuRename" hidden>
     <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
     Renomear
@@ -29,8 +18,15 @@ Menu dos três pontinhos de uma faixa.
     <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
     Exportar
   </button>
-  <button data-action="remove" id="trackMenuRemove">
-    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-    <span id="trackMenuRemoveLabel">Remover da fila</span>
+  {% if is_host %}
+  {% comment %}Mover: só o host, para outra sala criada por ele (ver `js/room/modals/move.js`).{% endcomment %}
+  <button data-action="move" id="trackMenuMove" aria-haspopup="dialog">
+    <svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M5.28125 17.4844C3.55469 17.4844 2.63281 16.5703 2.63281 14.8594V5.36719C2.63281 3.65625 3.55469 2.74219 5.28125 2.74219H14.7188C16.4531 2.74219 17.3672 3.65625 17.3672 5.36719V14.8594C17.3672 16.5703 16.4531 17.4844 14.7188 17.4844H5.28125ZM5.42969 15.7422H14.5781C15.25 15.7422 15.6328 15.3984 15.6328 14.6797V5.55469C15.6328 4.83594 15.25 4.48438 14.5781 4.48438H5.42969C4.74219 4.48438 4.375 4.83594 4.375 5.55469V14.6797C4.375 15.3984 4.74219 15.7422 5.42969 15.7422ZM13.9141 10.1016C13.9141 10.3125 13.8438 10.5078 13.6484 10.7031L11.2109 13.2344C11.0781 13.375 10.9297 13.4531 10.7266 13.4531C10.3359 13.4531 10.0625 13.1406 10.0625 12.7656C10.0625 12.5703 10.1406 12.3828 10.2891 12.25L11.3828 11.2188L11.9062 10.8203L10.7656 10.8828H6.8125C6.39844 10.8828 6.04688 10.5312 6.04688 10.1016C6.04688 9.67188 6.39844 9.32031 6.8125 9.32031H10.7656L11.9062 9.38281L11.3828 8.98438L10.2891 7.96094C10.1406 7.82812 10.0625 7.64062 10.0625 7.44531C10.0625 7.07031 10.3359 6.75 10.7266 6.75C10.9297 6.75 11.0781 6.83594 11.2109 6.96875L13.6484 9.5C13.8438 9.70312 13.9141 9.89844 13.9141 10.1016Z"></path></svg>
+    Mover
+  </button>
+  {% endif %}
+  <button data-action="remove" id="trackMenuRemove" class="danger">
+    <svg class="icone-lixeira" viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M6.39844 18.8734C5.13281 18.8734 4.34375 18.139 4.28906 16.8812L3.76562 5.70154H2.96094C2.53125 5.70154 2.1875 5.37341 2.1875 4.93591C2.1875 4.50623 2.53125 4.1781 2.96094 4.1781H6.35938V3.02966C6.35938 1.78748 7.14062 1.06091 8.5 1.06091H11.4766C12.8359 1.06091 13.625 1.78748 13.625 3.02966V4.1781H17.0312C17.4688 4.1781 17.8047 4.50623 17.8047 4.93591C17.8047 5.37341 17.4688 5.70154 17.0312 5.70154H16.2266L15.7031 16.8734C15.6484 18.139 14.8516 18.8734 13.5938 18.8734H6.39844ZM7.95312 3.09216V4.1781H12.0312V3.09216C12.0312 2.71716 11.7734 2.48279 11.3594 2.48279H8.61719C8.21094 2.48279 7.95312 2.71716 7.95312 3.09216ZM6.59375 17.3344H13.3906C13.8281 17.3344 14.1172 17.0375 14.1328 16.5687L14.6328 5.70154H5.33594L5.85156 16.5687C5.875 17.0297 6.16406 17.3344 6.59375 17.3344ZM7.70312 16.1312C7.36719 16.1312 7.13281 15.9125 7.125 15.5765L6.89062 7.51404C6.88281 7.18591 7.10938 6.95935 7.46094 6.95935C7.79688 6.95935 8.03125 7.1781 8.03906 7.51404L8.27344 15.5687C8.28125 15.8969 8.05469 16.1312 7.70312 16.1312ZM10 16.1312C9.64844 16.1312 9.41406 15.9047 9.41406 15.5765V7.51404C9.41406 7.1781 9.64844 6.95935 10 6.95935C10.3438 6.95935 10.5781 7.1781 10.5781 7.51404V15.5765C10.5781 15.9047 10.3438 16.1312 10 16.1312ZM12.2891 16.1312C11.9375 16.1312 11.7109 15.9047 11.7188 15.5687L11.9531 7.51404C11.9609 7.1781 12.1953 6.95935 12.5312 6.95935C12.8828 6.95935 13.1094 7.18591 13.1016 7.51404L12.8672 15.5765C12.8594 15.9125 12.625 16.1312 12.2891 16.1312Z"></path></svg>
+    <span id="trackMenuRemoveLabel">Deletar</span>
   </button>
 </div>

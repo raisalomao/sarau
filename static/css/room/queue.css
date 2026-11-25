@@ -1,11 +1,3 @@
-/* =========================================================================
-   Fila "a seguir" dentro do modal de fila
-   =========================================================================
-   O que foi enfileirado à mão fica ACIMA da lista da sala, com cabeçalho
-   próprio: são duas coisas diferentes (o que vem a seguir x o que a sala
-   tem), e misturá-las foi justamente o problema de antes.
-   ====================================================================== */
-
 .queue-section {
   display: flex;
   align-items: center;
@@ -34,14 +26,6 @@
   color: var(--text);
 }
 
-/* barrinha à esquerda: dá pra saber que a faixa está enfileirada sem ler
-   o cabeçalho, mesmo com a lista rolada */
-.queue-track-item.is-up-next {
-  border-left: 2px solid var(--accent);
-  padding-left: 10px;
-}
-
-/* selo de quantas faixas esperam, no botão de fila do tocador */
 #floatingQueueBtn {
   position: relative;
 }
@@ -63,18 +47,12 @@
   pointer-events: none;
 }
 
-/* =========================================================================
-   Quem está ouvindo agora
-   ====================================================================== */
-
 .room-presence {
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
 
-/* o ponto pulsa devagar: é o sinal de "ao vivo" que todo mundo já
-   reconhece, e sem ele o número parece um total guardado */
 .room-presence-dot {
   width: 7px;
   height: 7px;
@@ -91,4 +69,3 @@
 @media (prefers-reduced-motion: reduce) {
   .room-presence-dot { animation: none; }
 }
-

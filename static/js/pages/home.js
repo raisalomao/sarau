@@ -1,6 +1,6 @@
 (function () {
-  // Mantém a ordem imediata durante a navegação persistente, mesmo se o
-  // registro da escuta ainda estiver a caminho do servidor.
+  const MODO_LISTA_FIXO = '(max-width: 640px)';
+
   const recentListening = new Map();
   window.SarauHome = {
     recordListening(roomId, at) {
@@ -10,7 +10,6 @@
     mount(root, csrfToken) {
       const CSRF_TOKEN = csrfToken;
       const byId = (id) => root.querySelector(`[data-sarau-id="${id}"], #${id}`);
-
 
       function openModal(overlay, focusEl) {
         window.SarauUI.closeAll();
@@ -25,8 +24,7 @@
         overlay.querySelectorAll('input').forEach((el) => (el.value = ''));
       }
 
-      // fecha ao clicar fora do card, no botão "Cancelar" ou com Esc
-      root.querySelectorAll('.modal-overlay').forEach((overlay) => {
+      root.querySelectorAll('.modal-overlay:not([data-modal-proprio])').forEach((overlay) => {
         overlay.addEventListener('click', (e) => {
           if (e.target === overlay) closeModal(overlay);
         });
@@ -37,7 +35,7 @@
 
       root.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') return;
-        root.querySelectorAll('.modal-overlay:not([hidden])').forEach(closeModal);
+        root.querySelectorAll('.modal-overlay:not([hidden]):not([data-modal-proprio])').forEach(closeModal);
       });
 
       async function apiRequest(url, method, body) {
@@ -57,8 +55,6 @@
         return apiRequest(url, 'POST', body);
       }
 
-      /** Aviso curto no canto. Substitui os alert() do navegador, que
-       *  travavam a página inteira só pra dizer que algo não deu certo. */
       function showToast(message, { timeout = 4000 } = {}) {
         const toast = document.createElement('div');
         toast.className = 'control-toast';
@@ -70,10 +66,47 @@
         return toast;
       }
 
-      // --- criar sala ---
+      const fabAddBtn = byId('fabAddBtn');
+      const fabMenu = byId('fabMenu');
+      const fabLabel = fabAddBtn.querySelector('.fab-label');
+
+      function pintaFab(aberto) {
+        const rotulo = aberto ? 'Fechar' : 'Adicionar';
+        fabMenu.hidden = !aberto;
+        fabAddBtn.setAttribute('aria-expanded', String(aberto));
+        fabAddBtn.setAttribute('aria-label', rotulo);
+        if (fabLabel) fabLabel.textContent = rotulo;
+      }
+      const fechaFab = () => { if (!fabMenu.hidden) pintaFab(false); };
+
+      fabAddBtn.addEventListener('click', () => {
+        const abrir = fabMenu.hidden;
+        if (abrir) window.SarauUI.closeAll();
+        pintaFab(abrir);
+        if (abrir) fabMenu.querySelector('.fab-menu-item').focus({ preventScroll: true });
+      });
+      function fechaFabFora(e) {
+        if (fabMenu.hidden) return;
+        if (fabMenu.contains(e.target) || fabAddBtn.contains(e.target)) return;
+        fechaFab();
+      }
+      function fechaFabEsc(e) {
+        if (e.key !== 'Escape' || fabMenu.hidden) return;
+        fechaFab();
+        fabAddBtn.focus();
+      }
+      document.addEventListener('click', fechaFabFora, true);
+      document.addEventListener('keydown', fechaFabEsc);
+
+      byId('fabJoinBtn').addEventListener('click', () => {
+        fechaFab();
+        openModal(joinModal, joinCodeInput);
+      });
+
       const createRoomBtn = byId('createRoomBtn');
 
       createRoomBtn.addEventListener('click', async () => {
+        fechaFab();
         const keepPlayback = window.SarauNavigation?.isHome && window.SarauNavigation.hasActivePlayback;
         createRoomBtn.disabled = true;
         try {
@@ -92,7 +125,14 @@
         }
       });
 
-      // --- entrar com código ---
+      const gravador = window.SarauGravador
+        ? window.SarauGravador.mount(root, { csrfToken: CSRF_TOKEN, showToast })
+        : null;
+      byId('fabRecordBtn')?.addEventListener('click', () => {
+        fechaFab();
+        gravador?.abrir();
+      });
+
       const joinModal = byId('joinModal');
       const joinCodeInput = byId('joinCodeInput');
       const joinError = byId('joinError');
@@ -104,6 +144,7 @@
 
       joinCodeInput.addEventListener('input', () => {
         joinCodeInput.value = joinCodeInput.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+        joinCodeInput.scrollLeft = 0;
       });
 
       async function submitJoin() {
@@ -130,7 +171,6 @@
         if (e.key === 'Enter') submitJoin();
       });
 
-      // --- menu de opções da sala (renomear / fixar / deletar) ---
       const roomMenu = byId('roomMenu');
       const pinLabel = byId('pinLabel');
       let activeRoomId = null;
@@ -141,11 +181,8 @@
       function openRoomMenu(btn) {
         activeRoomId = btn.dataset.roomId;
         activeRoomPinned = btn.dataset.roomPinned === 'true';
-        pinLabel.textContent = activeRoomPinned ? 'Desafixar sala' : 'Fixar sala';
+        pinLabel.textContent = activeRoomPinned ? 'Desfixar' : 'Fixar';
 
-        // move o menu pra dentro do title-row do card clicado — assim ele
-        // fica posicionado por CSS puro (position:absolute relativo ao
-        // próprio card), sem depender de cálculo de pixel/scroll/viewport
         roomMenu.classList.remove('is-closing');
         btn.closest('.room-title-row').appendChild(roomMenu);
         roomMenu.hidden = false;
@@ -157,7 +194,7 @@
 
       root.querySelectorAll('.room-kebab').forEach((btn) => {
         btn.addEventListener('click', (e) => {
-          e.preventDefault();   // não deixa navegar pro <a> da sala
+          e.preventDefault();
           e.stopPropagation();
           const sameCard = activeRoomId === btn.dataset.roomId;
           if (window.SarauUI.isOpen(roomMenu) && sameCard) closeRoomMenu();
@@ -175,7 +212,6 @@
         if (e.key === 'Escape') closeRoomMenu();
       });
 
-      // --- renomear (modal no lugar do prompt() do navegador) -----------
       const renameModal = byId('renameModal');
       const renameInput = byId('renameInput');
       const renameError = byId('renameError');
@@ -191,7 +227,10 @@
         closeRoomMenu();
         renameInput.value = titleEl ? titleEl.textContent.trim() : '';
         openModal(renameModal, renameInput);
-        requestAnimationFrame(() => renameInput.select());
+        requestAnimationFrame(() => {
+          const fim = renameInput.value.length;
+          renameInput.setSelectionRange(fim, fim);
+        });
       });
 
       async function submitRename() {
@@ -211,7 +250,6 @@
           return;
         }
 
-        // troca o nome no card em vez de recarregar a página inteira
         const card = cardDaSala(roomId);
         const titleEl = card && card.querySelector('.room-title');
         if (titleEl) titleEl.textContent = newName;
@@ -228,14 +266,6 @@
       renameInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') submitRename();
       });
-
-      // --- fixar / desafixar, sem recarregar a página -------------------
-      //
-      // Antes isto era um `location.reload()`: funcionava, mas custava uma
-      // volta inteira no servidor e jogava a rolagem pro topo só pra
-      // acender um ícone. Agora o DOM é atualizado na mão — e como o home
-      // ordena por fixação, última escuta e criação, os cards também são
-      // reordenados aqui, senão a tela ficaria mentindo até o próximo F5.
 
       function cardDaSala(roomId) {
         return root.querySelector(`.room-card[data-room-id="${roomId}"]`);
@@ -260,7 +290,6 @@
         }
         if (atual) return;
 
-        // clona o molde do template em vez de repetir o SVG aqui dentro
         const molde = byId('pinIconTemplate');
         if (!molde) return;
         const icone = molde.content.firstElementChild.cloneNode(true);
@@ -268,14 +297,12 @@
         wrap.prepend(icone);
       }
 
-      /** Fixadas primeiro; em cada grupo, a última sala ouvida vem antes. */
       function reordenarCards() {
         const grid = root.querySelector('.room-grid');
         if (!grid) return;
 
         const cards = Array.from(grid.children);
 
-        // Separa os dois grupos
         const fixadas = cards.filter(estaFixada);
         const normais = cards.filter((c) => !estaFixada(c));
 
@@ -290,9 +317,8 @@
         normais.sort(ordenarPorEscuta);
 
         const alvo = [...fixadas, ...normais];
-        if (alvo.every((card, i) => card === cards[i])) return;   // já está na ordem
+        if (alvo.every((card, i) => card === cards[i])) return;
 
-        // FLIP: mede antes, move, e anima do lugar antigo pro novo.
         const antes = new Map(cards.map((card) => [card, card.getBoundingClientRect()]));
         alvo.forEach((card) => grid.appendChild(card));
         if (window.SarauUI.reduceMotion) return;
@@ -315,8 +341,6 @@
       pinBtn.addEventListener('click', async (e) => {
         e.preventDefault();
         e.stopPropagation();
-        // guardados agora: o menu fecha em seguida e `activeRoomId` pode
-        // apontar pra outro card antes da resposta chegar
         const roomId = activeRoomId;
         const fixar = !activeRoomPinned;
 
@@ -341,21 +365,18 @@
         reordenarCards();
       });
 
-      // Selecionando os elementos do novo modal
       const deleteModal = byId('deleteModal');
       const deleteConfirmBtn = byId('deleteConfirmBtn');
 
-      // Ao clicar em deletar no menu de 3 pontinhos...
       roomMenu.querySelector('[data-action="delete"]').addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
         closeRoomMenu();
-        openModal(deleteModal, deleteConfirmBtn); // Abre o modal maravilhoso
+        openModal(deleteModal, deleteConfirmBtn);
       });
 
-      // Quando confirmar dentro do modal...
       deleteConfirmBtn.addEventListener('click', async () => {
-        deleteConfirmBtn.disabled = true; // Evita duplo clique
+        deleteConfirmBtn.disabled = true;
 
         const { ok, status, data } = await apiRequest(`/api/rooms/${activeRoomId}/`, 'DELETE');
 
@@ -371,10 +392,7 @@
           filterRooms();
         } else {
           deleteConfirmBtn.disabled = false;
-          window.SarauUI.close(deleteModal); // Usando close direto do SarauUI
-          // A mensagem depende do motivo: "só o host" apenas quando o
-          // servidor recusou por permissão (403). Antes, QUALQUER falha
-          // (erro do servidor, rede) dizia isso — inclusive pro próprio host.
+          window.SarauUI.close(deleteModal);
           showToast(status === 403
             ? 'Só o host pode deletar.'
             : ((data && data.detail) || 'Não foi possível deletar a sala. Tente de novo.'));
@@ -383,6 +401,57 @@
 
       reordenarCards();
       window.addEventListener('sarau:listened', reordenarCards);
+
+      const viewToggle = byId('roomsViewToggle');
+      const celular = window.matchMedia(MODO_LISTA_FIXO);
+      function pintaGrade() {
+        const grid = root.querySelector('.room-grid');
+        const preferido = viewToggle ? viewToggle.dataset.view : 'list';
+        if (grid) grid.classList.toggle('is-list', celular.matches || preferido === 'list');
+      }
+      function aplicaModo(modo) {
+        if (viewToggle) viewToggle.dataset.view = modo;
+        pintaGrade();
+        if (!viewToggle) return;
+        const rotulo = modo === 'list' ? 'Ver em coletânea' : 'Ver em lista';
+        viewToggle.setAttribute('aria-label', rotulo);
+        const tip = viewToggle.hasAttribute('data-sarau-tip') ? 'data-sarau-tip' : 'title';
+        viewToggle.setAttribute(tip, rotulo);
+      }
+      if (viewToggle) {
+        viewToggle.addEventListener('click', () => {
+          const modo = viewToggle.dataset.view === 'list' ? 'grid' : 'list';
+          document.cookie = `sarau_rooms_view=${modo}; path=/; max-age=31536000; SameSite=Lax`;
+          aplicaModo(modo);
+        });
+      }
+      pintaGrade();
+      celular.addEventListener('change', pintaGrade);
+
+      function pintaTocando(tocando) {
+        const idDaSala = window.SarauNavigation && window.SarauNavigation.roomId;
+        const tocadorVisivel = !!document.querySelector('.floating-player:not([hidden])');
+        root.querySelectorAll('.room-card').forEach((card) => {
+          const esta = !!idDaSala && card.dataset.roomId === String(idDaSala);
+          card.classList.toggle('is-now-playing', esta);
+          card.classList.toggle('is-playing', esta && tocando);
+          card.classList.toggle('is-in-player', esta && tocadorVisivel);
+          const botao = card.querySelector('.room-cover-play');
+          if (botao) botao.setAttribute('aria-label', esta && tocando ? 'Pausar' : 'Tocar');
+        });
+      }
+      const aoTocar = (e) => pintaTocando(!!(e.detail && e.detail.playing));
+      pintaTocando(!!(window.SarauNavigation && window.SarauNavigation.hasActivePlayback));
+      window.addEventListener('sarau:playback', aoTocar);
+
+      root.addEventListener('click', (e) => {
+        const botao = e.target.closest && e.target.closest('.room-cover-play');
+        if (!botao) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const tocador = document.getElementById('floatingPlayPause');
+        if (tocador) tocador.click();
+      });
       const normalize = (value) => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
       const search = byId('roomSearchInput');
       const searchButton = byId('focusRoomSearch');
@@ -412,8 +481,6 @@
         const catalogEmpty = byId('roomCatalogEmpty');
         if (catalogEmpty) catalogEmpty.hidden = searching;
         byId('roomSearchEmpty').hidden = waitingForQuery || count > 0 || (!searching && !grid);
-        // busca aberta e nada digitado: o cartaz do meio da tela, que é o
-        // único jeito de essa tela dizer o que está esperando
         const searchIdle = byId('roomSearchIdle');
         if (searchIdle) searchIdle.hidden = !waitingForQuery;
         const url = new URL(location.href);
@@ -435,10 +502,6 @@
         selectedGenre = '';
         filterRooms();
       }
-      // "Fechar" fecha — e limpa no caminho (`closeSearch` zera o campo e
-      // o filtro de estilo). Era "Limpar", que deixava a busca aberta e
-      // sem saída visível: pra recuperar os botões da topbar era preciso
-      // adivinhar que clicar fora funcionava.
       closeSearchButton.addEventListener('click', () => {
         closeSearch();
         searchButton.focus();
@@ -459,8 +522,6 @@
           closeSearch();
         }
       }
-      // Capture also sees clicks on controls that stop propagation, including
-      // the floating player outside the home root during persistent navigation.
       document.addEventListener('click', closeSearchOutside, true);
       root.querySelector('.home-topbar').addEventListener('keydown', (event) => {
         if (event.key !== 'Escape' || searchPanel.hidden) return;
@@ -470,26 +531,26 @@
       });
       filterRooms();
 
-      // --- "Criar uma sala" na linha do rodapé -----------------------
-      //
-      // Com uma sala aberta por trás (navegação persistente), o tocador
-      // flutuante está na tela: os dois botões do rodapé dividem a mesma
-      // linha, centralizados juntos, em vez de o "Criar uma sala" cair
-      // por cima da barra. Quem cria a linha é o navigation.js; aqui o
-      // menu principal só EMPRESTA o seu botão pra ela.
-      //
-      // O empréstimo é desfeito na saída: o botão é filho desta página, e
-      // deixá-lo na linha persistente faria um botão de uma página que já
-      // não existe sobreviver na tela.
       const fabWrap = root.querySelector('.fab-wrap');
       const bottomRow = document.getElementById('sarauBottomBar');
       if (fabWrap && bottomRow) bottomRow.appendChild(fabWrap);
 
+      const gradeDeEntrada = root.querySelector('.room-grid.is-entrando');
+      const fimDaEntrada = gradeDeEntrada
+        ? setTimeout(() => gradeDeEntrada.classList.remove('is-entrando'), 2400)
+        : null;
+
       return () => {
+        clearTimeout(fimDaEntrada);
         if (fabWrap && bottomRow && fabWrap.parentElement === bottomRow) root.appendChild(fabWrap);
         document.removeEventListener('click', closeSearchOutside, true);
         window.removeEventListener('sarau:listened', reordenarCards);
+        celular.removeEventListener('change', pintaGrade);
+        document.removeEventListener('click', fechaFabFora, true);
+        document.removeEventListener('keydown', fechaFabEsc);
+        window.removeEventListener('sarau:playback', aoTocar);
         window.SarauUI.unregister(roomMenu);
+        gravador?.dispose();
       };
     },
   };
