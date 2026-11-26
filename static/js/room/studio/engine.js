@@ -1,108 +1,48 @@
-/* =========================================================================
- * Studio: gravar por cima da faixa, cortar trechos e aplicar efeitos por
- * camada.
- *
- * O motor: buffers, cortes, o caminho de áudio de cada camada e o
- * transporte. O microfone, o servidor e a mistura final estão em
- * `room/studio/session.js`; o painel, em `room/studio/timeline.js` (onda e transporte),
- * `room/studio/mixer.js` (camadas, efeitos, salvar) e `room/studio/equalizer.js` (o
- * equalizador da camada).
- *
- * Cinco decisões que explicam o resto do arquivo:
- *
- *  1. **O arquivo original só muda quando se salva.** Até lá o que se
- *     edita é uma *receita* (cortes, ganho, EQ, efeitos) sobre a qual as
- *     gravações entram como CAMADAS. "Salvar" mistura tudo e regrava a
- *     faixa da sala (ver `studioRenderiza`).
- *  2. **Cada camada tem o seu próprio caminho de áudio**, montado UMA vez
- *     e vivo enquanto a faixa está aberta. É isso que faz arrastar um
- *     slider mudar o som sem parar a música: o que muda é o valor de um
- *     nó que já está tocando, não o grafo.
- *  3. **Cortar deixa silêncio; juntar remove esse intervalo.** A receita
- *     guarda separadamente os cortes e os espaços unidos de cada camada.
- *  4. **A linha do tempo é musical, não de relógio.** Posições e cortes
- *     estão em segundos do material; a velocidade só aparece na hora de
- *     traduzir isso pro relógio do AudioContext (dividir por `speed`).
- *  5. **Speed e Pitch são da MISTURA**, não da camada: é o que vai pro
- *     arquivo quando se salva. Com varispeed, o tom vem da velocidade;
- *     sem ele, o esticador de tempo (WSOLA, em
- *     `static/js/audio/worklets/time_stretch.js`) desfaz o que a velocidade fez e
- *     aplica o tom pedido. É o mesmo tipo de algoritmo que o navegador usa
- *     no `preservesPitch` do <audio> — daí o Speed daqui soar como o de
- *     "Personalizar", e não metálico como soava com o phase vocoder.
- *
- * Parte da sala (static/js/room/). Os arquivos compartilham escopo e são
- * carregados na ordem definida em rooms/partials/room/_scripts.html — a
- * ordem importa: cada um usa o que os anteriores declararam.
- * ====================================================================== */
+const STUDIO_BASE_ID = 'base';
+const STUDIO_PEAKS = 420;
+const STUDIO_ARRANQUE_S = 0.08;
+const STUDIO_LOOP_MINIMO_S = 0.2;
 
-const STUDIO_BASE_ID = 'base';        // a faixa original, na lista de camadas
-const STUDIO_PEAKS = 420;             // resolução da onda desenhada
-const STUDIO_ARRANQUE_S = 0.08;       // folga pra agendar tudo no mesmo instante
-const STUDIO_LOOP_MINIMO_S = 0.2;     // abaixo disto o loop viraria um zumbido
-
-// Teto de camadas CONTANDO a faixa original: a base mais quatro gravações.
-// É um limite de produto, não técnico: a lista de camadas rola por dentro
-// e a mistura continua legível de ouvido.
 const STUDIO_MAX_CAMADAS = 5;
-
-// As bandas do equalizador da camada são as MESMAS do equalizador da sala:
-// a lista é uma só (`SARAU_EQ_BANDAS`, em static/js/audio/player.js) e os dois lados
-// montam os filtros a partir dela. É o que faz a curva daqui e a de lá
-// quererem dizer a mesma coisa — e o que impede uma banda de mudar num
-// lugar e ficar parada no outro.
 
 const studio = {
   trackId: null,
   canEdit: false,
-  settings: null,        // mesmo formato de rooms/studio.py::sanitize_session
-  layers: [],            // camadas (as gravadas nesta sessão têm .blob)
+  settings: null,
+  layers: [],
   selected: STUDIO_BASE_ID,
   baseBuffer: null,
   basePeaks: null,
   baseDurationMs: 0,
 
-  // transporte (posição em segundos MUSICAIS — ver decisão 4)
   playing: false,
   position: 0,
-  sources: [],           // {fonte, clip, parte, inicioCtx}
+  sources: [],
   master: null,
-  // o esticador de tempo (WSOLA) da MISTURA: é ele que devolve o tom que a
-  // velocidade subiu, e é o motor do Speed daqui (ver studioAplicaTom)
   esticador: null,
   esperandoEsticador: false,
-  // o esticador está NO CAMINHO agora? (ele continua existindo depois de
-  // sair do grafo, e quem precisa saber — o metrônomo, que compensa a
-  // latência dele — precisa saber do caminho, não do objeto)
   esticandoAgora: false,
   startCtxTime: 0,
   startAt: 0,
   quadro: null,
 
-  // seleção feita com o mouse em cima da onda (em segundos da linha do
-  // tempo). É ela que o Delete apaga.
   selection: null,
 
-  // gravação
   recording: false,
   recorder: null,
   recordAnalyser: null,
-  recordPeaks: [],       // picos coletados quadro a quadro, pra onda ao vivo
+  recordPeaks: [],
   recordOffsetMs: 0,
   recordStartedAt: 0,
 
-  sujo: false,           // há mudança não salva?
-  salvando: false,       // "Salvar" em curso (ver studio_state.js)
-  apagadas: [],          // ids de camadas do servidor marcadas pra apagar
+  sujo: false,
+  salvando: false,
+  apagadas: [],
 };
 
-const studioBuffers = new Map();      // url -> AudioBuffer
-const studioImpulsos = new Map();     // 'tamanho:abafamento' -> AudioBuffer
-const studioCanais = new Map();       // id da camada -> nós de áudio vivos
-
-// ---------------------------------------------------------------------
-// buffers e picos
-// ---------------------------------------------------------------------
+const studioBuffers = new Map();
+const studioImpulsos = new Map();
+const studioCanais = new Map();
 
 async function studioDecodifica(url) {
   if (!url) return null;
@@ -114,12 +54,9 @@ async function studioDecodifica(url) {
     return player.audioContext.decodeAudioData(await resp.arrayBuffer());
   })().catch(() => null);
 
-  // guarda a PROMESSA: dois pedidos da mesma camada não baixam duas vezes
   studioBuffers.set(url, pedido);
   const buffer = await pedido;
   if (buffer) studioBuffers.set(url, buffer); else studioBuffers.delete(url);
-  // Active clips own their buffers. Bound only the reusable cache, so
-  // visiting many tracks cannot retain an entire room of decoded PCM.
   let bytes = 0;
   for (const value of studioBuffers.values()) bytes += (value.length || 0) * (value.numberOfChannels || 0) * 4;
   for (const [key, value] of studioBuffers) {
@@ -131,8 +68,6 @@ async function studioDecodifica(url) {
   return buffer;
 }
 
-/** Picos normalizados (0..1) de um buffer já decodificado. Mesmo formato
- *  dos picos da fila, pra onda do Studio e a do tocador combinarem. */
 function studioPicos(buffer, quantos = STUDIO_PEAKS) {
   if (!buffer) return null;
   const dados = buffer.getChannelData(0);
@@ -158,12 +93,6 @@ function studioPicos(buffer, quantos = STUDIO_PEAKS) {
   return picos.map((v) => v / maior);
 }
 
-// ---------------------------------------------------------------------
-// camadas, cortes e linha do tempo
-// ---------------------------------------------------------------------
-
-/** A base e as camadas na MESMA forma, pra quem toca não precisar saber
- *  qual é qual: id, nome, buffer, onde entra e os ajustes. */
 function studioClips() {
   const lista = [{
     id: STUDIO_BASE_ID,
@@ -191,7 +120,6 @@ function studioDuracaoDoClip(clip) {
   return clip.duration_ms || (clip.id === STUDIO_BASE_ID ? studio.baseDurationMs : 0);
 }
 
-/** Converte uma posição do arquivo original para a linha do tempo editada. */
 function studioTempoEditado(clip, segundos) {
   const dur = studioDuracaoDoClip(clip) / 1000;
   const pos = Math.max(0, Math.min(dur, segundos));
@@ -206,7 +134,6 @@ function studioDuracaoEditada(clip) {
   return studioTempoEditado(clip, studioDuracaoDoClip(clip) / 1000) * 1000;
 }
 
-/** Inversa à direita: na emenda, o cursor aponta para o próximo trecho. */
 function studioTempoOriginal(clip, segundos) {
   let pos = Math.max(0, segundos);
   for (const corte of clip.settings?.joined_cuts || []) {
@@ -227,9 +154,6 @@ function studioPodeJuntar(clip) {
   return cortado > unido + 1;
 }
 
-/** O que SOBRA de um clip depois dos cortes: os intervalos entre eles, em
- *  segundos e já em ordem. É o que o transporte agenda e o que a onda
- *  desenha "cheio" — o resto nem aparece. */
 function studioSegmentos(clip) {
   const dur = studioDuracaoDoClip(clip) / 1000;
   if (!dur) return [];
@@ -251,8 +175,6 @@ function studioSegmentos(clip) {
   }));
 }
 
-/** Quanto tempo a linha do tempo inteira ocupa: a base mais a camada que
- *  termina mais tarde (uma gravação pode passar do fim da faixa). */
 function studioDuracao() {
   let fim = 0;
   studioClips().forEach((clip) => {
@@ -262,11 +184,8 @@ function studioDuracao() {
   return fim;
 }
 
-/** Apaga um trecho da camada (o Delete depois de selecionar com o mouse).
- *  Recebe milissegundos DENTRO do clip, não da linha do tempo. */
 function studioCorta(clip, deMs, ateMs) {
   if (!clip || !clip.settings) return false;
-  // Os gestos usam a linha editada; os cortes persistidos usam o arquivo.
   const inicio = Math.min(deMs, ateMs) / 1000;
   const final = Math.max(deMs, ateMs) / 1000;
   const trechos = studioSegmentos(clip).filter(p => final > p.inicio && inicio < p.fim);
@@ -282,8 +201,6 @@ function studioCorta(clip, deMs, ateMs) {
   const cortes = (clip.settings.cuts || []).concat([{ start_ms: de, end_ms: ate }]);
   cortes.sort((a, b) => a.start_ms - b.start_ms);
 
-  // funde o que se toca: dois cortes encostados são um corte só, e é assim
-  // que o servidor vai guardar de qualquer jeito (ver sanitize_cuts)
   const fundidos = [];
   cortes.forEach((corte) => {
     const ultimo = fundidos[fundidos.length - 1];
@@ -298,22 +215,14 @@ function studioCorta(clip, deMs, ateMs) {
   return true;
 }
 
-// ---------------------------------------------------------------------
-// velocidade e tom da mistura
-// ---------------------------------------------------------------------
-
 function studioVelocidade() {
   return (studio.settings && studio.settings.speed) || 1;
 }
 
-/** Quantos semitons a velocidade sozinha desloca. Dobrar a velocidade
- *  sobe uma oitava — é o que uma fita faz. */
 function studioSemitonsDaVelocidade() {
   return 12 * Math.log2(studioVelocidade() || 1);
 }
 
-/** O tom que se ouve: em varispeed é o da velocidade; fora dele, o que o
- *  slider de Pitch pediu. */
 function studioTom() {
   if (!studio.settings) return 0;
   return studio.settings.varispeed
@@ -321,24 +230,6 @@ function studioTom() {
     : (studio.settings.pitch_semitones || 0);
 }
 
-/**
- * Liga (ou tira) o esticador de tempo na saída da mistura.
- *
- * Tocar um buffer mais rápido SEMPRE sobe o tom — é reamostragem. Com
- * varispeed, é justamente o que se quer, e o processador fica fora do
- * caminho. Sem varispeed, alguém tem de desfazer o deslocamento que a
- * velocidade causou e aplicar o tom pedido, tudo numa razão só:
- * 2^(tom/12) / velocidade.
- *
- * Quem faz isso é o WSOLA de `audio/worklets/time_stretch.js`, e NÃO o phase
- * vocoder que a sala usa no Pitch. Era o vocoder aqui que dava o "aspecto
- * metálico" do Speed do Studio: medido, ele erra o timbre em 6 a 15 dB e
- * enche de energia espúria justamente as velocidades que se usam (40% num
- * acorde a 1,1x), além de apagar transientes. O WSOLA é a mesma família de
- * algoritmo que o navegador usa no `preservesPitch` do <audio> — ou seja, é
- * o mesmo motor que faz o Speed de "Personalizar" soar limpo. Os números
- * estão no cabeçalho do worklet.
- */
 function studioAplicaTom() {
   const ctx = player.audioContext;
   const master = studioMaster();
@@ -352,11 +243,6 @@ function studioAplicaTom() {
         numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2],
       });
     } catch (e) {
-      // O módulo carrega de forma assíncrona (ver player._loadStretchEngine).
-      // Abrir o Studio e mexer no Speed no primeiro segundo caía aqui — e,
-      // sem a segunda tentativa, o Studio ficava a sessão inteira tocando
-      // acelerado COM o tom subido, que é justamente o que o controle
-      // promete não fazer.
       studio.esticador = null;
       if (player.stretchPronto && player.stretchOk !== false && !studio.esperandoEsticador) {
         studio.esperandoEsticador = true;
@@ -374,11 +260,11 @@ function studioAplicaTom() {
   if (precisa && studio.esticador) {
     studio.esticador.parameters.get('pitchRatio').value = razao;
     master.connect(studio.esticador);
-    try { studio.esticador.disconnect(); } catch (e) { /* já solto */ }
+    try { studio.esticador.disconnect(); } catch (e) {  }
     studio.esticador.connect(ctx.destination);
   } else {
     if (studio.esticador) {
-      try { studio.esticador.disconnect(); } catch (e) { /* já solto */ }
+      try { studio.esticador.disconnect(); } catch (e) {  }
     }
     master.connect(ctx.destination);
   }
@@ -387,14 +273,6 @@ function studioAplicaTom() {
   }
 }
 
-/**
- * Velocidade nova SEM parar a música.
- *
- * Três passos: acerta o relógio (a posição de agora vira a nova
- * referência), muda o `playbackRate` do que já está soando, e reagenda só
- * o que AINDA NÃO começou — esse último estava marcado numa hora do
- * relógio calculada com a velocidade velha.
- */
 function studioMudaVelocidade(nova) {
   if (!studio.settings) return;
   const ctx = player.audioContext;
@@ -407,7 +285,7 @@ function studioMudaVelocidade(nova) {
     const pendentes = [];
     studio.sources.forEach((item) => {
       if (item.inicioCtx > ctx.currentTime + 0.02) {
-        try { item.fonte.stop(); } catch (e) { /* nem começou */ }
+        try { item.fonte.stop(); } catch (e) {  }
         pendentes.push(item);
       } else {
         item.fonte.playbackRate.value = nova;
@@ -420,23 +298,6 @@ function studioMudaVelocidade(nova) {
   if (typeof studioReiniciaMetronomo === 'function') studioReiniciaMetronomo();
 }
 
-// ---------------------------------------------------------------------
-// caminho de áudio de cada camada (vivo, montado uma vez)
-// ---------------------------------------------------------------------
-//
-//   fonte -> entrada(ganho) -> eq(3 bandas) -> saída -> master
-//                                                    -> envio de delay  -> delay -> master
-//                                                    -> envio de reverb -> convolver -> master
-//
-// Delay e reverb são ENVIOS, não série: o "mix" de cada um quer dizer
-// "quanto disso se ouve", e ligar o reverb não muda o que o delay faz.
-//
-// O caminho é montado inteiro de uma vez e fica vivo enquanto a faixa está
-// aberta — desligado quer dizer envio em zero, não nó ausente. É essa
-// escolha que deixa qualquer slider mudar o som SEM reagendar nada: antes,
-// mexer num controle remontava o grafo, e remontar o grafo é parar e
-// recomeçar a música.
-
 function studioMaster() {
   if (!studio.master) {
     studio.master = player.audioContext.createGain();
@@ -445,40 +306,38 @@ function studioMaster() {
   return studio.master;
 }
 
-/** Impulso sintético pro reverb: ruído com cauda que decai.
- *
- *  Nenhum arquivo de impulso pra baixar — `size` vira o tempo de cauda e
- *  `damping` faz o agudo morrer antes do grave (um filtro de um polo
- *  aplicado amostra por amostra), que é o que separa "sala pequena" de
- *  "igreja". */
-function studioImpulso(tamanho, abafamento, contexto) {
+function studioImpulso(tamanho, abafamento, contexto, largura = 100) {
   const ctx = contexto || player.audioContext;
-  const chave = `${ctx.sampleRate}:${Math.round(tamanho / 5) * 5}:${Math.round(abafamento / 5) * 5}`;
+  const abertura = Math.round(Math.max(0, Math.min(100, largura)) / 5) * 5;
+  const chave = `${ctx.sampleRate}:${Math.round(tamanho / 5) * 5}:${Math.round(abafamento / 5) * 5}:${abertura}`;
   if (studioImpulsos.has(chave)) return studioImpulsos.get(chave);
 
   const segundos = 0.25 + (Math.max(0, Math.min(100, tamanho)) / 100) * 3.75;
   const amostras = Math.max(1, Math.floor(ctx.sampleRate * segundos));
   const buffer = ctx.createBuffer(2, amostras, ctx.sampleRate);
-  // 0 = nada abafado (agudo inteiro), 1 = bem abafado
   const suavizacao = 0.05 + (Math.max(0, Math.min(100, abafamento)) / 100) * 0.9;
 
-  for (let canal = 0; canal < 2; canal++) {
-    const saida = buffer.getChannelData(canal);
-    let anterior = 0;
-    for (let i = 0; i < amostras; i++) {
-      const ruido = Math.random() * 2 - 1;
-      anterior += suavizacao * (ruido - anterior);
-      saida[i] = anterior * Math.pow(1 - i / amostras, 2.4);
-    }
+  const proprio = Math.sqrt(abertura / 100);
+  const comum = Math.sqrt(1 - abertura / 100);
+  const esquerda = buffer.getChannelData(0);
+  const direita = buffer.getChannelData(1);
+  let anteriorE = 0;
+  let anteriorD = 0;
+  for (let i = 0; i < amostras; i++) {
+    const meio = Math.random() * 2 - 1;
+    const ruidoE = comum * meio + proprio * (Math.random() * 2 - 1);
+    const ruidoD = comum * meio + proprio * (Math.random() * 2 - 1);
+    const queda = Math.pow(1 - i / amostras, 2.4);
+    anteriorE += suavizacao * (ruidoE - anteriorE);
+    anteriorD += suavizacao * (ruidoD - anteriorD);
+    esquerda[i] = anteriorE * queda;
+    direita[i] = anteriorD * queda;
   }
 
   studioImpulsos.set(chave, buffer);
   return buffer;
 }
 
-/** Monta o caminho de uma camada num contexto qualquer — o que toca aqui e
- *  o que vai pro arquivo na hora de salvar (OfflineAudioContext) usam
- *  ESTA função, pra o que se ouve e o que se grava não poderem divergir. */
 function studioMontaCanal(ctx, destino, ajustes) {
   const canal = {
     entrada: ctx.createGain(),
@@ -488,6 +347,7 @@ function studioMontaCanal(ctx, destino, ajustes) {
     delay: ctx.createDelay(2),
     retorno: ctx.createGain(),
     reverbSend: ctx.createGain(),
+    preDelay: ctx.createDelay(1),
     convolver: ctx.createConvolver(),
     analyser: ctx.createAnalyser ? ctx.createAnalyser() : null,
     irChave: null,
@@ -509,14 +369,14 @@ function studioMontaCanal(ctx, destino, ajustes) {
   canal.saida.connect(canal.delaySend);
   canal.delaySend.connect(canal.delay);
   canal.delay.connect(canal.retorno);
-  canal.retorno.connect(canal.delay);     // as repetições
+  canal.retorno.connect(canal.delay);
   canal.delay.connect(destino);
   canal.saida.connect(canal.reverbSend);
-  canal.reverbSend.connect(canal.convolver);
+  canal.reverbSend.connect(canal.preDelay);
+  canal.preDelay.connect(canal.convolver);
   canal.convolver.connect(destino);
 
   if (canal.analyser) {
-    // o espectro que o equalizador desenha é o DESTA camada, depois do EQ
     canal.analyser.fftSize = 2048;
     canal.analyser.smoothingTimeConstant = 0.75;
     canal.saida.connect(canal.analyser);
@@ -528,9 +388,6 @@ function studioMontaCanal(ctx, destino, ajustes) {
   return canal;
 }
 
-/** Escreve os ajustes nos nós. `tempo`/`rampa` existem porque na prévia a
- *  mudança é suave (senão estala a cada pixel arrastado) e na renderização
- *  o valor precisa valer desde a amostra zero. */
 function studioEscreveCanal(canal, ajustes, ctx, rampa) {
   if (!canal || !ajustes) return;
   const agora = ctx.currentTime;
@@ -548,16 +405,8 @@ function studioEscreveCanal(canal, ajustes, ctx, rampa) {
   const ganho = ajustes.muted ? 0 : (ajustes.gain == null ? 1 : ajustes.gain);
   escreve(canal.entrada.gain, ganho);
 
-  // Em bypass o ganho vai a zero e a curva fica reta, mas o AJUSTE continua
-  // guardado — é o que volta quando o bypass sai, e é o que precisa entrar
-  // no arquivo se a pessoa salvar com o bypass ligado por engano... ou
-  // melhor: se o bypass está ligado, ele vale TAMBÉM na renderização, senão
-  // o arquivo sairia diferente do que se estava ouvindo.
   SARAU_EQ_BANDAS.forEach((banda) => {
     escreve(canal.eq[banda.id].gain, ajustes.eq_bypass ? 0 : (eq[banda.id] || 0));
-    // a frequência também é ajuste da camada (a bolinha passeia pelo eixo);
-    // sem valor guardado, vale a de fábrica — é o que mantém uma camada
-    // salva antes disso soando igual ao que soava
     escreve(canal.eq[banda.id].frequency, eqHz[banda.id] || banda.hz);
   });
 
@@ -566,19 +415,17 @@ function studioEscreveCanal(canal, ajustes, ctx, rampa) {
   escreve(canal.retorno.gain, Math.min(0.9, (delay.feedback || 0) / 100));
   escreve(canal.reverbSend.gain, reverb.enabled ? (reverb.mix || 0) / 100 : 0);
 
-  // o impulso é caro de gerar: só refaz quando o par (tamanho, abafamento)
-  // muda de fato, e em passos de 5% — arrastar o slider geraria um buffer
-  // de segundos de ruído a cada pixel
   const tamanho = reverb.size == null ? 45 : reverb.size;
   const abafamento = reverb.damping == null ? 50 : reverb.damping;
-  const chaveIR = `${Math.round(tamanho / 5) * 5}:${Math.round(abafamento / 5) * 5}`;
+  const largura = reverb.width == null ? 80 : reverb.width;
+  escreve(canal.preDelay.delayTime, Math.min(0.2, (reverb.pre_delay_ms == null ? 20 : reverb.pre_delay_ms) / 1000));
+  const chaveIR = `${Math.round(tamanho / 5) * 5}:${Math.round(abafamento / 5) * 5}:${Math.round(largura / 5) * 5}`;
   if (canal.irChave !== chaveIR) {
     canal.irChave = chaveIR;
-    canal.convolver.buffer = studioImpulso(tamanho, abafamento, ctx);
+    canal.convolver.buffer = studioImpulso(tamanho, abafamento, ctx, largura);
   }
 }
 
-/** Os nós vivos de uma camada. Cria na primeira vez e reusa depois. */
 function studioCanal(clip) {
   const chave = String(clip.id);
   if (studioCanais.has(chave)) return studioCanais.get(chave);
@@ -588,9 +435,6 @@ function studioCanal(clip) {
   return canal;
 }
 
-/** Põe os ajustes da camada nos nós que já estão tocando, por rampa curta:
- *  saltar um ganho no meio de uma onda estala, e arrastar um slider é uma
- *  sucessão de saltos. */
 function studioAplicaCanal(clip) {
   const canal = studioCanais.get(String(clip.id));
   if (canal) studioEscreveCanal(canal, clip.settings, player.audioContext, 0.02);
@@ -608,23 +452,19 @@ function studioDescartaCanais() {
   studioCanais.forEach((canal) => {
     Object.values(canal).forEach((no) => {
       if (no && typeof no.disconnect === 'function') {
-        try { no.disconnect(); } catch (e) { /* já solto */ }
+        try { no.disconnect(); } catch (e) {  }
       }
     });
     Object.values(canal.eq || {}).forEach((filtro) => {
-      try { filtro.disconnect(); } catch (e) { /* já solto */ }
+      try { filtro.disconnect(); } catch (e) {  }
     });
   });
   studioCanais.clear();
 }
 
-// ---------------------------------------------------------------------
-// transporte
-// ---------------------------------------------------------------------
-
 function studioParaFontes() {
   studio.sources.forEach((item) => {
-    try { item.fonte.onended = null; item.fonte.stop(); } catch (e) { /* já parou */ }
+    try { item.fonte.onended = null; item.fonte.stop(); } catch (e) {  }
   });
   studio.sources = [];
 }
@@ -635,9 +475,6 @@ function studioPosicao() {
     + (player.audioContext.currentTime - studio.startCtxTime) * studioVelocidade();
 }
 
-/** Agenda UM trecho de UMA camada. `t0` é a hora do relógio em que a
- *  posição `inicio` (musical) acontece; a velocidade é o que traduz uma
- *  na outra. */
 function studioAgenda(clip, parte, t0, inicio) {
   if (!clip.buffer || !clip.settings) return;
   const ctx = player.audioContext;
@@ -679,8 +516,6 @@ function studioTocar(de) {
   studio.startCtxTime = t0;
   studio.startAt = inicio;
   studio.position = inicio;
-  // a grade do metrônomo é recontada a partir daqui: depois de um seek, o
-  // que já estava agendado é de outro trecho da música
   if (typeof studioReiniciaMetronomo === 'function') studioReiniciaMetronomo();
   studioRelogio();
   studioPintaTransporte();
@@ -697,18 +532,10 @@ function studioPausar() {
   studioDesenha();
 }
 
-/** Reagenda o que está tocando SEM mexer na posição. Só pra mudança que o
- *  grafo vivo não dá conta sozinho — um corte novo, uma camada a mais.
- *  Slider nenhum passa por aqui: esses mudam o nó direto. */
 function studioReagenda() {
   if (studio.playing) studioTocar(studioPosicao());
 }
 
-/** Um quadro por vez: move o cursor, colhe o pico do microfone enquanto
- *  grava e, no fim, volta pro começo — dentro do Studio a faixa roda em
- *  loop, porque quem está editando ouve o mesmo trecho muitas vezes
- *  seguidas e parar a cada volta só custava um clique a mais. Gravando,
- *  não: o take precisa poder passar do fim pra crescer a faixa. */
 function studioRelogio() {
   cancelAnimationFrame(studio.quadro);
   studio.quadro = requestAnimationFrame(function passo() {
@@ -720,11 +547,9 @@ function studioRelogio() {
 
     if (studio.playing && pos >= total && !studio.recording) {
       if (total > STUDIO_LOOP_MINIMO_S) {
-        // `studioTocar` reagenda tudo e chama este relógio de novo
         studioTocar(0);
         return;
       }
-      // faixa vazia (ou curta demais pra repetir): para, como antes
       studio.playing = false;
       studio.position = 0;
       studioParaFontes();

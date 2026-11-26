@@ -28,9 +28,13 @@
   {% include "rooms/partials/modals/_room_settings.html" %}
   {% include "rooms/partials/modals/_profile.html" %}
   {% include "rooms/partials/menus/_queue.html" %}
+  {% include "rooms/partials/menus/_queue_track.html" %}
   {% include "rooms/partials/modals/_join_other_room.html" %}
   {% include "rooms/partials/modals/_rename.html" %}
   {% include "rooms/partials/modals/_confirm.html" %}
+  {% include "rooms/partials/modals/_participants.html" %}
+  {% include "rooms/partials/modals/_move_track.html" %}
+  {% include "rooms/partials/modals/_studio_picker.html" %}
   {% include "rooms/partials/modals/_cover.html" %}
   {% include "rooms/partials/menus/_cover_options.html" %}
   {% include "rooms/partials/room/_floating_player.html" %}
@@ -38,13 +42,13 @@
 {% endblock %}
 
 {% block scripts %}
+  <script src="{% static_v 'js/pages/recorder.js' %}"></script>
   <script src="{% static_v 'js/pages/home.js' %}"></script>
   <script src="{% static_v 'js/audio/player.js' %}"></script>
 
   {% include "rooms/partials/room/_context.html" %}
   {# análise musical (BPM/tonalidade) usada pelo modal de informações #}
   <script src="{% static_v 'js/audio/analysis.js' %}"></script>
-  <script src="{% static_v 'js/audio/effects.js' %}"></script>
   <script src="{% static_v 'js/audio/ambient.js' %}"></script>
   {% include "rooms/partials/room/_scripts.html" %}
   <script src="{% static_v 'js/modals/profile.js' %}"></script>

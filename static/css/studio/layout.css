@@ -1,22 +1,7 @@
-/* =========================================================================
-   Studio (modal próprio, aberto pelo menu da faixa)
-   =========================================================================
-   Gravar por cima da faixa, cortar trechos e aplicar efeitos POR CAMADA.
-   No desktop são duas colunas: a onda e o transporte de um lado, as
-   camadas e os efeitos do outro — assim o que se escuta e o que se ajusta
-   ficam à vista ao mesmo tempo, sem rolagem no meio do trabalho. Abaixo de
-   860px vira uma coluna só, na mesma ordem.
-   ====================================================================== */
-
-/* Um tamanho só. O painel não cresce nem encolhe: é o mesmo retângulo em
-   toda abertura e em toda aba, porque um modal que muda de altura embaixo
-   do cursor faz o próximo clique cair em outro lugar. */
 .modal-card.studio-card {
   width: 100%;
   max-width: 920px;
-  /* toda a altura que o overlay oferece (ele reserva 20px de cada lado).
-     O `92vh` de antes deixava uma faixa de tela sobrando e mesmo assim
-     fazia o painel ganhar barra de rolagem numa janela baixa. */
+
   max-height: calc(100vh - 40px);
   text-align: left;
   padding: 20px 22px 22px;
@@ -24,8 +9,6 @@
   overscroll-behavior: contain;
 }
 
-/* a linha de erro só ocupa espaço quando há erro: vazia, ela empurrava o
-   fim do modal pra baixo e deixava uma faixa sobrando embaixo do painel */
 #studioError:empty {
   display: none;
 }
@@ -44,13 +27,10 @@
   min-width: 0;
 }
 
-/* a coluna da capa some por completo quando "Mostrar capa" está desligada:
-   um quadro vazio continuaria ocupando 400px da tela */
 .room-sidebar.is-hidden {
   display: none;
 }
 
-/* --- cabeçalho: Cancelar / Studio / Salvar ----------------------------- */
 .studio-head {
   display: flex;
   align-items: center;
@@ -90,7 +70,6 @@
   background: rgba(255, 255, 255, 0.14);
 }
 
-/* amarelo só no "Salvar": é a única ação do painel que sai do navegador */
 .studio-btn.is-save {
   background: var(--sarau-playhead);
   color: #1a1a1a;
@@ -112,14 +91,12 @@
   min-width: 0;
 }
 
-/* botões curtos, da altura dos de zoom, lado a lado */
 .studio-cut-actions .studio-btn {
   height: 32px;
   padding: 0 14px;
   white-space: nowrap;
 }
 
-/* --- identificação da faixa -------------------------------------------- */
 .studio-track {
   text-align: center;
 }
@@ -128,9 +105,7 @@
   margin: 0;
   font-size: 18px;
   font-weight: 700;
-  /* o título é o campo de renomear (mesmo gesto do nome da sala): o
-     inline-block faz o realce abraçar o texto em vez de virar uma barra
-     da largura da coluna */
+
   display: inline-block;
   max-width: 100%;
   outline: none;
@@ -162,13 +137,7 @@
   color: var(--text);
 }
 
-/* --- a onda ------------------------------------------------------------ */
-/* O respiro é do PALCO, não do desenho: com a onda colada nas bordas, o
-   pico mais alto encostava na moldura e parecia cortado. O canvas mede a
-   si mesmo, então o padding daqui já entra em todas as contas de pixel
-   por segundo — não há uma segunda margem escondida no JavaScript. */
 .studio-stage {
-  /* sem caixa: a onda vai de ponta a ponta, com a régua em cima */
   position: relative;
   overflow: hidden;
 }
@@ -176,16 +145,15 @@
 .studio-wave {
   display: block;
   width: 100%;
-  height: 168px;          /* 18px de régua + 150px de onda */
-  cursor: text;          /* o gesto principal aqui é selecionar um trecho */
+  height: 168px;
+  cursor: text;
   touch-action: none;
+  /* sombreamento nas pontas, como a onda do modal de gravação */
+  -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.45) 0%, #000 9%, #000 91%, rgba(0, 0, 0, 0.45) 100%);
+  mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.45) 0%, #000 9%, #000 91%, rgba(0, 0, 0, 0.45) 100%);
 }
 
-/* O tempo preciso fica sobre o cursor; algarismos de largura fixa evitam
-   que os centésimos façam o relógio saltar durante a reprodução. */
 .studio-clock {
-  /* por cima da régua do canvas (STUDIO_REGUA em timeline.js), nos vãos
-     que ela deixa no centro e na direita */
   position: absolute;
   inset: 0 0 auto 0;
   height: 18px;
@@ -218,20 +186,15 @@
   font-weight: 600;
 }
 
-/* a dica vira instrução quando há uma seleção esperando o Delete */
 #studioHint.is-armed {
   color: var(--sarau-playhead);
 }
 
-/* --- transporte -------------------------------------------------------- */
 .studio-transport {
   display: flex;
   align-items: center;
   gap: 8px;
-  /* Pé da coluna, colado no fundo: o fim destes botões é a mesma linha
-     em que termina o painel de efeitos à direita (o equalizador desce
-     até ela). A legenda que ficava embaixo dos efeitos saiu, e com ela a
-     folga de 26px que este padding compensava. */
+
   margin-top: auto;
   padding: 12px 0 0;
   border-top: 1px solid var(--border);
@@ -264,9 +227,6 @@
   color: var(--bg);
 }
 
-/* Metrônomo: fica no amarelo do cursor quando ligado, porque é a mesma
-   coisa que o cursor marca — o tempo. Sem BPM detectado ele apaga em vez
-   de sumir: o lugar continua ali, e a faixa pode ser analisada depois. */
 .studio-icon-btn.is-metro.is-on {
   background: var(--sarau-playhead);
   color: #1a1a1a;
@@ -307,7 +267,6 @@
   background: rgba(239, 68, 68, 0.26);
 }
 
-/* gravando: o círculo vira quadrado (parar), sem trocar o ícone no DOM */
 .studio-rec-btn.is-recording {
   background: #ef4444;
   animation: studio-pisca 1.4s ease-in-out infinite;
@@ -324,19 +283,724 @@
   50% { filter: brightness(0.7); }
 }
 
-/* tom/BPM diferentes do original (Speed ou Pitch mexidos): o chip ganha
-   um contorno, pra ficar claro que é o valor ALTERADO, não o medido */
 .studio-chip.is-changed {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 35%, transparent);
 }
 
-/* Speed, Pitch e Varispeed (a música inteira) moram na coluna da onda,
-   logo acima do transporte. Ela é que desce até o fundo (margin-top:
-   auto) e o transporte vem colado nela, pelo mesmo vão da coluna. */
 .studio-mistura {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 6px;
   margin-top: auto;
 }
 .studio-mistura + .studio-transport { margin-top: 0; }
+
+.studio-mic-menu {
+  position: fixed;
+  z-index: 210;
+  min-width: 240px;
+  max-width: min(340px, calc(100vw - 24px));
+  transform-origin: bottom right;
+}
+
+.studio-mic-titulo {
+  margin: 4px 10px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-faint);
+}
+
+.studio-mic-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.studio-mic-menu .studio-mic-lista button svg {
+  flex-shrink: 0;
+}
+
+.studio-mic-nome {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-mic-check {
+  visibility: hidden;
+  color: var(--sarau-playhead);
+}
+
+.studio-mic-lista [aria-checked="true"] .studio-mic-check {
+  visibility: visible;
+}
+
+.studio-mic-lista button:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+}
+
+.studio-mic-aviso {
+  margin: 0;
+  padding: 10px;
+  font-size: 13px;
+  color: var(--text-faint);
+}
+
+.studio-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.studio-head-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.studio-head-icon:hover,
+.studio-head-icon[aria-expanded="true"] {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.studio-mic-config {
+  position: fixed;
+  z-index: 210;
+  width: min(300px, calc(100vw - 24px));
+  box-sizing: border-box;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: #191919;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  transform-origin: top right;
+  animation: sarau-pop-in 0.16s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.studio-mic-config[hidden] {
+  display: none;
+}
+
+html[data-theme="light"] .studio-mic-config {
+  background: var(--surface);
+  box-shadow: 0 12px 36px rgba(30, 35, 50, 0.12);
+}
+
+.studio-mic-config-titulo {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.studio-mic-config-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.studio-mic-config-rotulo {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+
+.studio-mic-select-caixa {
+  position: relative;
+}
+
+.studio-mic-select-seta {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  color: var(--text-dim);
+  pointer-events: none;
+}
+
+.studio-mic-select {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 40px;
+  padding: 0 36px 0 12px;
+  border: none;
+  outline: none;
+  box-shadow: none;
+  border-radius: 10px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.studio-mic-select:focus-visible {
+  box-shadow: 0 0 0 2px var(--text-dim);
+}
+
+.studio-mic-select:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.studio-mic-select option {
+  background: #242424;
+  color: var(--text);
+}
+
+html[data-theme="light"] .studio-mic-select option {
+  background: var(--surface);
+}
+
+.studio-mic-nivel-linha {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 14px;
+}
+
+.studio-mic-nivel {
+  display: flex;
+  gap: 2px;
+}
+
+.studio-mic-nivel span {
+  width: 4px;
+  height: 12px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.studio-mic-nivel span.is-on { background: #22c55e; }
+.studio-mic-nivel span:nth-child(n+7).is-on { background: #eab308; }
+.studio-mic-nivel span:nth-child(n+9).is-on { background: #ef4444; }
+
+html[data-theme="light"] .studio-mic-nivel span:not(.is-on) {
+  background: rgba(0, 0, 0, 0.12);
+}
+
+.studio-mic-nivel-texto {
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
+
+.studio-mic-config-linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.studio-mic-config-linha .sarau-switch {
+  flex-shrink: 0;
+}
+
+.studio-conjunto {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 16px;
+  width: 100%;
+  max-width: 920px;
+  max-height: calc(100vh - 40px);
+  min-height: 0;
+}
+
+.studio-conjunto:has(> .studio-notes:not([hidden]):not(.is-folha)) {
+  max-width: 1266px;
+}
+
+.studio-conjunto > .modal-card.studio-card {
+  flex: 1 1 920px;
+  min-width: 0;
+}
+
+.studio-notes {
+  position: relative;
+  flex: 0 0 330px;
+  min-height: 480px;
+  background: #191919;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  animation: modal-in 0.16s ease;
+  text-align: left;
+  overflow: hidden;
+}
+
+.studio-notes[hidden] {
+  display: none;
+}
+
+.modal-overlay.is-closing .studio-notes {
+  animation: sarau-modal-out 0.14s ease forwards;
+}
+
+.studio-notes-corpo {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 16px 22px;
+  gap: 14px;
+}
+
+/* acompanha o respiro de cima do Studio na tela média (16px em `effects.css`): cabeçalhos e fios na mesma linha */
+@media (min-width: 861px) and (min-height: 701px) and (max-height: 780px) {
+  .studio-notes-corpo { padding-top: 16px; }
+}
+
+.studio-notes-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 51px;
+  padding-bottom: 14px;
+  margin-bottom: 2px;
+  border-bottom: 1px solid var(--border);
+}
+
+.studio-notes-titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+}
+
+.studio-notes-titulo h4 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.studio-notes-pessoas {
+  display: flex;
+  margin-left: auto;
+}
+
+.studio-notes-pessoas .studio-notes-avatar + .studio-notes-avatar {
+  margin-left: -6px;
+}
+
+.studio-notes-avatar {
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: hsl(var(--avatar-hue, 220) 38% 34%);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  user-select: none;
+}
+
+.studio-notes-avatar.is-pequeno {
+  width: 22px;
+  height: 22px;
+  font-size: 8px;
+  box-shadow: 0 0 0 2px #191919;
+}
+
+.studio-notes-bloco {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.studio-notes-bloco:first-of-type {
+  flex: 0 0 auto;
+}
+
+.studio-notes-bloco.is-conversa {
+  flex: 1 1 auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.studio-notes-rotulo {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.studio-tarefas {
+  list-style: none;
+  margin: 0 -10px 0 0;
+  padding: 0 10px 0 0;
+  max-height: clamp(66px, 22vh, 170px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.studio-tarefas,
+.studio-conversa {
+  scrollbar-gutter: stable;
+}
+
+.studio-tarefas::-webkit-scrollbar,
+.studio-conversa::-webkit-scrollbar {
+  width: 6px;
+}
+
+.studio-tarefas::-webkit-scrollbar-button,
+.studio-conversa::-webkit-scrollbar-button {
+  display: none;
+  height: 0;
+}
+
+.studio-tarefas::-webkit-scrollbar-track,
+.studio-conversa::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.studio-tarefas::-webkit-scrollbar-thumb,
+.studio-conversa::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.studio-tarefas:hover::-webkit-scrollbar-thumb,
+.studio-conversa:hover::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .studio-tarefas,
+  .studio-conversa {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+  }
+}
+
+html[data-theme="light"] .studio-tarefas::-webkit-scrollbar-thumb,
+html[data-theme="light"] .studio-conversa::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.12);
+}
+
+html[data-theme="light"] .studio-tarefas:hover::-webkit-scrollbar-thumb,
+html[data-theme="light"] .studio-conversa:hover::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.24);
+}
+
+.studio-tarefa {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 8px;
+}
+
+.studio-tarefa label {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 6px 4px;
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: var(--text);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.studio-tarefa input[type="checkbox"] {
+  -webkit-appearance: none;
+  appearance: none;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  border: 1.5px solid var(--text-faint);
+  border-radius: 5px;
+  background: transparent center / 11px 11px no-repeat;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.studio-tarefa input[type="checkbox"]:hover {
+  border-color: var(--text-dim);
+}
+
+.studio-tarefa input[type="checkbox"]:checked {
+  border-color: var(--text);
+  background-color: var(--text);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23191919' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E");
+}
+
+.studio-tarefa input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+html[data-theme="light"] .studio-tarefa input[type="checkbox"]:checked {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E");
+}
+
+.studio-tarefa.is-feita label span {
+  color: var(--text-faint);
+  text-decoration: line-through;
+}
+
+.studio-tarefa-apagar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-faint);
+  opacity: 0;
+  cursor: pointer;
+}
+
+.studio-tarefa:hover .studio-tarefa-apagar,
+.studio-tarefa-apagar:focus-visible {
+  opacity: 1;
+}
+
+.studio-tarefa-apagar:hover {
+  color: var(--text);
+}
+
+.studio-notes-mini {
+  align-self: flex-start;
+  padding: 5px 10px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.studio-notes-mini:hover {
+  color: var(--text);
+  border-color: var(--text-faint);
+}
+
+.studio-notes-mini[hidden],
+.studio-tarefa-nova[hidden] {
+  display: none;
+}
+
+.studio-tarefa-nova input,
+.studio-mensagem input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font: inherit;
+  font-size: 13.5px;
+}
+
+.studio-tarefa-nova input:focus,
+.studio-mensagem input:focus {
+  outline: none;
+  border-color: var(--border);
+}
+
+.studio-conversa {
+  list-style: none;
+  margin: 0 -10px 0 0;
+  padding: 0 10px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.studio-mensagem-item {
+  display: flex;
+  gap: 10px;
+}
+
+.studio-mensagem-item > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.studio-mensagem-item .studio-tarefa-apagar {
+  margin-top: -2px;
+}
+
+.studio-mensagem-item:hover .studio-tarefa-apagar {
+  opacity: 1;
+}
+
+.studio-notes:focus {
+  outline: none;
+}
+
+.studio-mensagem-autor {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 2px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.studio-mensagem-autor time {
+  font-size: 11.5px;
+  color: var(--text-faint);
+}
+
+.studio-mensagem-texto {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--text-dim);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.studio-notes-vazio {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-faint);
+}
+
+.studio-notes-vazio[hidden] {
+  display: none;
+}
+
+.studio-mensagem {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+}
+
+.studio-mensagem-campo {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+/* mesma altura dos botões da barra de baixo do Studio */
+.studio-mensagem-campo input {
+  height: 44px;
+  padding-right: 62px;
+  border-radius: var(--radius-md);
+}
+
+.studio-mensagem-conta {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  transform: translateY(-50%);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-faint);
+  pointer-events: none;
+}
+
+.studio-mensagem button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--text);
+  color: #191919;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.studio-mensagem button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.studio-head-icon[aria-pressed="true"] {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.studio-notes.is-folha {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 205;
+  height: min(75dvh, 560px);
+  min-height: 0;
+  max-width: 520px;
+  margin: 0 auto;
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.5);
+  animation: sarau-notes-sobe 0.2s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+@keyframes sarau-notes-sobe {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+html[data-theme="light"] .studio-notes {
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgba(30, 35, 50, 0.1);
+}
+
+html[data-theme="light"] .studio-notes-avatar.is-pequeno {
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+html[data-theme="light"] .studio-head-icon[aria-pressed="true"] {
+  background: rgba(0, 0, 0, 0.07);
+}
+
+html[data-theme="light"] .studio-tarefa-nova input,
+html[data-theme="light"] .studio-mensagem input {
+  background: #fff;
+}
+
+html[data-theme="light"] .studio-mensagem button {
+  color: #fff;
+}

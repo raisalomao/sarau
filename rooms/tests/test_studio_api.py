@@ -14,17 +14,8 @@ User = get_user_model()
 
 
 class StudioTests(TestCase):
-    """O Studio: quem entra, o que se grava por cima e o que o "Salvar"
-    guarda de verdade.
-
-    A regra que mais importa aqui é de permissão: a aba some pro convidado
-    quando "Permitir colaboração de studio" está desligada, mas o que vale
-    é o servidor recusar — esconder um botão nunca foi segurança.
-
-    MEDIA_ROOT numa pasta temporária pelo mesmo motivo da capa: as camadas
-    são arquivos de áudio de verdade, e sem isso cada rodada de teste
-    deixava takes dentro de `media/studio` do projeto.
-    """
+    """Studio: permissão checada no servidor, gravações e o que o "Salvar" guarda.
+    MEDIA_ROOT temporário para não deixar takes em `media/studio`."""
 
     @classmethod
     def tearDownClass(cls):
@@ -139,10 +130,7 @@ class StudioTests(TestCase):
         self.assertEqual(base['eq'], {'low': 0.0, 'mid': 0.0, 'high': 0.0})
 
     def test_cortes_que_se_tocam_viram_um_corte_so(self):
-        """O corte é feito com o mouse, então chega bagunçado: repetido,
-        invertido, encavalado. Fundir o que se toca é o que mantém simples
-        a verdade do outro lado — o que sobra são os intervalos ENTRE os
-        cortes, e é isso que o navegador agenda."""
+        """Cortes chegam bagunçados e são fundidos; o navegador agenda os intervalos entre eles."""
         from rooms.services.studio import sanitize_cuts
 
         self.assertEqual(
@@ -154,9 +142,7 @@ class StudioTests(TestCase):
              {'start_ms': 8000, 'end_ms': 9000}])
 
     def test_cortar_nao_encurta_a_faixa(self):
-        """O trecho apagado vira silêncio e o resto fica onde estava.
-        Empurrar o que vem depois tiraria do lugar as camadas gravadas
-        contra aquele instante."""
+        """Trecho apagado vira silêncio sem deslocar o restante."""
         js = js_da_sala()
         self.assertIn('function studioSegmentos(clip)', js)
         trecho = js.split('function studioSegmentos(clip)', 1)[1].split('\n}', 1)[0]
@@ -172,7 +158,7 @@ class StudioTests(TestCase):
             'speed': 99, 'pitch_semitones': -500,
             'base': {'gain': 50, 'fx': {
                 'delay': {'time_ms': 999999, 'feedback': 400, 'mix': 900},
-                'reverb': {'size': 'nada', 'damping': -80},
+                'reverb': {'size': 'nada', 'damping': -80, 'pre_delay_ms': 5000, 'width': -3},
             }},
         })
         ajustes = resp.json()['settings']
@@ -184,6 +170,8 @@ class StudioTests(TestCase):
         self.assertEqual(ajustes['base']['fx']['delay']['mix'], 100)
         self.assertEqual(ajustes['base']['fx']['reverb']['size'], 45.0)
         self.assertEqual(ajustes['base']['fx']['reverb']['damping'], 0.0)
+        self.assertEqual(ajustes['base']['fx']['reverb']['pre_delay_ms'], 200.0)
+        self.assertEqual(ajustes['base']['fx']['reverb']['width'], 0.0)
 
     def test_corte_invertido_e_endireitado(self):
         """Arrastar o mouse da direita pra esquerda seleciona o mesmo
@@ -215,9 +203,7 @@ class StudioTests(TestCase):
         self.assertTrue(camadas[0]['audio_url'])
 
     def test_a_faixa_original_continua_intacta(self):
-        """O Studio não reescreve o arquivo: o que se guarda é a receita.
-        É isso que permite a mesma faixa ter um sarau diferente em cada
-        sala — e permite desfazer tudo apagando a sessão."""
+        """O Studio guarda a receita, não reescreve o arquivo."""
         self.client.force_login(self.host)
         antes = self.track.file.name
         self.client.post(f'/api/rooms/{self.room.id}/studio-layers/', {
@@ -253,9 +239,7 @@ class StudioTests(TestCase):
         self.assertFalse(caminho.exists())
 
     def test_tirar_a_faixa_da_sala_descarta_o_studio(self):
-        """A receita só faz sentido enquanto a faixa está na sala — e o
-        take ficaria no disco pra sempre, preso a uma sessão que ninguém
-        mais consegue abrir."""
+        """A sessão é removida quando a faixa sai da sala."""
         from rooms.models import StudioLayer, StudioSession
         from rooms.services.studio import discard_sessions
 
@@ -275,10 +259,7 @@ class StudioTests(TestCase):
     # --- a interface --------------------------------------------------
 
     def test_o_studio_e_um_item_do_menu_da_faixa(self):
-        """Editar é sobre AQUELA faixa, não sobre a sala — por isso o
-        Studio mora nos três pontinhos da faixa, e não em Personalizar.
-        Nasce escondido: o host sempre o vê, o convidado só com a
-        colaboração ligada."""
+        """O Studio fica no menu da faixa; o host sempre o vê, o convidado só com colaboração."""
         self.client.force_login(self.host)
         html = self.client.get(f'/rooms/{self.room.id}/').content.decode()
         trecho = html.split('id="trackMenuStudio"', 1)[1].split('>', 1)[0]
@@ -291,9 +272,7 @@ class StudioTests(TestCase):
         self.assertIn('IS_HOST || !!STUDIO_COLLAB', js)
 
     def test_editar_tira_do_sincronismo_da_sala(self):
-        """Ninguém edita uma música que a mão de outra pessoa está
-        arrastando: abrir o Studio desliga o player local do transporte
-        compartilhado, e fechar devolve."""
+        """Abrir o Studio desliga o player local do transporte compartilhado; fechar devolve."""
         js = js_da_sala()
         abre = js.split('async function abreStudio(trackId)', 1)[1].split('\n}', 1)[0]
         self.assertIn('player.detachRoom()', abre)
@@ -339,9 +318,7 @@ class StudioTests(TestCase):
         self.assertNotIn('id="studioLoopBtn"', html)
 
     def test_mexer_num_slider_nao_para_a_musica(self):
-        """O caminho de áudio de cada camada é montado UMA vez e fica vivo:
-        o slider escreve no nó que já está tocando. Remontar o grafo era
-        parar e recomeçar a música a cada pixel arrastado."""
+        """O grafo de cada camada é montado uma vez; o slider altera o nó já tocando."""
         js = js_da_sala()
         ajustou = js.split('function studioAjustou(clip)', 1)[1].split('\n}', 1)[0]
         self.assertIn('studioAplicaCanal(clip)', ajustou)
@@ -367,18 +344,7 @@ class StudioTests(TestCase):
         self.assertIn('fonte.connect(canal.entrada)', js)
 
     def test_o_eco_e_uma_escolha_e_nao_um_padrao(self):
-        """Esta decisão já foi virada duas vezes, e o registro importa.
-
-        Primeiro o cancelamento estava DESLIGADO e a faixa que tocava
-        voltava pelo microfone, entrando dentro do take. Ligá-lo resolveu
-        isso e criou o problema oposto: o cancelador do navegador é
-        processamento de chamada de voz, e a camada passou a sair abafada.
-
-        Os dois lados são reais e dependem de um fato que o navegador não
-        tem como saber — se há um fone na cabeça de quem grava. Por isso
-        virou interruptor, com a qualidade como padrão. Ver
-        StudioCancelarEcoTests.
-        """
+        """Cancelamento de eco é interruptor, com a qualidade como padrão (ver StudioCancelarEcoTests)."""
         js = js_da_sala()
         self.assertIn('echoCancellation: eco', js)
         # nada de valor fixo escondido em algum canto
@@ -387,9 +353,7 @@ class StudioTests(TestCase):
         self.assertIn('autoGainControl: true', js)
 
     def test_a_gravacao_entra_no_meio_do_estereo(self):
-        """Entrada estéreo com o microfone num lado só era uma camada que
-        se ouvia só de um lado. A captura usa o formato nativo do dispositivo
-        e `studioParaMono` centraliza o take após a decodificação."""
+        """A captura usa o formato nativo e `studioParaMono` centraliza o take."""
         js = js_da_sala()
         self.assertIn('buffer = studioParaMono(buffer)', js)
         self.assertIn('function studioParaMono(buffer)', js)
@@ -400,13 +364,7 @@ class StudioTests(TestCase):
 
 
 class StudioSubstituiAFaixaTests(TestCase):
-    """"Salvar" no Studio REGRAVA a faixa da sala.
-
-    É a única ação destrutiva do app — o áudio anterior não volta — e por
-    isso é a única que pergunta antes. Depois da troca a receita é jogada
-    fora: cortes, camadas e efeitos agora estão dentro do arquivo, e
-    mantê-la faria o Studio aplicar tudo de novo por cima.
-    """
+    """"Salvar" regrava a faixa (única ação destrutiva, com confirmação) e descarta a receita."""
 
     @classmethod
     def tearDownClass(cls):
@@ -442,7 +400,7 @@ class StudioSubstituiAFaixaTests(TestCase):
         corpo.update(extra)
         return self.client.post(f'/api/rooms/{self.room.id}/studio-render/', corpo)
 
-    def test_a_mistura_vira_o_arquivo_da_faixa(self):
+    def test_a_edicao_vira_o_arquivo_da_faixa(self):
         antigo = self.track.file.name
         resp = self._render()
         self.assertEqual(resp.status_code, 200)
@@ -528,9 +486,7 @@ class StudioSubstituiAFaixaTests(TestCase):
         self.assertIn('Substituir a faixa?', trecho)
 
     def test_o_que_se_ouve_e_o_que_se_grava(self):
-        """A mistura é renderizada com o MESMO montador de canal da prévia.
-        Dois caminhos diferentes deixariam o arquivo salvo divergir do que
-        a pessoa ouviu — o erro mais caro de um editor de áudio."""
+        """A mixagem usa o mesmo montador de canal da prévia, para o arquivo soar como o ouvido."""
         js = js_da_sala()
         render = js.split('async function studioRenderiza()', 1)[1].split('\n}', 1)[0]
         self.assertIn('OfflineAudioContext', render)

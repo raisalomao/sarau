@@ -7,17 +7,11 @@ from django.db import models
 # sem caracteres ambíguos (0/O, 1/I) pra facilitar digitar o código de convite
 CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 
-# Teto do limite de convidados. Não é um número mágico: acima disso a
-# sincronização por WebSocket deixa de ser confortável num processo só, e o
-# controle na interface (um slider) perde a precisão.
+# Teto do limite de convidados (sincronização confortável num processo só).
 MAX_GUEST_LIMIT = 100
 
 
-# Os modelos do Studio têm um campo chamado `settings` (a receita em JSON),
-# e dentro do corpo da classe esse nome passa a valer no lugar do
-# `django.conf.settings` importado acima — `settings.AUTH_USER_MODEL` virava
-# um AttributeError num JSONField. Um apelido de módulo resolve sem
-# depender da ordem em que os campos são declarados.
+# Apelido evita que o campo `settings` do Studio esconda o `django.conf.settings` no corpo da classe.
 USER_MODEL = settings.AUTH_USER_MODEL
 
 
@@ -37,9 +31,8 @@ class Room(models.Model):
     is_pinned = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
-    # --- regras da sala (modal de configurações) -------------------------
-    # Quantos CONVIDADOS cabem, sem contar o host — é assim que a pessoa
-    # pensa ("convidei 10"), e evita a dúvida de se ela mesma ocupa uma vaga.
+    # --- regras da sala (modal de configurações) ---
+    # Quantos convidados cabem, sem contar o host.
     guest_limit = models.PositiveIntegerField(default=MAX_GUEST_LIMIT)
 
     # Teto de faixas na sala. Nulo = sem teto: o campo é opcional de
@@ -52,64 +45,35 @@ class Room(models.Model):
     # Libera a compensação manual de atraso apenas no aparelho do convidado.
     guests_can_adjust_sync = models.BooleanField(default=False)
 
-    # "Permitir exportar faixas": ligado, qualquer pessoa da sala baixa o
-    # arquivo de qualquer faixa. Desligado, só o host — quem subiu já tem
-    # o arquivo, então o que isto controla é o acesso ao dos OUTROS.
+    # "Permitir exportar faixas": ligado, qualquer membro baixa qualquer faixa; desligado, só o host.
     guests_can_export_tracks = models.BooleanField(default=False)
 
     # "Permitir renomear faixas": ligado, qualquer pessoa da sala muda o
     # título de qualquer faixa (o nome é da sala, não do arquivo).
     guests_can_rename_tracks = models.BooleanField(default=False)
 
-    # "Permitir substituir faixas": ligado, qualquer pessoa da sala arrasta
-    # uma música por cima de outra e troca o ARQUIVO dela.
-    #
-    # É separada da colaboração de studio de propósito, mesmo as duas
-    # trocando os bytes de uma faixa: no Studio a pessoa entra, ouve, edita
-    # e confirma num botão "Salvar"; aqui é um gesto de meio segundo que
-    # descarta a gravação de outra pessoa. Quem topa a primeira não
-    # necessariamente topa a segunda.
+    # "Permitir substituir faixas": qualquer membro troca o arquivo de uma faixa por arraste.
+    # Separada da colaboração de studio por ser um gesto rápido e destrutivo.
     guests_can_replace_tracks = models.BooleanField(default=False)
 
-    # "Permitir colaboração de studio": ligado, qualquer pessoa da sala pode
-    # abrir o Studio e mexer em qualquer faixa (gravar por cima, cortar,
-    # aplicar efeitos). Desligado, a aba "Studio" só existe pro host — que
-    # enxerga a aba sempre, independente deste valor.
+    # "Permitir colaboração de studio": qualquer membro edita no Studio; o host sempre vê a aba.
     studio_collab_enabled = models.BooleanField(default=False)
 
-    # "Deixar as pessoas mudarem o som": ligado, qualquer pessoa da sala
-    # troca a faixa que está tocando (clicar numa música, avançar, voltar).
-    # Desligado, só o host (e quem recebeu o controle) troca — os outros
-    # continuam SUBINDO músicas e enfileirando, só não passam a faixa.
-    #
-    # Nasce LIGADA, ao contrário das outras permissões: pular faixa sempre
-    # foi liberado pra qualquer membro, e uma sala que já existia não pode
-    # amanhecer com os convidados travados sem o host ter pedido.
+    # "Deixar as pessoas mudarem o som": qualquer membro troca a faixa tocando.
+    # Nasce ligada para não travar convidados de salas já existentes.
     guests_can_change_tracks = models.BooleanField(default=True)
 
-    # "Mostrar capa": desligado, a sala esconde a capa grande da lateral
-    # (a miniatura do player flutuante continua, senão o tocador fica sem
-    # referência visual nenhuma).
+    # "Mostrar capa": esconde a capa grande da lateral (a miniatura do player continua).
     show_cover = models.BooleanField(default=True)
 
-    # "Aura Music Sync": a auréola de cor que respira atrás da capa,
-    # tirada da tonalidade, do andamento e da energia do que está tocando
-    # (ver static/js/audio/ambient.js). Nasce LIGADA — é como a sala foi
-    # desenhada — mas é um efeito de movimento contínuo, e quem prefere um
-    # fundo parado (ou está numa máquina fraca) precisa de um interruptor.
-    # É regra da sala, como "Mostrar capa": vale pra todo mundo nela.
+    # "Aura Music Sync": auréola de cor que reage à música (ver static/js/audio/ambient.js); regra da sala.
     aura_music_sync = models.BooleanField(default=True)
 
-    # "Mostrar ícone dos participantes": o avatar com as iniciais de quem
-    # subiu cada faixa, ao lado do menu dela. Desligado, a lista fica só
-    # com número, título e data. É regra da sala, como "Mostrar capa".
+    # "Mostrar ícone dos participantes": avatar de quem subiu cada faixa na lista.
     show_uploader_avatars = models.BooleanField(default=True)
 
-    # capa em uso agora. É um ponteiro pro histórico (RoomCover) em vez de
-    # um ImageField direto: assim trocar a capa não destrói a anterior e o
-    # seletor consegue oferecer "as últimas usadas nesta sala".
-    # SET_NULL: apagar uma imagem do histórico devolve a sala pro gradiente,
-    # nunca apaga a sala junto.
+    # Capa atual: ponteiro para o histórico (RoomCover), preservando as anteriores.
+    # SET_NULL: apagar a imagem devolve a sala ao gradiente.
     cover = models.ForeignKey(
         'RoomCover', null=True, blank=True, on_delete=models.SET_NULL, related_name='+'
     )
@@ -124,12 +88,7 @@ class Room(models.Model):
 
     @property
     def cover_url(self):
-        """URL da capa atual, ou None quando a sala ainda usa o gradiente.
-
-        Tolera arquivo sumido do storage (`.url` estoura ValueError quando o
-        FileField está vazio) — uma capa quebrada não pode derrubar a página
-        inteira da sala.
-        """
+        """URL da capa atual ou None (gradiente); tolera arquivo sumido do storage."""
         if not self.cover_id:
             return None
         try:
@@ -148,17 +107,8 @@ def room_cover_path(instance, filename):
 
 
 class RoomPresence(models.Model):
-    """Quem está com a sala ABERTA agora.
-
-    Diferente de `RoomMembership`, que é quem já entrou alguma vez, e do
-    contador `PlaybackState.active_connections`, que conta CONEXÕES — duas
-    abas da mesma pessoa somavam dois. Aqui a linha é por conexão
-    (`channel_name` é único), mas a contagem que interessa é de usuários
-    distintos.
-
-    Fica no banco, e não na memória do processo, porque com mais de um
-    worker cada um enxergaria só as próprias conexões.
-    """
+    """Quem está com a sala aberta agora: uma linha por conexão, contagem por usuário distinto.
+    Fica no banco para funcionar com vários workers."""
     room = models.ForeignKey('Room', on_delete=models.CASCADE, related_name='presences')
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
                              related_name='+')
@@ -173,23 +123,8 @@ class RoomPresence(models.Model):
 
 
 class QueuedTrack(models.Model):
-    """Uma faixa marcada pra tocar a seguir.
-
-    Por que é uma tabela separada de `RoomTrack`
-    --------------------------------------------
-    `RoomTrack` é a BIBLIOTECA da sala: a lista de faixas, na ordem que as
-    pessoas escolheram. "Adicionar à fila" não deveria mexer nessa ordem —
-    antes mexia, e escolher a próxima música bagunçava a lista inteira pra
-    todo mundo.
-
-    São duas coisas diferentes, então são duas tabelas:
-
-      RoomTrack     o que a sala TEM        (ordem estável)
-      QueuedTrack   o que vem A SEGUIR      (some conforme toca)
-
-    Uma faixa pode entrar na fila mais de uma vez — daí não haver
-    `unique_together` com a faixa.
-    """
+    """Faixa marcada para tocar a seguir, separada de `RoomTrack` para não mexer na ordem da biblioteca.
+    Pode repetir a mesma faixa, por isso não há `unique_together`."""
     room = models.ForeignKey('Room', on_delete=models.CASCADE, related_name='queued')
     room_track = models.ForeignKey('RoomTrack', on_delete=models.CASCADE, related_name='queued_in')
     added_by = models.ForeignKey(
@@ -207,14 +142,8 @@ class QueuedTrack(models.Model):
 
 
 class RoomCover(models.Model):
-    """Uma imagem que já foi capa desta sala.
-
-    O histórico existe por causa do seletor de capa: ele mostra as últimas
-    imagens usadas na sala (incluindo a atual) pra dar um clique só de volta
-    numa capa antiga. `HISTORY_LIMIT` limita quantas ficam guardadas — o
-    resto é apagado do disco junto com a linha (ver `prune_history`).
-    """
-    HISTORY_LIMIT = 8
+    """Imagem que já foi capa da sala; guarda até `HISTORY_LIMIT` (igual a `RECENTS_SHOWN` em cover.js)."""
+    HISTORY_LIMIT = 3
 
     room = models.ForeignKey(Room, on_delete=models.CASCADE, related_name='covers')
     image = models.ImageField(upload_to=room_cover_path)
@@ -232,10 +161,7 @@ class RoomCover(models.Model):
 
     @classmethod
     def prune_history(cls, room_id, keep_ids=()):
-        """Apaga as capas mais antigas que passaram do limite do histórico.
-
-        `keep_ids` protege a capa em uso: mesmo velha, ela nunca sai.
-        """
+        """Apaga capas além do limite do histórico; `keep_ids` protege a capa em uso."""
         keep = {i for i in keep_ids if i}
         surviving = list(
             cls.objects.filter(room_id=room_id).values_list('id', flat=True)[:cls.HISTORY_LIMIT]
@@ -285,32 +211,8 @@ def studio_layer_path(instance, filename):
 
 
 class StudioSession(models.Model):
-    """As mudanças de Studio feitas sobre UMA faixa dentro de UMA sala.
-
-    Por que (sala, faixa) e não só a faixa
-    --------------------------------------
-    O arquivo original nunca é reescrito: a mesma faixa pode estar em duas
-    salas e cada uma tem o seu próprio sarau por cima. Editar no Studio é
-    guardar uma *receita* — corte, ganho, efeitos e as camadas gravadas —
-    que o navegador aplica na hora de tocar. Apagar a sessão devolve a
-    faixa ao que ela sempre foi.
-
-    `settings` guarda a receita da faixa-base mais os ajustes de
-    reprodução que o "Salvar" leva junto:
-
-        {
-          "speed": 1.25, "pitch_semitones": 3.9, "varispeed": true,
-          "base": {
-            "gain": 1.0, "muted": false,
-            "trim_start_ms": 0, "trim_end_ms": null,
-            "fx": {"compression": {...}, "delay": {...}, "reverb": {...}}
-          }
-        }
-
-    Tudo que entra aqui passa por `rooms.services.studio.sanitize_session`: é JSON
-    vindo do navegador, então nenhuma chave é gravada sem ser reconhecida
-    e nenhum número sem ser limitado.
-    """
+    """Receita do Studio para uma faixa numa sala (o arquivo original não é reescrito).
+    `settings` guarda base e reprodução, sempre via `rooms.services.studio.sanitize_session`."""
     room = models.ForeignKey(Room, on_delete=models.CASCADE, related_name='studio_sessions')
     track = models.ForeignKey(
         'tracks.Track', on_delete=models.CASCADE, related_name='studio_sessions'
@@ -331,15 +233,8 @@ class StudioSession(models.Model):
 
 
 class StudioLayer(models.Model):
-    """Uma camada gravada por cima da faixa (o "overdub").
-
-    O áudio é um arquivo de verdade, enviado pelo navegador logo depois da
-    gravação — daí ser uma tabela, e não mais um pedaço do JSON da sessão.
-    `offset_ms` é onde a camada entra na linha do tempo da faixa-base, e
-    `settings` tem o mesmo formato do bloco "base" da sessão (corte, ganho,
-    mudo e efeitos), porque compressão/delay/reverb valem por CAMADA — é o
-    ponto do Studio: o efeito pega só na faixa selecionada.
-    """
+    """Camada gravada sobre a faixa (overdub): arquivo de áudio, `offset_ms` na linha do tempo
+    e `settings` no formato do bloco "base" (corte, ganho, mudo e efeitos)."""
     session = models.ForeignKey(StudioSession, on_delete=models.CASCADE, related_name='layers')
     audio = models.FileField(upload_to=studio_layer_path)
     name = models.CharField(max_length=60, blank=True)
@@ -369,17 +264,8 @@ class StudioLayer(models.Model):
 
 
 class StudioEditLock(models.Model):
-    """Quem está com o Studio de uma faixa ABERTO agora.
-
-    Duas pessoas editando a mesma faixa ao mesmo tempo terminava com uma
-    apagando o trabalho da outra: o "Salvar" regrava o arquivo, e quem
-    salvasse por último ganhava. A trava diz a quem chega depois quem está
-    editando, e o servidor recusa gravação/salvamento de quem não a tem.
-
-    Não há "soltar" garantido — a aba pode fechar sem avisar —, então a
-    trava vale enquanto o dono renova (`heartbeat_at`) e caduca sozinha
-    depois de `TTL_SECONDS` sem sinal.
-    """
+    """Trava de edição do Studio por faixa, para um "Salvar" não apagar o de outra pessoa.
+    Caduca após `TTL_SECONDS` sem renovação (`heartbeat_at`)."""
     TTL_SECONDS = 45
 
     room = models.ForeignKey(Room, on_delete=models.CASCADE, related_name='studio_locks')
@@ -402,14 +288,48 @@ class StudioEditLock(models.Model):
         return f'StudioEditLock<{self.room_id}:{self.track_id} por {self.user_id}>'
 
 
-class PlaybackState(models.Model):
-    """
-    Estado único de reprodução por sala. É a fonte da verdade que todos
-    os clients usam para calcular a posição atual da faixa.
+class StudioTask(models.Model):
+    """Tarefa das anotações do Studio de uma faixa na sala ("A fazer")."""
+    MAX_POR_FAIXA = 100
 
-    posição_atual_ms = position_ms + (agora - server_timestamp) * speed * 1000
-    (somado apenas quando is_playing = True)
-    """
+    room = models.ForeignKey(Room, on_delete=models.CASCADE, related_name='studio_tasks')
+    track = models.ForeignKey('tracks.Track', on_delete=models.CASCADE, related_name='studio_tasks')
+    text = models.CharField(max_length=200)
+    done = models.BooleanField(default=False)
+    created_by = models.ForeignKey(USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    done_by = models.ForeignKey(USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['created_at', 'id']
+        indexes = [models.Index(fields=['room', 'track'])]
+
+    def __str__(self):
+        return f'StudioTask<{self.room_id}:{self.track_id}:{self.id}>'
+
+
+class StudioMessage(models.Model):
+    """Mensagem da conversa nas anotações do Studio de uma faixa na sala."""
+    MAX_MOSTRADAS = 200
+    MAX_TEXTO = 250
+
+    room = models.ForeignKey(Room, on_delete=models.CASCADE, related_name='studio_messages')
+    track = models.ForeignKey('tracks.Track', on_delete=models.CASCADE, related_name='studio_messages')
+    author = models.ForeignKey(USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    text = models.CharField(max_length=MAX_TEXTO)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['created_at', 'id']
+        indexes = [models.Index(fields=['room', 'track'])]
+
+    def __str__(self):
+        return f'StudioMessage<{self.room_id}:{self.track_id}:{self.id}>'
+
+
+class PlaybackState(models.Model):
+    """Estado único de reprodução por sala, fonte da verdade dos clientes.
+    posição_atual_ms = position_ms + (agora - server_timestamp) * speed * 1000 (só se is_playing)"""
     room = models.OneToOneField(Room, on_delete=models.CASCADE, related_name='playback_state')
     track = models.ForeignKey(
         'tracks.Track', null=True, blank=True, on_delete=models.SET_NULL
@@ -429,10 +349,7 @@ class PlaybackState(models.Model):
         on_delete=models.SET_NULL, related_name='controlled_rooms',
     )
 
-    # quantas conexões WebSocket ativas existem nessa sala agora. Quando
-    # chega a 0 (todo mundo saiu), a reprodução é pausada automaticamente
-    # — senão, quem voltar depois vê a faixa "tocando do nada" a partir de
-    # um is_playing=True que ficou gravado desde que o último saiu.
+    # Conexões WebSocket ativas; em 0, a reprodução é pausada automaticamente.
     active_connections = models.PositiveIntegerField(default=0)
 
     # modo aleatório — só o host pode ligar/desligar (ver consumers.py)
@@ -440,10 +357,7 @@ class PlaybackState(models.Model):
 
     server_timestamp = models.DateTimeField(auto_now=True)
 
-    # valores "de fábrica" das configurações de som da sala. Ficam aqui
-    # (e não espalhados pelo consumer) porque três lugares diferentes
-    # precisam voltar pra eles: quando o último ouvinte sai, quando
-    # alguém entra numa sala que estava vazia, e nos testes.
+    # Valores de fábrica do som, usados quando a sala esvazia, quando alguém entra numa sala vazia e nos testes.
     DEFAULT_SPEED = 1.0
     DEFAULT_PITCH = 0.0
     # varispeed vem ligado: mexer na velocidade muda o tom junto, como
@@ -451,11 +365,7 @@ class PlaybackState(models.Model):
     DEFAULT_VARISPEED = True
 
     def freeze_position(self):
-        """Crava em position_ms a posição real de agora. Precisa ser
-        chamado antes de qualquer mudança que rebobine o "relógio" da
-        faixa (pausar, mudar speed, resetar), senão o client recalcula a
-        posição a partir de uma baseline velha e a faixa parece voltar
-        pro início."""
+        """Crava em position_ms a posição real de agora; chamar antes de pausar, mudar speed ou resetar."""
         if not self.is_playing:
             return
         from django.utils import timezone as _tz
@@ -463,10 +373,8 @@ class PlaybackState(models.Model):
         self.position_ms = max(0, int(self.position_ms + elapsed_ms))
 
     def reset_sound_settings(self):
-        """Devolve speed/pitch/controle ao padrão. As configurações de som
-        são de sessão: não sobrevivem a uma sala esvaziada.
-        Não mexe em track_id/position_ms — a sala volta de onde parou.
-        Retorna True se algo mudou de fato."""
+        """Devolve speed/pitch/controle ao padrão sem mexer em track_id/position_ms.
+        Retorna True se algo mudou."""
         changed = (
             self.speed != self.DEFAULT_SPEED
             or self.pitch_semitones != self.DEFAULT_PITCH

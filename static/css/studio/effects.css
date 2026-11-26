@@ -1,17 +1,4 @@
-/* --- efeitos ----------------------------------------------------------- */
-/* As abas repartiam a largura em quatro e centravam o texto em cada
-   pedaço, então "Equalizador" começava alguns pixels dentro da coluna e
-   "Reverb" terminava alguns pixels antes da borda: o resto da coluna
-   (título, painel, sliders, legenda) alinhava numa vertical e só as abas
-   em outra. Agora cada aba ocupa a largura da própria palavra e elas se
-   espalham entre as bordas — a primeira encosta na esquerda, a última na
-   direita, e a coluna volta a ter uma margem só. */
 .studio-fx-tabs {
-  /* Três colunas: as das pontas dividem igualmente o que sobra e a do
-     meio fica no CENTRO exato da coluna. Com flex + space-between, o vão
-     dos dois lados era igual, mas como "Equalizador" é bem mais largo
-     que "Reverb", o "Delay" caía à direita do meio. As pontas continuam
-     encostadas nas bordas. */
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: end;
@@ -25,7 +12,7 @@
   flex: 0 0 auto;
   border: none;
   border-bottom: 2px solid transparent;
-  /* sem recuo lateral: é ele que tirava a primeira palavra da margem */
+
   padding: 7px 0;
   background: none;
   color: var(--text-faint);
@@ -40,14 +27,14 @@
   border-bottom-color: var(--text);
 }
 
-/* A altura das abas é FIXA, não mínima.
-   Mínima resolvia metade do problema: as abas curtas paravam de encolher o
-   modal, mas uma aba que crescesse (Ajustes ganhou um interruptor a mais)
-   voltaria a esticá-lo. Com altura fixa o painel tem o tamanho do
-   Equalizador — a aba mais alta — e o que não couber rola dentro da
-   própria aba, que é onde o conteúdo está. */
+/* Efeitos ocupa o resto da coluna: o fundo do equalizador fecha na mesma linha dos botões da esquerda */
+.studio-fx-section {
+  flex: 1 0 auto;
+}
+
 .studio-fx-panels {
   height: 292px;
+  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -66,10 +53,6 @@
   background: transparent;
 }
 
-/* A legenda tem altura de duas linhas SEMPRE — cheia, com uma linha só ou
-   vazia. Ela muda de texto a cada aba e a cada camada selecionada, e um
-   nome de camada mais comprido faria o parágrafo virar três linhas: era o
-   último jeito de o painel mudar de altura sozinho. */
 .studio-fx-panels .control-note {
   margin: 0;
   height: 32px;
@@ -83,8 +66,6 @@
   gap: 12px;
 }
 
-/* a aba visível ocupa a altura reservada e rola por dentro quando o que
-   ela tem passa disso (ver `.studio-fx-panels`) */
 .studio-fx-body.active {
   display: flex;
   flex: 1;
@@ -93,37 +74,99 @@
   overscroll-behavior: contain;
 }
 
+/* Delay e Reverb espalham as linhas por toda a altura do painel, sem sobra embaixo */
+#studio-fx-delay.active,
+#studio-fx-reverb.active {
+  justify-content: space-evenly;
+}
+
+/* mesma medida da barra de botões da esquerda (fio + 12px + 44px): os dois fios ficam na mesma linha */
 .studio-fx-foot {
   display: flex;
   align-items: center;
   gap: 12px;
   padding-top: 12px;
   border-top: 1px solid var(--border);
-  /* altura FIXA (1 + 12 + 28px do Bypass): a linha de cima tem de bater
-     com a do transporte, à esquerda (ver `.studio-transport`). Deixada
-     por conta do conteúdo, ela variava 1-2px com a fonte carregada. */
+
   box-sizing: border-box;
-  height: 41px;
+  height: 57px;
   flex-shrink: 0;
+}
+
+.studio-fx-foot .studio-mix-dial {
+  flex: 1;
+  min-width: 0;
+}
+
+/* os botões de nota ficam centrados na seção, debaixo do título "Delay" */
+.studio-delay-linha {
+  height: 32px;
+  gap: 10px;
+}
+
+.studio-delay-sync {
+  display: flex;
+  gap: 6px;
+}
+
+/* mesmo estilo do "Apagar" (`.studio-btn.is-ghost` na linha de corte) */
+.studio-delay-nota {
+  height: 32px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.studio-delay-nota:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.studio-delay-nota.is-on,
+.studio-delay-nota.is-on:hover:not(:disabled) {
+  background: #f3f3f3;
+  color: #111;
+}
+
+.studio-delay-nota:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+html[data-theme="light"] .studio-delay-nota {
+  background: rgba(0, 0, 0, 0.06);
+}
+
+html[data-theme="light"] .studio-delay-nota.is-on,
+html[data-theme="light"] .studio-delay-nota.is-on:hover:not(:disabled) {
+  background: #111;
+  color: #fff;
 }
 
 .studio-fx-foot[hidden] {
   display: none;
 }
 
+/* mesma altura e cantos dos botões da barra de baixo (`.studio-icon-btn`) */
 .studio-bypass {
   flex-shrink: 0;
   border: none;
-  border-radius: 9px;
-  height: 28px;
+  border-radius: var(--radius-md);
+  height: 44px;
   line-height: 1;
-  padding: 0 12px;
-  background: rgba(255, 255, 255, 0.07);
-  color: var(--text-faint);
+  padding: 0 24px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-dim);
   font-family: inherit;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 700;
-  letter-spacing: 0.04em;
   cursor: pointer;
 }
 
@@ -132,13 +175,7 @@
   color: var(--bg);
 }
 
-.studio-fx-foot input[type="range"] {
-  flex: 1;
-  min-width: 0;
-  accent-color: #ffffff;
-}
 
-/* --- velocidade e tom salvos ------------------------------------------ */
 .studio-saved {
   display: flex;
   align-items: center;
@@ -162,20 +199,12 @@
   color: var(--text-faint);
 }
 
-/* sem permissão de edição o painel continua tocando o que já foi feito —
-   só não aceita mudar nada */
 .studio-card.is-readonly .studio-btn.is-save,
 .studio-card.is-readonly .studio-rec-btn {
   opacity: 0.4;
   pointer-events: none;
 }
 
-/* Janela baixa: o painel encolhe o que dá pra encolher em vez de ganhar
-   uma barra de rolagem.
-   Rolar o modal inteiro é o pior resultado possível aqui — leva embora a
-   onda e o transporte, que são o que se está olhando, pra mostrar um
-   slider. A onda e o painel de efeitos cedem altura; a lista de camadas já
-   tem a rolagem dela. */
 @media (max-height: 780px) {
   .studio-wave { height: 150px; }
   .studio-fx-panels { height: 292px; }
@@ -184,17 +213,11 @@
 }
 
 @media (max-height: 660px) {
-  .studio-wave { height: 118px; }
-  /* O painel de efeitos usa a altura que a janela SOBRA, até os 292 px
-     de tela alta: com 212 fixos, a aba Ajustes (que ganhou os títulos de
-     grupo) não cabia num notebook e abria barra de rolagem. Os ~262 px
-     descontados são o resto do cartão (topo, camadas, abas) mais
-     a margem do overlay. */
+  .studio-wave { height: 108px; }
+
   .studio-fx-panels { height: clamp(212px, calc(100dvh - 262px), 292px); }
 }
 
-/* Se ainda assim não couber (janela bem baixa), a aba rola sem desenhar
-   a barra lateral */
 .studio-fx-body.active { scrollbar-width: none; }
 .studio-fx-body.active::-webkit-scrollbar { display: none; }
 
@@ -209,27 +232,18 @@
   .studio-row-value { width: 56px; }
 }
 
-/* --- equalizador da camada (aba "Equalizador" do Studio) -------------- */
-
 .studio-eq-stage {
-  /* o Bypass fica por cima do canvas, no canto inferior esquerdo, como no
-     equalizador de "Personalizar" — é o mesmo botão e a mesma regra */
   position: relative;
-  /* O palco ocupa o que sobra da aba (painel de altura fixa − ficha da
-     banda − legenda). Antes o canvas tinha 210px fixos, declarados DEPOIS
-     das media queries de janela baixa — então elas nunca valiam, e numa
-     tela de notebook o painel cortava a metade de baixo do equalizador. */
+
   flex: 1 1 0;
   min-height: 110px;
   border-radius: var(--radius-md);
-  background: #1d1d1d;   /* o mesmo fundo do equalizador de "Personalizar" */
+  background: #1d1d1d;
   border: 1px solid var(--border);
   overflow: hidden;
 }
 
 .studio-eq {
-  /* absoluto: preenche o palco sem que o tamanho do buffer do canvas
-     (que o JS ajusta pelo tamanho na tela) empurre a altura de volta */
   position: absolute;
   inset: 0;
   display: block;
@@ -243,8 +257,6 @@
   cursor: grabbing;
 }
 
-/* a linha do Varispeed é rótulo + explicação de um lado, interruptor do
-   outro — não cabe no `studio-row` de slider */
 .studio-row.is-switch {
   align-items: flex-start;
   justify-content: space-between;
@@ -263,8 +275,6 @@
   margin: 0 auto;
 }
 
-/* Ajustes: títulos dos dois grupos (a camada selecionada / a música
-   inteira), pra ficar claro a quem cada slider obedece */
 .studio-ajustes-grupo {
   margin: 0;
   font-size: 11px;

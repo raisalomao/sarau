@@ -1,4 +1,21 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+/* Inter servida daqui (static/fonts, licença OFL): sem a ida ao Google, que travava a primeira pintura no celular */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('../../fonts/inter-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('../../fonts/inter-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
 
 :root {
   --bg: #191919;
@@ -9,17 +26,9 @@
   --text-dim: #8b8b91;
   --text-faint: #5c5c61;
   --accent: #f6f6fa;
-  /* verde de "ligado", só dos interruptores. Não é o --accent porque o
-     azul do acento quer dizer "é aqui que você está" (a agulha da fila, o
-     alvo de um arraste, o campo em foco) e um interruptor não é um lugar:
-     ele é um sim ou um não, e verde é a cor que se lê como sim sem
-     precisar ler o rótulo. */
+
   --sarau-on: #22c55e;
-  /* amarelo da agulha da waveform. O volume usa o MESMO valor: os dois são
-     "onde você está" num controle de áudio, e cor diferente pra mesma
-     ideia faria parecer que uma delas quer dizer outra coisa.
-     (a waveform é desenhada em canvas — o par está em WAVE_HEAD_COLOR,
-     em room/player/waveform.js) */
+
   --sarau-playhead: #fde047;
   --radius-lg: 18px;
   --radius-md: 12px;
@@ -28,10 +37,6 @@
 
 * { box-sizing: border-box; }
 
-/* O atributo [hidden] vale `display: none` na folha do navegador, que
-   perde para qualquer classe com display próprio. Isso obrigava a repetir
-   `.componente[hidden]` a cada novo overlay — e bastava esquecer uma pra
-   ele nascer aparecendo. Esta regra fecha essa porta de vez. */
 [hidden] { display: none !important; }
 
 body {
@@ -48,25 +53,21 @@ body {
   padding: 32px 40px 140px;
 }
 
-/* --- topbar --- */
 .topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  
+
   position: sticky;
   top: 0;
   z-index: 110;
-  
-  /* Mantemos suas margens e paddings originais */
+
   margin: -32px -40px 56px;
-  padding: 32px 40px 28px; 
-  
-  /* --- ADICIONE ISTO --- */
-  height: 100px; /* Força a barra a ter exatamente 100px de altura sempre */
+  padding: 32px 40px 28px;
+
+  height: 100px;
   box-sizing: border-box;
 
-  /* ... restante do código do glassmorphism ... */
   background: rgba(25, 25, 25, 0.85);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -74,7 +75,24 @@ body {
   mask-image: linear-gradient(to bottom, black 0%, black calc(100% - 48px), transparent 100%);
 }
 
-/* Estrutura interna do novo modal de configurações */
+/* Em tela larga a barra do topo vai quase de ponta a ponta (folga de até 68px), enquanto o
+   conteúdo continua centralizado em 1200px. `cqw` mede a largura da página sem a barra de rolagem. */
+#sarauPage,
+#sarauHomePage {
+  container-type: inline-size;
+}
+
+@media (min-width: 641px) {
+  .topbar {
+    --topo-recuo: calc(max(0px, (100cqw - 1200px) / 2) + 40px);
+    --topo-folga: clamp(40px, 3.5cqw, 68px);
+    margin-left: calc(-1 * var(--topo-recuo));
+    margin-right: calc(-1 * var(--topo-recuo));
+    padding-left: calc(var(--topo-folga) + clamp(0px, (100cqw - 1200px) / 44, 16px));
+    padding-right: calc(var(--topo-folga) + clamp(0px, (100cqw - 1200px) / 44, 16px));
+  }
+}
+
 .settings-section {
   display: flex;
   flex-direction: column;
@@ -89,7 +107,7 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
-  /* text-transform: uppercase; */
+
   letter-spacing: 0.04em;
 }
 
@@ -114,7 +132,6 @@ body {
   margin: 24px 0;
 }
 
-/* Adaptando os controles para caber 100% da largura do modal */
 .control-group {
   display: flex;
   align-items: center;
@@ -158,20 +175,25 @@ body {
 }
 
 .logo .dot {
-  color: #fde047;
+  color: var(--text-dim);
+}
+
+/* ícone de lixeira: sempre vermelho, mesmo quando o texto ao lado não é */
+svg.icone-lixeira {
+  color: #ff6b6b;
 }
 
 .topbar-actions {
   display: flex;
-  gap: 10px;
+  gap: 8px;
 }
 
 .icon-btn {
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-md);
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
   background: #252525;
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -194,4 +216,3 @@ body {
   width: 18px;
   height: 18px;
 }
-

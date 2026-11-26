@@ -1,43 +1,18 @@
-"""
-Studio: a "receita" que o navegador aplica por cima de uma faixa.
-
-O servidor NÃO processa áudio aqui (mesma escolha do resto do Sarau): ele
-guarda o que foi decidido — os trechos cortados, ganho, mudo, delay,
-reverb, mais as camadas gravadas — e o navegador remonta o grafo de Web
-Audio a partir disso.
-
-Como é JSON vindo do cliente, nada é gravado sem passar por aqui: chave
-que não está no esquema é descartada e todo número é limitado. Sem isso,
-um payload torto viraria um JSON gigante no banco (ou um `delayTime` de
-mil segundos no ouvido de quem abrir a faixa depois).
-
-O esquema é o contrato com `static/js/room/studio/engine.js` — mudou de um lado,
-muda do outro.
-"""
+"""Studio: valida e limita a "receita" (cortes, ganho, efeitos, camadas) que o navegador aplica sobre a faixa.
+O esquema é o contrato com `static/js/room/studio/engine.js`."""
 
 SPEED_MIN, SPEED_MAX = 0.5, 2.0
 PITCH_MIN, PITCH_MAX = -12.0, 12.0
 GAIN_MAX = 2.0
 
-# Duração máxima que um corte ou uma camada pode declarar (8 horas). Não é
-# sobre gosto musical: é o teto que impede um número absurdo de virar uma
-# linha do tempo impossível de desenhar.
+# Duração máxima de um corte ou camada (8 horas).
 MAX_MS = 8 * 60 * 60 * 1000
 
-# Quantos trechos cortados uma camada pode ter. Um teto existe porque a
-# lista vem do navegador e é desenhada e agendada trecho a trecho — não
-# porque 32 cortes numa faixa seja pouco.
+# Teto de trechos cortados por camada.
 MAX_CUTS = 32
 
-# Uma camada nasce SEM efeito nenhum: bypass ligado e mistura em zero. É o
-# que "abrir uma faixa" tem de significar — o áudio que já existia, e nada
-# além. Quem traz o efeito pra dentro é o slider de mistura.
-#
-# `time_ms`, `feedback`, `size` e `damping` NÃO nascem no mínimo, e isso é
-# de propósito: eles são o caráter do efeito, não o quanto dele se ouve.
-# Com um delay de 10 ms, subir a mistura daria um filtro de pente — aquele
-# som metálico — em vez de uma repetição. Zerar o que se ouve é a mistura;
-# o resto começa num valor que soa como delay e como sala.
+# Camada nasce sem efeito (bypass e mixagem em zero); tempo, feedback, tamanho e damping
+# já começam em valores que soam como delay e reverb.
 FX_DEFAULTS = {
     'delay': {
         'enabled': False,
@@ -49,20 +24,14 @@ FX_DEFAULTS = {
         'enabled': False,
         'size': 45.0,          # 0 a 100 — tamanho da sala (cauda)
         'damping': 50.0,       # 0 a 100 — quanto o agudo morre antes
+        'pre_delay_ms': 20.0,  # 0 a 200 — espera antes da cauda começar
+        'width': 80.0,         # 0 a 100 — abertura estéreo da cauda (0 = mono)
         'mix': 0.0,
     },
 }
 
-# Equalizador de três bandas por camada. É o MESMO equalizador de
-# "Personalizar" — mesmas bandas, mesmos filtros, mesmo painel —, com uma
-# diferença que muda tudo: aquele é o par de fones de quem mexe e não é
-# persistido; este é da CAMADA e entra dentro do arquivo quando alguém
-# salva. Por isso ele aparece aqui e o outro não.
-#
-# De cada banda se guarda o ganho (em dB) e a frequência (em Hz), porque a
-# bolinha passeia pelos dois eixos. Os limites de frequência são por banda:
-# soltas, as três podiam se empilhar no mesmo ponto e virar um filtro só
-# com três nomes.
+# EQ de três bandas por camada, persistido no arquivo salvo (ganho em dB e frequência em Hz).
+# Cada banda tem seu limite de frequência para não se sobreporem.
 EQ_DB_LIMITE = 15.0
 
 EQ_BANDAS = {
@@ -91,12 +60,7 @@ def _ms(valor, padrao=0):
 
 
 def sanitize_fx(bruto):
-    """Os efeitos, sempre completos: o navegador recebe o mesmo formato
-    tenha ele mandado tudo, parte ou nada.
-
-    O volume da camada NÃO está aqui — ele é `gain`, do próprio clip. Não é
-    um efeito que se liga e desliga: toda camada tem um volume, sempre.
-    """
+    """Efeitos sempre completos; o volume da camada é o `gain` do clip, não um efeito."""
     bruto = bruto if isinstance(bruto, dict) else {}
     saida = {}
 
@@ -115,25 +79,15 @@ def sanitize_fx(bruto):
         'enabled': _flag(r.get('enabled'), padrao['enabled']),
         'size': _number(r.get('size'), 0, 100, padrao['size']),
         'damping': _number(r.get('damping'), 0, 100, padrao['damping']),
+        'pre_delay_ms': _number(r.get('pre_delay_ms'), 0, 200, padrao['pre_delay_ms']),
+        'width': _number(r.get('width'), 0, 100, padrao['width']),
         'mix': _number(r.get('mix'), 0, 100, padrao['mix']),
     }
     return saida
 
 
 def sanitize_cuts(bruto):
-    """Os trechos APAGADOS de uma camada, em ordem e sem sobreposição.
-
-    O corte é feito com o mouse em cima da onda e a tecla Delete, então
-    chega aqui como uma lista de pedaços quaisquer — repetidos, invertidos,
-    encavalados. Ordenar e fundir o que se toca é o que mantém uma verdade
-    simples do outro lado: o que sobra são os intervalos ENTRE os cortes, e
-    é isso que o navegador agenda.
-
-    O tempo não anda pra trás quando se apaga um pedaço do meio: o trecho
-    cortado vira silêncio e o resto fica onde estava. Encurtar a faixa
-    empurraria tudo que veio depois — e as outras camadas, gravadas contra
-    aquele instante, sairiam do lugar.
-    """
+    """Trechos apagados, ordenados e fundidos; o corte vira silêncio sem deslocar o resto da faixa."""
     if not isinstance(bruto, list):
         return []
 
@@ -172,13 +126,7 @@ def sanitize_eq(bruto):
 
 
 def sanitize_eq_hz(bruto):
-    """A frequência das três bandas, em Hz.
-
-    Cada uma com o seu limite: o painel deixa a bolinha passear pelo eixo,
-    mas dentro da faixa da banda. Sem valor (uma camada salva antes do
-    arraste horizontal existir), vale a frequência de fábrica — é o que
-    mantém essa camada soando igual ao que soava.
-    """
+    """Frequência das três bandas em Hz, limitada por banda; sem valor, usa a de fábrica."""
     bruto = bruto if isinstance(bruto, dict) else {}
     return {
         banda: _number(bruto.get(banda), limites['min'], limites['max'], limites['hz'])
@@ -213,12 +161,7 @@ def sanitize_clip(bruto):
 
 
 def sanitize_session(bruto):
-    """A sessão inteira: reprodução (o que o "Salvar" leva junto) + a base.
-
-    Speed, pitch e varispeed ficam aqui porque é exatamente o que o botão
-    "Salvar" promete guardar — "as mudanças que o usuário fez na track,
-    inclusive se mexeu no Speed/Pitch com varispeed ou não".
-    """
+    """Sessão inteira: reprodução (speed, pitch, varispeed) e base, como o "Salvar" promete."""
     bruto = bruto if isinstance(bruto, dict) else {}
     return {
         'speed': _number(bruto.get('speed'), SPEED_MIN, SPEED_MAX, 1.0),
@@ -234,22 +177,55 @@ def default_session_settings():
 
 
 def discard_sessions(room_id, track_ids):
-    """Joga fora o Studio das faixas que saíram da sala.
-
-    A receita só faz sentido enquanto a faixa está na sala; a linha cairia
-    sozinha se a FAIXA fosse apagada, mas remover da fila não apaga o
-    arquivo original — e sem isto as gravações ficavam no disco pra sempre,
-    presas a uma sessão que ninguém mais consegue abrir.
-    """
+    """Remove o Studio das faixas que saíram da sala, para não deixar gravações órfãs no disco."""
     from rooms.models import StudioLayer, StudioSession
 
     if not track_ids:
         return
+    from rooms.models import StudioMessage, StudioTask
+
     sessoes = StudioSession.objects.filter(room_id=room_id, track_id__in=list(track_ids))
     for camada in StudioLayer.objects.filter(session__in=sessoes):
         if camada.audio:
             camada.audio.delete(save=False)
     sessoes.delete()
+    StudioTask.objects.filter(room_id=room_id, track_id__in=list(track_ids)).delete()
+    StudioMessage.objects.filter(room_id=room_id, track_id__in=list(track_ids)).delete()
+
+
+def _pessoa(user):
+    from accounts.photos import photo_url
+    from rooms.services.queue import _avatar_hue, _initials
+
+    if user is None:
+        return None
+    return {'id': user.id, 'name': user.username, 'initials': _initials(user.username),
+            'hue': _avatar_hue(user.id), 'photo_url': photo_url(user)}
+
+
+def serialize_annotations(room_id, track_id, can_edit):
+    """Anotações do Studio de uma faixa: tarefas ("A fazer") e conversa, na ordem em que foram criadas."""
+    from rooms.models import StudioMessage, StudioTask
+
+    tarefas = (StudioTask.objects.filter(room_id=room_id, track_id=track_id)
+               .select_related('created_by__profile', 'done_by__profile'))
+    mensagens = list(StudioMessage.objects.filter(room_id=room_id, track_id=track_id)
+                     .select_related('author__profile')
+                     .order_by('-created_at', '-id')[:StudioMessage.MAX_MOSTRADAS])
+    mensagens.reverse()
+    return {
+        'track_id': track_id,
+        'can_edit': can_edit,
+        'tasks': [{
+            'id': t.id, 'text': t.text, 'done': t.done,
+            'created_by': _pessoa(t.created_by), 'done_by': _pessoa(t.done_by),
+            'created_at': t.created_at.isoformat() if t.created_at else None,
+        } for t in tarefas],
+        'messages': [{
+            'id': m.id, 'text': m.text, 'author': _pessoa(m.author),
+            'created_at': m.created_at.isoformat() if m.created_at else None,
+        } for m in mensagens],
+    }
 
 
 def serialize_layer(layer):
@@ -266,12 +242,7 @@ def serialize_layer(layer):
 
 
 def serialize_session(room, track_id, session, can_edit):
-    """O que o Studio precisa pra abrir uma faixa.
-
-    `can_edit` vem junto de propósito: quem não pode editar ainda assim
-    ouve o que já foi feito, e a interface precisa saber disso sem ter de
-    recalcular a regra por conta própria.
-    """
+    """Dados para o Studio abrir uma faixa; `can_edit` informa a interface sem recalcular a regra."""
     return {
         'track_id': track_id,
         'can_edit': bool(can_edit),

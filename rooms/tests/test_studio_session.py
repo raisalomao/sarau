@@ -12,12 +12,7 @@ User = get_user_model()
 
 
 class StudioAbreLimpoTests(TestCase):
-    """Abrir uma faixa no Studio não pode mudar como ela soa.
-
-    Os efeitos nascem em bypass e com a mistura em zero: o que se ouve ao
-    abrir é o áudio que já existia, e nada além. Quem traz o efeito pra
-    dentro é o slider de mistura.
-    """
+    """Abrir no Studio não altera o som: efeitos em bypass e mixagem em zero."""
 
     def setUp(self):
         self.host = User.objects.create_user('anderson', password='segredo123')
@@ -40,7 +35,7 @@ class StudioAbreLimpoTests(TestCase):
         js = js_da_sala()
         padrao = js.split('function studioAjustesPadrao()', 1)[1].split('\n}', 1)[0]
         self.assertIn('delay: { enabled: false, time_ms: 320, feedback: 25, mix: 0 }', padrao)
-        self.assertIn('reverb: { enabled: false, size: 45, damping: 50, mix: 0 }', padrao)
+        self.assertIn('reverb: { enabled: false, size: 45, damping: 50, pre_delay_ms: 20, width: 80, mix: 0 }', padrao)
 
     def test_mistura_em_zero_nao_manda_sinal_pro_efeito(self):
         """Bypass não é um `if` na hora de tocar: é o envio em zero. O sinal
@@ -52,9 +47,7 @@ class StudioAbreLimpoTests(TestCase):
         self.assertIn("escreve(canal.reverbSend.gain, reverb.enabled ? (reverb.mix || 0) / 100 : 0)", escreve)
 
     def test_o_caracter_do_efeito_nao_nasce_no_minimo(self):
-        """Um delay de 10 ms com a mistura subindo é um filtro de pente —
-        aquele som metálico. O que zera é a MISTURA; tempo e tamanho
-        começam num valor que soa como delay e como sala."""
+        """Zera a mixagem; tempo e tamanho começam em valores de delay e sala."""
         from rooms.services.studio import FX_DEFAULTS
 
         self.assertEqual(FX_DEFAULTS['delay']['time_ms'], 320.0)
@@ -98,9 +91,7 @@ class StudioAbreCarregadoTests(TestCase):
         self.assertIn('ids.map((trackId) => analiseDaFaixa(trackId))', warm)
 
     def test_uma_requisicao_de_analise_por_faixa(self):
-        """Três lugares querem a mesma ficha (fundo ambiente, chips do
-        Studio e metrônomo). Sem cache, eram três requisições por faixa e
-        três respostas chegando em momentos diferentes."""
+        """Cache da ficha compartilhado por fundo ambiente, chips do Studio e metrônomo."""
         js = js_da_sala()
         self.assertIn('const analiseCache = new Map()', js)
         self.assertIn('if (analisePedidos.has(trackId)) return analisePedidos.get(trackId)', js)
@@ -109,9 +100,7 @@ class StudioAbreCarregadoTests(TestCase):
         self.assertIn('analiseEmCache(trackId)', ambiente)
 
     def test_a_analise_pesada_roda_em_fatias(self):
-        """A conta leva mais de um segundo numa faixa longa, e ela nasce de
-        alguém ABRINDO o painel — travar a interface bem aí seria o pior
-        momento possível."""
+        """A análise não pode travar a interface ao abrir o painel."""
         js = js_da_sala()
         self.assertIn('analisarEmFatias', js)
         analise = (Path(settings.BASE_DIR) / 'static/js/audio/analysis.js') \
@@ -122,14 +111,7 @@ class StudioAbreCarregadoTests(TestCase):
 
 
 class StudioCancelarEcoTests(TestCase):
-    """O cancelamento de eco virou escolha, e nasce desligado.
-
-    Os dois lados são reais: ligado, o navegador tira a faixa de dentro do
-    take (salva quem grava no alto-falante) mas aplica um processamento de
-    chamada de voz, que deixa instrumento surdo. Desligado, o microfone
-    entrega o que ouviu. Ninguém consegue adivinhar se há um fone na cabeça
-    de alguém — por isso é um interruptor.
-    """
+    """Cancelamento de eco é interruptor e nasce desligado."""
 
     def setUp(self):
         self.host = User.objects.create_user('anderson', password='segredo123')
@@ -152,7 +134,7 @@ class StudioCancelarEcoTests(TestCase):
 
     def test_o_microfone_segue_a_escolha(self):
         js = js_da_sala()
-        abre = js.split('async function studioAbreMicrofone()', 1)[1].split('\n}', 1)[0]
+        abre = js.split('async function studioAbreMicrofone(deviceId)', 1)[1].split('\n}', 1)[0]
         self.assertIn('const eco = studioCancelaEco()', abre)
         self.assertIn('echoCancellation: eco', abre)
         # o que não é escolha continua fixo
@@ -162,11 +144,7 @@ class StudioCancelarEcoTests(TestCase):
 
 
 class EsticadorDeTempoDoStudioTests(TestCase):
-    """O Speed do Studio soava metálico porque a correção de tom passava
-    pelo phase vocoder. Agora passa por um esticador WSOLA — a mesma
-    família de algoritmo que o navegador usa no `preservesPitch`, que é o
-    que faz o Speed de "Personalizar" soar limpo.
-    """
+    """O Speed do Studio usa WSOLA (como o `preservesPitch`), não phase vocoder."""
 
     def setUp(self):
         self.host = User.objects.create_user('anderson', password='segredo123')
@@ -195,9 +173,7 @@ class EsticadorDeTempoDoStudioTests(TestCase):
         self.assertNotIn("'sarau-pitch-shifter'", trecho)
 
     def test_o_arquivo_salvo_passa_pelo_MESMO_motor_da_previa(self):
-        """Se a renderização usasse outro motor, o arquivo salvo soaria
-        diferente do que a pessoa ouviu — o erro mais caro que um editor de
-        áudio pode cometer."""
+        """A renderização usa o mesmo motor da prévia."""
         js = js_da_sala()
         trecho = js.split('async function studioRenderiza()', 1)[1].split('\nfunction ', 1)[0]
         self.assertIn("'sarau-time-stretch'", trecho)
@@ -207,9 +183,7 @@ class EsticadorDeTempoDoStudioTests(TestCase):
         self.assertIn('STUDIO_ESTICADOR_ATRASO', trecho)
 
     def test_o_metronomo_compensa_a_latencia_da_mistura(self):
-        """O clique sai direto na saída; a mistura passa pelo esticador.
-        Sem compensar, o metrônomo batia na frente da música justamente
-        quando a velocidade não é 1."""
+        """Compensa a latência do esticador para o clique não adiantar a música."""
         js = js_da_sala()
         trecho = js.split('function studioAgendaCliques()', 1)[1].split('\n}', 1)[0]
         self.assertIn('studio.esticandoAgora', trecho)

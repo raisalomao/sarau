@@ -1,27 +1,3 @@
-/* =========================================================================
- * Studio: a onda e o transporte.
- *
- * Abre pelo menu de três pontinhos da faixa. Aqui moram a abertura e o
- * fechamento do modal, o desenho da onda (com a régua que acompanha o cursor, a
- * seleção do mouse e os trechos cortados) e os botões de tocar e gravar.
- * Camadas, efeitos e salvar estão em `room/studio/mixer.js`; o áudio, em
- * `studio.js`.
- *
- * Duas regras que valem pra tudo abaixo:
- *
- *  * **Editar tira você do sincronismo da sala.** Ao abrir, o player local
- *    se desliga do transporte compartilhado (`player.detachRoom()`) e só
- *    volta ao fechar: ninguém consegue editar uma música que a mão de
- *    outra pessoa está arrastando.
- *  * **Nada sai daqui sem "Salvar".** Gravar, cortar e girar um efeito
- *    mudam a prévia na hora; só o botão manda pro servidor, e "Cancelar"
- *    devolve o que estava salvo.
- *
- * Parte da sala (static/js/room/). Os arquivos compartilham escopo e são
- * carregados na ordem definida em rooms/partials/room/_scripts.html — a
- * ordem importa: cada um usa o que os anteriores declararam.
- * ====================================================================== */
-
 const studioModal = document.getElementById('studioModal');
 const studioWave = document.getElementById('studioWave');
 const studioErrorEl = document.getElementById('studioError');
@@ -35,25 +11,16 @@ let studioAberto = false;
 let studioAbertura = 0;
 let studioPreparando = null;
 
-// a pista do take em andamento não é uma camada ainda: tem id próprio só
-// pra `studioPista` saber onde desenhá-la
 const STUDIO_GRAVANDO_ID = 'gravando';
 
 function studioErro(mensagem) {
   if (studioErrorEl) studioErrorEl.textContent = mensagem || '';
 }
 
-/** Quem pode abrir o Studio: o host sempre; convidado só com "Permitir
- *  colaboração de studio" ligada. O servidor confere a mesma regra em toda
- *  gravação e todo salvamento — esconder o item do menu é conveniência,
- *  não permissão. */
 function podeUsarStudio() {
   return IS_HOST || !!STUDIO_COLLAB;
 }
 
-/** Mostra ou esconde o item "Studio" no menu da faixa. Chamado no boot e a
- *  cada `room.update`, porque o host pode virar o interruptor com a sala
- *  cheia — e quem já estava no Studio sem direito é mandado embora. */
 function pintaAcessoAoStudio() {
   const item = document.getElementById('trackMenuStudio');
   if (item) item.hidden = !podeUsarStudio();
@@ -64,15 +31,6 @@ function pintaAcessoAoStudio() {
   }
 }
 
-// ---------------------------------------------------------------------
-// trava de edição: uma pessoa por faixa
-// ---------------------------------------------------------------------
-//
-// Quem abre o Studio de uma faixa pega a trava dela no servidor e a renova
-// enquanto o painel está aberto. Quem tenta abrir a mesma faixa nesse meio
-// tempo recebe o aviso com o nome de quem está editando. Sem renovação
-// (aba fechada, internet caiu) a trava caduca sozinha no servidor.
-
 const STUDIO_TRAVA_RENOVA_MS = 20000;
 let studioTravaFaixa = null;
 let studioTravaTimer = null;
@@ -81,8 +39,6 @@ async function studioPegaTrava(trackId) {
   const { ok, status, data } = await postJson(`/api/rooms/${ROOM_ID}/studio-lock/`, { track: trackId })
     .catch(() => ({ ok: false, status: 0, data: {} }));
   if (status === 409) return { ok: false, quem: (data && data.editing_by) || 'Outra pessoa' };
-  // qualquer outro erro não bloqueia aqui: o servidor recusa o que for
-  // proibido na hora de salvar, e a rede instável não deve trancar ninguém
   return { ok: true, travou: ok };
 }
 
@@ -101,20 +57,15 @@ function studioSoltaTrava() {
   const faixa = studioTravaFaixa;
   studioTravaFaixa = null;
   if (!faixa) return;
-  // keepalive: a soltura sai mesmo se for o fechamento da aba que chamou
   fetch(`/api/rooms/${ROOM_ID}/studio-lock/`, {
     method: 'DELETE',
     keepalive: true,
     headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
     body: JSON.stringify({ track: faixa }),
-  }).catch(() => { /* caduca sozinha no servidor */ });
+  }).catch(() => {  });
 }
 
 window.addEventListener('pagehide', studioSoltaTrava);
-
-// ---------------------------------------------------------------------
-// abrir e fechar
-// ---------------------------------------------------------------------
 
 async function abreStudio(trackId) {
   if (!podeUsarStudio()) {
@@ -128,7 +79,6 @@ async function abreStudio(trackId) {
 
   if (studioAberto) return;
 
-  // outra pessoa está com esta faixa aberta: avisa quem é e não abre
   const trava = await studioPegaTrava(trackId);
   if (!trava.ok) {
     showToast(`${trava.quem} está editando esta faixa no Studio.`, { timeout: 6000 });
@@ -147,7 +97,6 @@ async function abreStudio(trackId) {
   cancelar.textContent = 'Cancelar';
   cancelar.addEventListener('click', fechaStudio);
   aviso.appendChild(cancelar);
-  // Resume on the original gesture, while the room continues playing.
   const contexto = player.resumeContext();
   try {
     const pronto = await studioCarrega(trackId);
@@ -163,12 +112,12 @@ async function abreStudio(trackId) {
     player.detachRoom();
     studioAberto = true;
     openModal(studioModal, null);
-    studioAlinhaCamadas();   // a lista foi pintada com o modal escondido (largura zero)
+    studioAlinhaCamadas();
     studioPintaStems();
     studioTocar(0);
-    // Canvas panels need a visible layout before starting their draw loops.
     studioPintaFicha();
     studioPinta();
+    if (typeof studioAbreAnotacoes === 'function') studioAbreAnotacoes(trackId);
     requestAnimationFrame(studioDesenha);
   } catch (error) {
     if (pedido === studioAbertura) {
@@ -183,44 +132,25 @@ async function abreStudio(trackId) {
 
 function fechaStudio() {
   studioAbertura++;
+  if (typeof studioFechaPaineisDoMicrofone === 'function') studioFechaPaineisDoMicrofone();
+  if (typeof studioFechaAnotacoes === 'function') studioFechaAnotacoes();
   studioPreparando?.remove();
   studioPreparando = null;
   studioSoltaTrava();
   if (!studioAberto) return;
   studioAberto = false;
   if (studio.recording) studioPararGravacao();
-  studioParaMetronomo();     // o clique é do painel: some com ele
+  studioParaMetronomo();
   studioPausar();
   studioDescartaCanais();
-  // volta pro sincronismo e pula pro ponto em que a sala está agora
   player.attachRoom();
   closeModal(studioModal);
 }
 
-// Esc e clique fora fecham como qualquer modal — mas o Studio tem
-// desmontagem própria (sair do sincronismo é um estado, não uma classe de
-// CSS). O handler genérico já escondeu o modal quando este roda, por isso
-// a decisão é por `studioAberto`, e não por `hidden`.
-studioModal?.addEventListener('click', (e) => {
-  if (e.target === studioModal) fechaStudio();
-});
 document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape' || (!studioAberto && !studioPreparando)) return;
-  // Esc dentro de um campo é "desfaz o que eu estava escrevendo", não
-  // "fecha o Studio" — quem trata isso é o próprio campo
-  const alvo = document.activeElement;
-  if (alvo && (alvo.isContentEditable || alvo.tagName === 'INPUT')) return;
+  if (e.key !== 'Escape' || studioAberto || !studioPreparando) return;
   fechaStudio();
 });
-
-// ---------------------------------------------------------------------
-// a onda
-// ---------------------------------------------------------------------
-//
-// Base em cima, camadas embaixo — como na mesa: a faixa que já existia e o
-// que se gravou por cima dela, na mesma régua de tempo. Por cima de tudo
-// vão a seleção (o trecho que o Delete apaga) e o cursor. Durante a
-// reprodução, a régua e a onda passam sob o cursor centralizado.
 
 let studioLarguraCanvas = 0;
 let studioAlturaCanvas = 0;
@@ -229,8 +159,6 @@ let studioVistaInicio = -6;
 const studioPicosDetalhados = new WeakMap();
 const STUDIO_BLOCO_PICO = 256;
 
-/** Pequenos blocos em cache preservam os transientes ao ampliar a onda.
- * Só percorre as amostras visíveis, uma vez por bloco e por buffer. */
 function studioPicoDoTrecho(buffer, de, ate) {
   if (!buffer) return 0;
   let cache = studioPicosDetalhados.get(buffer);
@@ -282,9 +210,6 @@ function studioXParaSegundo(x) {
     studioVistaInicio + (x / (studioLarguraCanvas || 1)) * studioVistaSegundos));
 }
 
-/** Desenha um clip na faixa horizontal que lhe cabe. O que foi cortado não
- *  é desenhado: sumiu de verdade, e é essa ausência que confirma o corte
- *  sem precisar de legenda. */
 function studioDesenhaClip(ctx, clip, faixaTopo, faixaAltura, cor, forte) {
   const picos = clip.peaks;
   if (!clip.buffer && (!picos || !picos.length)) return;
@@ -300,9 +225,6 @@ function studioDesenhaClip(ctx, clip, faixaTopo, faixaAltura, cor, forte) {
   const partes = studioSegmentos(clip);
   const mudo = clip.settings && clip.settings.muted;
 
-  // Barras presas ao TEMPO, não ao pixel: cada uma cobre sempre o mesmo
-  // trecho do áudio e só desliza (em subpixel) quando a régua anda. Presas
-  // ao pixel, cada quadro reamostrava a coluna e a onda "tremia".
   ctx.save();
   ctx.fillStyle = cor;
   ctx.globalAlpha = mudo ? 0.18 : (forte ? 1 : 0.34);
@@ -312,45 +234,29 @@ function studioDesenhaClip(ctx, clip, faixaTopo, faixaAltura, cor, forte) {
   for (let k = k0; k < k1; k++) {
     const segundo = k * dt;
     const parte = partes.find((p) => segundo >= p.inicio && segundo < p.fim);
-    if (!parte) continue;   // cortado
+    if (!parte) continue;
     const original = parte.de + segundo - parte.inicio;
     const fim = Math.min(parte.ate, original + dt);
     const pico = clip.buffer ? studioPicoDoTrecho(clip.buffer, original, fim)
       : picos[Math.min(picos.length - 1, Math.floor(original / dur * picos.length))] || 0;
-    // silêncio vira um pontinho do tamanho da largura da barra: em fila,
-    // eles desenham a linha pontilhada no meio do bloco
     const altura = Math.min(faixaAltura, Math.max(STUDIO_BARRA_LARGURA, Math.pow(pico, 0.6) * faixaAltura));
     ctx.fillRect(studioSegundoParaX(offset + segundo), meio - altura / 2, STUDIO_BARRA_LARGURA, altura);
   }
   ctx.restore();
 }
 
-/** Quantas pistas de gravação o canvas tem agora: as camadas mais a que
- *  está sendo gravada neste instante. Zero quer dizer que a faixa ainda
- *  não tem overdub nenhum. */
 function studioPistasDeGravacao() {
   return studio.layers.length + (studio.recording ? 1 : 0);
 }
 
-// A cor da faixa original. Cinza claro, e não branco: no fundo #242424 o
-// branco puro vibrava, e a onda passava a ser a coisa mais forte da tela —
-// mais forte até que o cursor amarelo, que é o que precisa saltar.
 const STUDIO_COR_ONDA = '#f2f2f2';
-const STUDIO_BARRA_PASSO = 3;       // px entre barras (no zoom atual)
-const STUDIO_BARRA_LARGURA = 1.5;   // px de cada barra
-const STUDIO_REGUA = 18;            // px da régua de tempo no topo
+const STUDIO_BARRA_PASSO = 3;
+const STUDIO_BARRA_LARGURA = 1.5;
+const STUDIO_REGUA = 18;
 
-// Grade de fundo: traços verticais bem claros, atrás da onda. São uma
-// régua — dão noção de distância entre dois pontos do áudio, que uma onda
-// sozinha não dá. Espaçamento ALVO, não contagem fixa: com um número fixo
-// de divisões, o painel mais estreito amontoaria os traços e o mais largo
-// os deixaria longe demais um do outro.
-const STUDIO_GRADE_PASSO = 100;   // pixels entre traços, aproximado
+const STUDIO_GRADE_PASSO = 100;
 
-/** Os traços verticais do fundo. Desenhados antes de tudo que é onda. */
 function studioDesenhaGrade(ctx) {
-  // Régua no topo: tracinhos curtos (e um maior a cada 5), interrompidos
-  // onde o relógio escreve o tempo atual (centro) e o total (direita).
   const alvo = studioVistaSegundos * 16 / Math.max(1, studioLarguraCanvas);
   const passo = [0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 30, 60, 120, 300].find(p => p >= alvo) || alvo;
   const meio = studioLarguraCanvas / 2;
@@ -370,13 +276,8 @@ function studioDesenhaGrade(ctx) {
   ctx.restore();
 }
 
-// Respiro entre a onda e a moldura do palco. O pico mais alto encostando
-// na borda lia como onda CORTADA — e num editor, "cortado" quer dizer uma
-// coisa muito específica. O cursor e o fundo das pistas continuam indo de
-// ponta a ponta: quem recua é o desenho da onda, não a régua de tempo.
 const STUDIO_RESPIRO = 10;
 
-/** Onde o desenho das ondas pode ir (o canvas menos o respiro). */
 function studioAreaUtil() {
   const altura = Math.max(10, studioAlturaCanvas - STUDIO_REGUA - STUDIO_RESPIRO * 2);
   return { topo: STUDIO_REGUA + STUDIO_RESPIRO, altura };
@@ -397,21 +298,10 @@ function studioBanda(clip) {
   return { topo: util.topo + metade + indice * altura, altura };
 }
 
-// --- pistas e blocos (visual de DAW) ----------------------------------
-//
-// Cada camada mora numa PISTA que vai de ponta a ponta do canvas, e o
-// áudio dela é um BLOCO de cantos arredondados que ocupa só o trecho de
-// tempo em que ela toca. A pista selecionada ganha fundo tingido e uma
-// linha fina em cima e embaixo, de ponta a ponta — é assim que se vê qual
-// camada os cortes e os efeitos vão atingir.
-
-const STUDIO_BLOCO_RECUO = 6;    // px entre a borda da pista e o bloco
-const STUDIO_ONDA_RECUO = 8;     // px entre a borda do bloco e a onda
+const STUDIO_BLOCO_RECUO = 6;
+const STUDIO_ONDA_RECUO = 8;
 const STUDIO_BLOCO_RAIO = 8;
 
-/** A régua fica fora; base, gravações prontas e take em andamento dividem
- *  igualmente o restante do canvas. A altura se adapta ao adicionar ou
- *  remover uma camada, sem dar mais espaço à faixa original. */
 function studioPista(clip) {
   const topo = STUDIO_REGUA;
   const total = Math.max(10, studioAlturaCanvas - STUDIO_REGUA);
@@ -423,7 +313,6 @@ function studioPista(clip) {
   return { topo: topo + indice * altura, altura };
 }
 
-/** O bloco dentro da pista (e a área da onda dentro do bloco). */
 function studioBloco(clip) {
   const pista = studioPista(clip);
   const recuo = Math.min(STUDIO_BLOCO_RECUO, pista.altura * 0.12);
@@ -451,7 +340,6 @@ function studioRetanguloRedondo(ctx, x, y, w, h, r) {
   }
 }
 
-/** O bloco de uma camada: vai de onde ela entra até onde ela acaba. */
 function studioDesenhaBloco(ctx, clip, gravacao, selecionada) {
   const { bloco } = studioBloco(clip);
   const offset = (clip.offset_ms || 0) / 1000;
@@ -467,7 +355,6 @@ function studioDesenhaBloco(ctx, clip, gravacao, selecionada) {
   ctx.restore();
 }
 
-/** Fundo tingido da pista selecionada (vai antes de tudo). */
 function studioDesenhaFundoDaPista(ctx, clip, gravacao) {
   const { pista } = studioBloco(clip);
   ctx.save();
@@ -476,7 +363,6 @@ function studioDesenhaFundoDaPista(ctx, clip, gravacao) {
   ctx.restore();
 }
 
-/** As duas linhas finas da pista selecionada, de ponta a ponta. */
 function studioDesenhaBordaDaPista(ctx, clip, gravacao) {
   const { pista } = studioBloco(clip);
   const y0 = Math.round(pista.topo) + 0.5;
@@ -494,16 +380,12 @@ function studioDesenhaBordaDaPista(ctx, clip, gravacao) {
 }
 
 function studioDesenha() {
-  // A régua acompanha o cursor (ele fica no meio e a onda passa por baixo)
-  // sempre — inclusive enquanto se ARRASTA o cursor. Só a seleção de
-  // trecho congela a vista, pra um mesmo pixel continuar valendo o mesmo
-  // instante enquanto o trecho é marcado.
   if ((!studioArrastando || studioArrastandoCursor) && !studio.selection) {
     studioVistaInicio = Math.max(0, studioPosicao()) - studioVistaSegundos / 2;
   }
   const cortar = document.getElementById('studioCutBtn');
   if (cortar) {
-    cortar.hidden = !studio.selection;   // "Apagar" só existe com um trecho escolhido
+    cortar.hidden = !studio.selection;
     cortar.disabled = !studio.selection || !studio.canEdit || studio.recording;
   }
   const juntar = document.getElementById('studioJoinBtn');
@@ -521,13 +403,8 @@ function studioDesenha() {
   const clipSelecionado = studioSelecionado();
   const selecionadoEhGravacao = !!clipSelecionado && clipSelecionado.id !== STUDIO_BASE_ID;
 
-  // 1. fundo da pista selecionada (só com mais de uma pista: sozinha, a
-  //    base não tem de quem se distinguir)
   if (pistas && clipSelecionado) studioDesenhaFundoDaPista(ctx, clipSelecionado, selecionadoEhGravacao);
 
-  // 2. divisórias cinza entre TODAS as pistas (base e cada gravação),
-  //    selecionadas ou não: é o que mostra onde cada camada mora. A pista
-  //    selecionada ganha a borda colorida por cima, no passo 5.
   if (pistas) {
     const bordas = new Set();
     const pistasTodas = [{ id: STUDIO_BASE_ID }, ...studio.layers];
@@ -542,7 +419,6 @@ function studioDesenha() {
     ctx.lineWidth = 1;
     ctx.beginPath();
     bordas.forEach((y) => {
-      // a última (fundo da pista de baixo) cai rente à borda do canvas
       const linha = Math.min(y, studioAlturaCanvas - 1) + 0.5;
       ctx.moveTo(0, linha);
       ctx.lineTo(studioLarguraCanvas, linha);
@@ -551,10 +427,8 @@ function studioDesenha() {
     ctx.restore();
   }
 
-  // 3. a régua (fundo — uma linha por cima da onda pareceria um corte)
   studioDesenhaGrade(ctx);
 
-  // 4. blocos e ondas
   if (base) {
     const onda = studioBloco(base).onda;
     studioDesenhaBloco(ctx, base, false, pistas > 0 && selecionado === STUDIO_BASE_ID);
@@ -569,7 +443,6 @@ function studioDesenha() {
   });
   if (studio.recording) studioDesenhaGravacao(ctx);
 
-  // 5. a borda da pista selecionada, por cima dos blocos
   if (pistas && clipSelecionado) studioDesenhaBordaDaPista(ctx, clipSelecionado, selecionadoEhGravacao);
 
   studioDesenhaSelecao(ctx);
@@ -577,10 +450,6 @@ function studioDesenha() {
   studioPintaRelogio();
 }
 
-/** A onda do take EM ANDAMENTO: os picos que o analisador colheu quadro a
- *  quadro, espalhados entre o ponto em que a gravação começou e o cursor.
- *  Sem isto, gravar era um retângulo vazio até o encoder fechar o arquivo
- *  — não dava pra ver se o microfone estava captando. */
 function studioDesenhaGravacao(ctx) {
   const { bloco, onda: banda } = studioBloco({ id: STUDIO_GRAVANDO_ID });
   const x0 = studioSegundoParaX(studio.recordOffsetMs / 1000);
@@ -609,9 +478,6 @@ function studioDesenhaGravacao(ctx) {
   ctx.restore();
 }
 
-/** O trecho selecionado, na faixa da camada escolhida — é ele que o Delete
- *  apaga, então o destaque fica onde o corte vai acontecer, e não na
- *  altura inteira do canvas. */
 function studioDesenhaSelecao(ctx) {
   if (!studio.selection) return;
   const clip = studioSelecionado();
@@ -651,8 +517,6 @@ function studioDesenhaCursor(ctx) {
 function studioPintaRelogio() {
   const agora = document.getElementById('studioTimeNow');
   const fim = document.getElementById('studioTimeTotal');
-  // com um trecho selecionado, o relógio do topo mostra o TRECHO, numa
-  // etiqueta amarela (a cor da seleção), no lugar do tempo atual
   const sel = studio.selection;
   if (agora) {
     agora.textContent = sel
@@ -683,8 +547,6 @@ function studioZoom(fator) {
 
 document.getElementById('studioZoomIn')?.addEventListener('click', () => studioZoom(0.5));
 document.getElementById('studioZoomOut')?.addEventListener('click', () => studioZoom(2));
-// Sem slider: navega-se pela própria onda — clique/arraste no cursor e a
-// roda do mouse (ou o trackpad) empurra a régua pros lados.
 let studioRodaTimer = null;
 let studioRodaRetomar = false;
 studioWave?.addEventListener('wheel', (e) => {
@@ -701,23 +563,7 @@ studioWave?.addEventListener('wheel', (e) => {
   }, 220);
 }, { passive: false });
 
-// --- o mouse em cima da onda -----------------------------------------
-//
-// Três gestos no mesmo canvas, e a diferença entre eles é ONDE o dedo
-// desce:
-//
-//  * em cima do cursor amarelo -> ARRASTA o cursor. A música acompanha:
-//    solto em qualquer ponto, é dali que ela continua. É o gesto que
-//    faltava — antes, chegar a um ponto exato era clicar, errar, clicar de
-//    novo, porque cada clique era um salto às cegas;
-//  * em qualquer outro lugar, andando -> SELECIONA um trecho (o que o
-//    Delete apaga);
-//  * em qualquer outro lugar, sem andar -> só move o cursor pra lá.
-//
-// Os dois últimos são o mesmo gesto até o dedo andar, então a decisão
-// entre eles é tomada no `pointerup`, pela distância percorrida.
-
-const STUDIO_PEGA_CURSOR = 9;   // raio, em pixels, pra "desci em cima dele"
+const STUDIO_PEGA_CURSOR = 9;
 
 let studioArrastando = false;
 let studioArrasteX0 = 0;
@@ -725,7 +571,6 @@ let studioArrastandoCursor = false;
 let studioArrasteRetomar = false;
 let studioArrastePosicao = 0;
 
-/** O dedo desceu perto do cursor? */
 function studioEmCimaDoCursor(x) {
   return Math.abs(x - studioSegundoParaX(studioPosicao())) <= STUDIO_PEGA_CURSOR;
 }
@@ -742,12 +587,9 @@ studioWave?.addEventListener('pointerdown', (e) => {
   studioArrasteRetomar = studio.playing;
   studioArrastePosicao = Math.max(0, studioPosicao());
   studio.selection = null;
-  // Congela a régua durante a seleção; um mesmo pixel continua valendo
-  // o mesmo instante. Só o transporte é retomado ao soltar o cursor.
   studioPausar();
   studioWave.setPointerCapture(e.pointerId);
 
-  // pegar o cursor não o move: ele só passa a seguir o arraste
   studioDesenha();
 });
 
@@ -755,18 +597,12 @@ studioWave?.addEventListener('pointermove', (e) => {
   const caixa = studioWave.getBoundingClientRect();
   const x = e.clientX - caixa.left;
 
-  // sem botão apertado: o ponteiro só avisa que dá pra pegar o cursor
   if (!studioArrastando) {
     studioWave.style.cursor = studioEmCimaDoCursor(x) ? 'ew-resize' : '';
     return;
   }
 
   if (studioArrastandoCursor) {
-    // Arrastar o cursor é "puxar a fita": o cursor continua no meio e a
-    // onda desliza por baixo, junto com o mouse, quadro a quadro — antes a
-    // vista ficava congelada e só saltava pro lugar novo ao soltar.
-    // Arrastar pra direita avança, como mover o cursor pra direita.
-    // Prévia pausada durante o gesto; o áudio só retoma ao soltar.
     const porPixel = studioVistaSegundos / (studioLarguraCanvas || 1);
     studioSeek(studioArrastePosicao + (x - studioArrasteX0) * porPixel);
     return;
@@ -783,7 +619,7 @@ studioWave?.addEventListener('pointermove', (e) => {
 function studioTerminaArraste(e) {
   if (!studioArrastando) return;
   studioArrastando = false;
-  try { studioWave.releasePointerCapture(e.pointerId); } catch (err) { /* já solto */ }
+  try { studioWave.releasePointerCapture(e.pointerId); } catch (err) {  }
 
   if (e.type === 'pointercancel') {
     studio.selection = null;
@@ -806,7 +642,7 @@ function studioTerminaArraste(e) {
   const x = e.clientX - caixa.left;
   if (!studio.selection || Math.abs(x - studioArrasteX0) < 4) {
     studio.selection = null;
-    studioSeek(studioXParaSegundo(x));     // clique seco: só move o cursor
+    studioSeek(studioXParaSegundo(x));
     if (studioArrasteRetomar) studioTocar(studio.position);
   }
   studioArrasteRetomar = false;
@@ -816,13 +652,6 @@ function studioTerminaArraste(e) {
 studioWave?.addEventListener('pointerup', studioTerminaArraste);
 studioWave?.addEventListener('pointercancel', studioTerminaArraste);
 
-/** Clicou fora da onda -> a seleção some. Um trecho destacado é um estado
- *  armado (o Delete e o "Cortar" miram nele), e deixá-lo aceso enquanto a
- *  mão já está em outro canto do modal é pedir um corte por engano.
- *
- *  O "Cortar" é a exceção óbvia: ele existe pra agir SOBRE a seleção, e o
- *  `pointerdown` chega antes do `click`, então limpar aqui apagaria o
- *  trecho justo no gesto que quer cortá-lo. */
 document.addEventListener('pointerdown', (e) => {
   if (!studioAberto || !studio.selection) return;
   const alvo = e.target;
@@ -832,12 +661,8 @@ document.addEventListener('pointerdown', (e) => {
 
   studio.selection = null;
   studioDesenha();
-}, true);   // captura: o clique pode ser engolido antes de chegar ao document
+}, true);
 
-/** Delete (ou Backspace) apaga o trecho selecionado DA CAMADA escolhida.
- *  O tempo não anda pra trás: o trecho vira silêncio e o resto fica onde
- *  estava — encurtar a faixa tiraria do lugar as camadas gravadas contra
- *  aquele instante. */
 document.addEventListener('keydown', (e) => {
   if (!studioAberto || (e.key !== 'Delete' && e.key !== 'Backspace')) return;
   const alvo = e.target;
@@ -886,20 +711,15 @@ function studioApagaSelecao() {
   }
   studio.selection = null;
   studio.sujo = true;
-  studioReagenda();      // um corte muda o que está agendado, não um valor
+  studioReagenda();
   studioPinta();
   showToast('Trecho apagado.');
 }
 
 window.addEventListener('resize', () => { if (studioAberto) studioDesenha(); });
 
-// ---------------------------------------------------------------------
-// transporte
-// ---------------------------------------------------------------------
-
 function studioPintaTransporte() {
   if (studioPlayBtn) {
-    // o ícone É o estado: quadrado enquanto toca, triângulo quando parado
     studioPlayBtn.innerHTML = studio.playing ? STUDIO_ICONE_PAUSE : STUDIO_ICONE_PLAY;
     studioPlayBtn.setAttribute('aria-label', studio.playing ? 'Pausar' : 'Tocar');
     studioPlayBtn.classList.toggle('is-playing', studio.playing);
@@ -908,8 +728,6 @@ function studioPintaTransporte() {
     studioRecBtn.classList.toggle('is-recording', studio.recording);
     studioRecBtn.setAttribute('aria-pressed', String(studio.recording));
   }
-  // o metrônomo só existe com a faixa andando: pausar o transporte é o que
-  // o desliga, e não um segundo clique no botão
   studioPintaMetronomo();
 }
 
@@ -919,18 +737,7 @@ studioPlayBtn?.addEventListener('click', () => {
 
 document.getElementById('studioRewindBtn')?.addEventListener('click', () => studioSeek(0));
 
-studioRecBtn?.addEventListener('click', () => studioGravar());
 
-// ---------------------------------------------------------------------
-// ficha da faixa
-// ---------------------------------------------------------------------
-
-/** Tom, BPM e ficha técnica da faixa aberta. Vêm do mesmo endpoint que o
- *  antigo "Mais informações" usava — o Studio tomou o lugar dele no menu,
- *  então a ficha veio junto em vez de sumir. */
-/** Escreve os chips com o que se sabe agora. Separado da busca porque é
- *  chamado três vezes: com o cache na abertura, com a resposta da rede e
- *  de novo quando a análise local termina. */
 function studioEscreveFicha(dados) {
   const chaveEl = document.getElementById('studioChipKey');
   const bpmEl = document.getElementById('studioChipBpm');
@@ -949,11 +756,8 @@ function studioEscreveFicha(dados) {
 
 const STUDIO_NOTAS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
-// Tom e BPM MEDIDOS da faixa (sem Speed/Pitch). Os chips mostram o que se
-// OUVE agora, calculado a partir destes.
 let studioFichaOriginal = { key: null, bpm: null };
 
-/** "D# Min" deslocado de `semitons` (arredondado pro semitom mais perto). */
 function studioTransporTom(tom, semitons) {
   const m = /^([A-G]#?)\s+(Maj|Min)$/.exec(tom || '');
   if (!m) return tom;
@@ -963,14 +767,6 @@ function studioTransporTom(tom, semitons) {
   return `${STUDIO_NOTAS[(((i + passo) % 12) + 12) % 12]} ${m[2]}`;
 }
 
-/**
- * Os chips de tom e BPM acompanham os sliders.
- *
- * O BPM é o medido vezes a velocidade (128 a 0,75x toca a 96). O tom é o
- * medido deslocado pelo que se ouve (`studioTom`): em varispeed é o que a
- * velocidade desloca, fora dele o que o Pitch pediu — arredondado pro
- * semitom mais perto. Passando o mouse, o chip mostra o valor original.
- */
 function studioPintaChipsMusicais() {
   const chaveEl = document.getElementById('studioChipKey');
   const bpmEl = document.getElementById('studioChipBpm');
@@ -995,14 +791,11 @@ async function studioPintaFicha() {
   if (!studio.trackId) return;
   const faixa = studio.trackId;
 
-  // O cache primeiro, SEM await: a sala já buscou a ficha de cada faixa no
-  // aquecimento (ver waveform.js), então o painel abre preenchido. Só
-  // quando ela não está lá é que os chips passam por um traço.
   const emCache = analiseEmCache(faixa);
   studioEscreveFicha(emCache);
 
   const dados = emCache || await analiseDaFaixa(faixa);
-  if (studio.trackId !== faixa) return;      // trocaram de faixa no meio
+  if (studio.trackId !== faixa) return;
   if (!emCache) studioEscreveFicha(dados);
 
   if (!analiseIncompleta(dados)) return;
@@ -1018,10 +811,6 @@ function studioFormatoDaFicha(dados) {
   return partes.length ? partes.join(' · ') : '—';
 }
 
-/** Calcula tom e BPM na PRIMEIRA vez que alguém abre a faixa, e devolve
- *  pro servidor. Aqui sai de graça: o buffer da base já foi decodificado
- *  pra desenhar a onda, então não há um segundo download nem uma segunda
- *  decodificação. */
 async function studioAnalisaFaixa(faixa) {
   if (!window.SarauTrackAnalysis) return;
   for (let espera = 0; espera < 20 && !studio.baseBuffer; espera++) {
@@ -1029,10 +818,6 @@ async function studioAnalisaFaixa(faixa) {
   }
   if (!studio.baseBuffer || studio.trackId !== faixa) return;
 
-  // `analisaSeFaltar` escreve no cache compartilhado e devolve pro
-  // servidor — da próxima vez que qualquer pessoa abrir esta faixa, os
-  // chips já vêm prontos. E roda em fatias: o painel continua respondendo
-  // enquanto a conta acontece.
   const dados = await analisaSeFaltar(faixa, studio.baseBuffer);
   if (studio.trackId !== faixa) return;
   studioEscreveFicha(dados);

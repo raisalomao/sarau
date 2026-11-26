@@ -1,49 +1,21 @@
-{% comment %}
-Configurações de som: equalizador e controles da sala.
-É a exceção combinada ao padrão de modais — tem abas e layout próprio.
-{% endcomment %}
+{% comment %}Configurações de som: equalizador e controles da sala (exceção ao padrão de modais).{% endcomment %}
 <div class="modal-overlay" id="soundSettingsModal" hidden>
   <div class="modal-card wide" role="dialog" aria-modal="true" aria-labelledby="soundSettingsTitle">
     <!-- <h2 id="soundSettingsTitle">Configurações de Som</h2>
     <p class="modal-sub">Ajustes da sala e do seu áudio local.</p> -->
     <div class="modal-tabs">
       <button class="modal-tab active" data-tab="eq">Equalizador</button>
-      {% comment %}
-      Aba "Sons" fora do modal por enquanto: o painel (#tab-efeitos) e o JS
-      continuam no sistema, só sem o botão que abre. Pra trazer de volta,
-      é só descomentar a linha abaixo.
-      <button class="modal-tab" data-tab="efeitos">Sons</button>
-      {% endcomment %}
       <button class="modal-tab" data-tab="sala">Efeitos</button>
     </div>
 
-    {% comment %}
-    As abas ficam empilhadas na MESMA célula de uma grade (ver
-    `.sound-tab-panels`): o modal tem a altura da aba mais alta e não pula
-    de tamanho ao trocar de Equalizador pra Efeitos.
-    {% endcomment %}
+    {% comment %}Abas na mesma célula da grade (`.sound-tab-panels`) para o modal não mudar de altura.{% endcomment %}
     <div class="sound-tab-panels">
     <!-- PÁGINA 1: Equalizador -->
     <div class="modal-tab-content active" id="tab-eq">
       <div class="settings-section">
-        {% comment %}
-        O painel inteiro (espectro, curva e as bolinhas) é desenhado num
-        canvas só. As bolinhas precisam ficar EM CIMA da curva, e a curva
-        muda a cada quadro junto com o espectro — mantê-las como elementos
-        HTML posicionados por cima significaria reposicionar tudo 60 vezes
-        por segundo a partir do mesmo cálculo.
-        {% endcomment %}
+        {% comment %}Espectro, curva e bolinhas desenhados num único canvas.{% endcomment %}
         <div class="eq-panel">
-          {% comment %}
-          A ficha da banda em foco — a MESMA do equalizador do Studio, no
-          mesmo lugar e com as mesmas classes: que filtro ela é, em que
-          frequência está e quanto está levantando ou cortando.
-
-          Sem ela, as três bolinhas eram três alturas sem unidade: dava pra
-          ouvir a diferença, nunca pra repetir o ajuste. O Q só aparece no
-          filtro de pico, que é o único onde ele quer dizer alguma coisa
-          (numa prateleira não há sino pra estreitar).
-          {% endcomment %}
+          {% comment %}Ficha da banda em foco (filtro, frequência e ganho), igual à do Studio; o Q só no filtro de pico.{% endcomment %}
           <div class="sarau-eq-ficha">
             <span class="sarau-eq-banda" id="eqBanda">Prateleira grave</span>
             <div class="sarau-eq-valores">
@@ -54,12 +26,7 @@ Configurações de som: equalizador e controles da sala.
           </div>
           <div class="eq-stage">
             <canvas class="eq-visualizer" id="eqVisualizer"></canvas>
-            {% comment %}
-            O Bypass fica DENTRO do palco, no canto inferior esquerdo: é um
-            interruptor do que está desenhado ali, não uma ação do modal.
-            Como vive dentro da aba do equalizador, some junto com ela — não
-            precisa de nada no JS pra escondê-lo nas outras abas.
-            {% endcomment %}
+            {% comment %}Bypass dentro do palco do equalizador; some junto com a aba.{% endcomment %}
             <button class="eq-bypass-btn" id="eqBypassBtn" aria-pressed="false">Bypass</button>
           </div>
         </div>
@@ -68,55 +35,31 @@ Configurações de som: equalizador e controles da sala.
       </div>
     </div>
 
-    {% comment %}
-    PÁGINA 2: Efeitos sonoros.
-
-    Os botões são montados pelo JavaScript a partir de
-    static/js/audio/effects.js — a lista de efeitos vive lá, junto com o
-    código que os sintetiza, pra não haver duas listas pra manter em dia.
-    {% endcomment %}
-    <div class="modal-tab-content" id="tab-efeitos">
-      <div class="settings-section">
-        <div class="fx-grid" id="fxGrid"></div>
-
-        <div class="control-group" id="fxVolumeGroup">
-          <label for="fxVolume">Volume</label>
-          <input type="range" id="fxVolume" min="0" max="100" step="1" value="90">
-          <span id="fxVolumeVal">90%</span>
-        </div>
-
-        <p class="control-note" id="fxNote">Os efeitos tocam por cima da faixa, sem abaixar
-          nem pausar o que está rolando.</p>
-      </div>
-    </div>
-
-    <!-- PÁGINA 3: Controles da Sala -->
+    <!-- PÁGINA 2: Controles da Sala -->
     <div class="modal-tab-content" id="tab-sala">
       <div class="settings-section">
-        <div class="control-group" id="soundVolumeGroup">
+        {% comment %}Réguas em dial (`js/room/sound/dial.js`): o <input type="range"> continua sendo o valor e o teclado; o dial só desenha e arrasta. `data-dial-passo` é a distância entre traços, `data-dial-padrao` o duplo clique.{% endcomment %}
+        <div class="control-group is-dial" id="soundVolumeGroup">
           <label for="soundVolume">Volume</label>
-          <input type="range" id="soundVolume" min="0" max="100" step="1" value="100">
+          <input type="range" id="soundVolume" min="0" max="100" step="1" value="100"
+                 data-dial-passo="1" data-dial-padrao="100" data-dial-cor="#ffffff">
+          <div class="sarau-dial" aria-hidden="true"></div>
           <span id="soundVolumeVal">100%</span>
         </div>
 
-        <div class="control-group output-offset-control" id="outputOffsetGroup" {% if is_host or not room.guests_can_adjust_sync %}hidden{% endif %}>
-          <label for="outputOffset">Sincronia do fone</label>
-          <input type="range" id="outputOffset" min="-2000" max="3000" step="20" value="0"
-                 aria-describedby="outputOffsetNote" {% if is_host or not room.guests_can_adjust_sync %}disabled{% endif %}>
-          <span id="outputOffsetVal">0 ms</span>
-        </div>
-        <p class="control-note" id="outputOffsetNote" {% if is_host or not room.guests_can_adjust_sync %}hidden{% endif %}>Se o som neste aparelho chega depois do host,
-          aumente este ajuste. Se chega antes, diminua. Vale só para você; comece em 0 ao trocar de fone.</p>
-
-        <div class="control-group" id="speedGroup" {% if not is_host %}hidden{% endif %}>
+        <div class="control-group is-dial" id="speedGroup" {% if not is_host %}hidden{% endif %}>
           <label for="speed">Speed</label>
-          <input type="range" id="speed" min="-1" max="1" step="0.01" value="0">
+          <input type="range" id="speed" min="-1" max="1" step="0.01" value="0"
+                 data-dial-passo="0.05" data-dial-padrao="0" data-dial-cor="#fde047" data-dial-reto="1">
+          <div class="sarau-dial" aria-hidden="true"></div>
           <span id="speedVal">1.00x</span>
         </div>
 
-        <div class="control-group" id="pitchGroup" {% if not is_host %}hidden{% endif %}>
+        <div class="control-group is-dial" id="pitchGroup" {% if not is_host %}hidden{% endif %}>
           <label for="pitch">Pitch</label>
-          <input type="range" id="pitch" min="-12" max="12" step="1" value="0">
+          <input type="range" id="pitch" min="-12" max="12" step="1" value="0"
+                 data-dial-passo="1" data-dial-padrao="0" data-dial-cor="#fde047" data-dial-reto="1">
+          <div class="sarau-dial" aria-hidden="true"></div>
           <span id="pitchVal">0 st</span>
         </div>
 
@@ -138,11 +81,14 @@ Configurações de som: equalizador e controles da sala.
 
     </div>
 
-    {% comment %}
-    O rodapé é do MODAL, não da aba: o fio cinza por cima dele diz isso —
-    sem o fio, "Fechar" parecia o último controle da aba aberta.
-    {% endcomment %}
+    {% comment %}Rodapé do modal, separado das abas pelo fio cinza.{% endcomment %}
     <div class="modal-actions sound-settings-actions">
+      {% comment %}Atalho para o Studio: abre a escolha de faixa (`js/room/modals/studio_picker.js`); some na home e para quem não usa o Studio.{% endcomment %}
+      <button type="button" class="sound-studio-link" id="soundStudioLink" hidden>
+        <span class="sound-studio-ask">Quer ir além?</span>
+        <span class="sound-studio-cta">Abrir no Studio</span>
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"></path><path d="M8 7h9v9"></path></svg>
+      </button>
       <button class="modal-btn primary" data-close-modal>Fechar</button>
     </div>
   </div>

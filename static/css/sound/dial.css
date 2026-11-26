@@ -1,0 +1,124 @@
+.settings-section .control-group.is-dial {
+  position: relative;
+  height: 58px;
+  padding: 0 16px 0 14px;
+  border-radius: 16px;
+  background: #1f1f1f;
+  gap: 10px;
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.settings-section .control-group.is-dial[hidden] {
+  display: none;
+}
+
+.control-group.is-dial label {
+  flex: 0 0 56px;
+  width: 56px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: inherit;
+}
+
+.settings-section .control-group.is-dial input[type="range"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.control-group.is-dial:focus-within {
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.35);
+}
+
+.sarau-dial {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 52px;
+  overflow: hidden;
+}
+
+.sarau-dial-traco {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3px;
+  border-radius: 2px;
+  transform-origin: 50% 100%;
+}
+
+.sarau-dial-agulha {
+  position: absolute;
+  width: 3px;
+  border-radius: 1.5px;
+}
+
+.control-group.is-dial span {
+  flex: 0 0 64px;
+  width: 64px;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: #a9a9a9;
+}
+
+html[data-theme="light"] .settings-section .control-group.is-dial {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+html[data-theme="light"] .control-group.is-dial span {
+  color: #555;
+}
+
+.studio-row.is-dial {
+  position: relative;
+  height: 32px;
+  gap: 10px;
+  border-radius: 12px;
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.studio-row.is-dial input[type="range"] {
+  position: absolute;
+  flex: none;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.studio-row.is-dial:focus-within {
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.25);
+}
+
+.studio-row.is-dial:has(input:disabled) {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.studio-row.is-dial .sarau-dial {
+  height: 32px;
+}
+
+.studio-row.is-dial .studio-row-label {
+  cursor: inherit;
+}
+
+.studio-row.is-dial .studio-row-value {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: #a9a9a9;
+}
+
+html[data-theme="light"] .studio-row.is-dial .studio-row-value {
+  color: #555;
+}

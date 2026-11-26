@@ -1,4 +1,6 @@
-{% load sarau_extras %}
+{% load static sarau_extras %}
+{# Mesma URL que o @font-face de foundation.css pede (sem ?v), senão o navegador baixa duas vezes. #}
+<link rel="preload" href="{% static 'fonts/inter-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{% static_v 'css/base/foundation.css' %}">
 <link rel="stylesheet" href="{% static_v 'css/home/rooms.css' %}">
 <link rel="stylesheet" href="{% static_v 'css/modals/base.css' %}">
@@ -8,5 +10,6 @@
 <link rel="stylesheet" href="{% static_v 'css/shared/motion.css' %}">
 <link rel="stylesheet" href="{% static_v 'css/shared/tooltips.css' %}">
 <link rel="stylesheet" href="{% static_v 'css/home/pinned.css' %}">
+<link rel="stylesheet" href="{% static_v 'css/home/recorder.css' %}">
 <link rel="stylesheet" href="{% static_v 'css/modals/dialogs.css' %}">
 <link rel="stylesheet" href="{% static_v 'css/shared/touch.css' %}">

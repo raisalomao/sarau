@@ -1,47 +1,8 @@
-/* =========================================================================
- * Studio: a gravação e o que sai daqui pro servidor.
- *
- * O pedaço do motor que fala com o mundo de fora — o microfone (gravar uma
- * camada nova) e a API (abrir a faixa, salvar a receita, subir os takes).
- * O resto do áudio, que é só contas dentro do navegador, está em
- * `studio.js`.
- *
- * A regra que explica a ordem das coisas aqui: **nada sai sem "Salvar"**.
- * O take fica em memória como camada "não salva" e sobe junto com a
- * receita quando a pessoa salva — daí o salvamento apagar, enviar e
- * gravar nessa ordem, numa transação de três passos feita à mão.
- *
- * Parte da sala (static/js/room/). Os arquivos compartilham escopo e são
- * carregados na ordem definida em rooms/partials/room/_scripts.html — a
- * ordem importa: cada um usa o que os anteriores declararam.
- * ====================================================================== */
-
-// Sobra de tempo no fim da mistura: delay e reverb continuam soando
-// depois da última nota, e cortar no fim exato comeria a cauda.
 const STUDIO_CAUDA_S = 2.5;
 
-/**
- * Latência do esticador de tempo, em amostras — o tanto que a mistura sai
- * atrasada quando o Speed (ou o Pitch) está em jogo.
- *
- * É a "dianteira" que o worklet precisa ter pra ler meio grão à frente
- * (grão de 20 ms + raio de busca de 8 ms + um bloco de 128), mais o meio
- * grão em si. Medida: 1888 a 2336 amostras em 48 kHz, dependendo da razão
- * e do material — a busca de WSOLA move o conteúdo de propósito, então não
- * existe um número exato. Este valor fica no meio da faixa medida, e o que
- * sobra (±8 ms) é um deslocamento igual pra mistura inteira, não um
- * desalinho entre camadas.
- *
- * Se os tamanhos de `audio/worklets/time_stretch.js` mudarem, este número muda
- * com eles.
- */
 function STUDIO_ESTICADOR_ATRASO(taxa) {
   return Math.round(0.020 * taxa + 0.008 * taxa + 128 + 0.010 * taxa);
 }
-
-// ---------------------------------------------------------------------
-// gravação
-// ---------------------------------------------------------------------
 
 function studioMimeSuportado() {
   if (!window.MediaRecorder) return null;
@@ -61,28 +22,85 @@ function studioCabeMaisCamada() {
   return studio.layers.length + 1 < STUDIO_MAX_CAMADAS;
 }
 
-// Eco é opcional: com fones, desligado preserva a voz sem cancelamento.
-// A opção fica visível no Studio e é guardada por aparelho.
 const STUDIO_ECO_CHAVE = 'sarau:studio:cancelar-eco';
 
 function studioCancelaEco() {
   try {
     return localStorage.getItem(STUDIO_ECO_CHAVE) === '1';
   } catch (e) {
-    return false;     // modo privado: a escolha vale só por esta sessão
+    return false;
   }
 }
 
 function studioDefineCancelaEco(ligado) {
   try {
     localStorage.setItem(STUDIO_ECO_CHAVE, ligado ? '1' : '0');
-  } catch (e) { /* sem armazenamento: segue com o valor em memória */ }
+  } catch (e) {  }
 }
 
-/** Captura de voz com ganho automático, sem redução de ruído agressiva. */
-async function studioAbreMicrofone() {
+const STUDIO_MIC_CHAVE = 'sarau:studio:microfone';
+
+function studioMicrofoneEscolhido() {
+  try {
+    return localStorage.getItem(STUDIO_MIC_CHAVE) || '';
+  } catch (e) {
+    return '';
+  }
+}
+
+function studioGuardaMicrofone(id) {
+  try {
+    localStorage.setItem(STUDIO_MIC_CHAVE, id || '');
+  } catch (e) {  }
+}
+
+const STUDIO_PERGUNTAR_MIC_CHAVE = 'sarau:studio:perguntar-microfone';
+
+function studioPerguntaMicrofone() {
+  try {
+    return localStorage.getItem(STUDIO_PERGUNTAR_MIC_CHAVE) === '1';
+  } catch (e) {
+    return false;
+  }
+}
+
+function studioDefinePerguntaMicrofone(ligado) {
+  try {
+    localStorage.setItem(STUDIO_PERGUNTAR_MIC_CHAVE, ligado ? '1' : '0');
+  } catch (e) {  }
+}
+
+function studioAvisaFalhaMic(e) {
+  console.warn('Studio: falha ao abrir microfone', e?.name, e?.message);
+  const mensagens = {
+    NotAllowedError: 'Microfone bloqueado.',
+    NotFoundError: 'Nenhum microfone encontrado.',
+    NotReadableError: 'Microfone em uso.',
+    AbortError: 'Microfone desconectado.',
+    OverconstrainedError: e?.constraint === 'deviceId' ? 'Microfone desconectado.' : 'Formato não suportado.',
+  };
+  showToast(mensagens[e?.name] || 'Erro ao abrir o microfone.');
+}
+
+async function studioListaMicrofones() {
+  const entradas = async () => (await navigator.mediaDevices.enumerateDevices())
+    .filter((d) => d.kind === 'audioinput' && d.deviceId !== 'communications');
+  let lista = await entradas();
+  if (!lista.length || lista.some((d) => !d.label || !d.deviceId)) {
+    const teste = await navigator.mediaDevices.getUserMedia({ audio: true });
+    teste.getTracks().forEach((track) => track.stop());
+    lista = await entradas();
+  }
+  return lista
+    .filter((d) => d.deviceId)
+    .map((d, i) => ({ id: d.deviceId, nome: d.label || `Microfone ${i + 1}` }));
+}
+
+async function studioAbreMicrofone(deviceId) {
   const eco = studioCancelaEco();
+  const dispositivo = deviceId ? { deviceId: { exact: deviceId } } : {};
   const pedido = {
+    ...dispositivo,
     echoCancellation: eco,
     noiseSuppression: false,
     autoGainControl: true,
@@ -91,41 +109,18 @@ async function studioAbreMicrofone() {
   try {
     return await navigator.mediaDevices.getUserMedia({ audio: pedido });
   } catch (e) {
-    // Alguns drivers permitem acesso, mas recusam o perfil de processamento.
-    // Tente o formato nativo uma vez; uma permissão negada nunca é repetida.
-    if (['OverconstrainedError', 'NotReadableError', 'AbortError'].includes(e.name)) {
+    if (['OverconstrainedError', 'NotReadableError', 'AbortError'].includes(e.name) && e.constraint !== 'deviceId') {
       try {
         return await navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: { ideal: eco } },
+          audio: { ...dispositivo, echoCancellation: { ideal: eco } },
         });
       } catch (fallbackError) { e = fallbackError; }
     }
-    console.warn('Studio: falha ao abrir microfone', e.name, e.message);
-    const mensagens = {
-      NotAllowedError: 'Microfone bloqueado.',
-      NotFoundError: 'Nenhum microfone encontrado.',
-      NotReadableError: 'Microfone em uso.',
-      AbortError: 'Microfone desconectado.',
-      OverconstrainedError: 'Formato não suportado.',
-    };
-    showToast(mensagens[e.name] || 'Erro ao abrir o microfone.');
+    studioAvisaFalhaMic(e);
     return null;
   }
 }
 
-/**
- * O take em UM canal, centralizado.
- *
- * Um buffer mono é espalhado igualmente pelos dois lados pelo Web Audio
- * (é a regra de upmix), então mono é o que soa no meio. O caminho torto
- * era o contrário: um take que chega com dois canais e sinal em um só
- * ficava preso naquele lado, do painel até o arquivo salvo.
- *
- * Somar os dois canais resolveria o lado, mas cortaria pela metade o
- * volume de uma gravação legitimamente mono duplicada. Por isso a conta
- * olha o nível de cada canal: quando um deles é silêncio (mais de 20 dB
- * abaixo do outro), ele é descartado em vez de somado.
- */
 function studioParaMono(buffer) {
   if (!buffer || buffer.numberOfChannels <= 1) return buffer;
 
@@ -135,13 +130,11 @@ function studioParaMono(buffer) {
     const dados = buffer.getChannelData(c);
     canais.push(dados);
     let soma = 0;
-    // uma amostra a cada 64 basta pro nível: é uma média, não uma medida
     for (let i = 0; i < dados.length; i += 64) soma += dados[i] * dados[i];
     niveis.push(Math.sqrt(soma / Math.max(1, Math.ceil(dados.length / 64))));
   }
 
   const maior = Math.max(...niveis);
-  // 0.1 = -20 dB: abaixo disso o canal não está gravando, está vazando
   const usar = canais.filter((_, c) => niveis[c] >= maior * 0.1);
   const fontes = usar.length ? usar : canais;
 
@@ -152,8 +145,6 @@ function studioParaMono(buffer) {
     for (let c = 0; c < fontes.length; c++) soma += fontes[c][i];
     saida[i] = soma / fontes.length;
   }
-  // Entradas de uma interface podem vir em oposição de fase. Nesse caso
-  // a média apaga a voz; preserve o canal com sinal mais forte.
   let energia = 0;
   for (let i = 0; i < saida.length; i += 64) energia += saida[i] * saida[i];
   const nivelMono = Math.sqrt(energia / Math.max(1, Math.ceil(saida.length / 64)));
@@ -161,14 +152,8 @@ function studioParaMono(buffer) {
   return mono;
 }
 
-// Volume inicial de toda gravação nova (150%). Voz de microfone chega bem
-// mais baixa que a faixa produzida; é um ponto de partida salvo na receita
-// e ajustável no slider da camada (0 a 200%).
 const STUDIO_GANHO_GRAVACAO = 1.5;
 
-/** Ida até o fone + volta do microfone, em segundos de relógio.
- *  São estimativas do navegador; valores ausentes não viram um atraso
- *  arbitrário. O esticador só conta quando está no caminho da prévia. */
 function studioLatenciaGravacao(stream) {
   const ctx = player.audioContext;
   const segundos = (valor) => Number.isFinite(valor) && valor > 0 ? valor : 0;
@@ -179,27 +164,32 @@ function studioLatenciaGravacao(stream) {
     + segundos(ctx.outputLatency) + segundos(esticador);
 }
 
-async function studioGravar() {
-  if (studio.recordStarting) return;
-  if (studio.recording) return studioPararGravacao();
+function studioPodeGravar() {
   if (!studio.canEdit) {
     showToast('Studio desligado.');
-    return;
+    return false;
   }
   if (!studioCabeMaisCamada()) {
     showToast(`Limite de ${STUDIO_MAX_CAMADAS} camadas.`);
-    return;
+    return false;
   }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
     showToast('Navegador sem gravação.');
-    return;
+    return false;
   }
+  return true;
+}
+
+async function studioGravar(deviceId) {
+  if (studio.recordStarting) return;
+  if (studio.recording) return studioPararGravacao();
+  if (!studioPodeGravar()) return;
 
   const trackId = studio.trackId;
   studio.recordStarting = true;
   let stream;
   try {
-    stream = await studioAbreMicrofone();
+    stream = await studioAbreMicrofone(deviceId);
     if (stream) await player.resumeContext();
   } catch (e) {
     stream?.getTracks().forEach((track) => track.stop());
@@ -231,14 +221,11 @@ async function studioGravar() {
     return;
   }
 
-  // o take só vira áudio decodificável quando o encoder fecha o arquivo,
-  // mas a onda tem de aparecer ENQUANTO se grava: um analisador ligado no
-  // microfone dá o pico de cada quadro, e é isso que a onda desenha
   try {
     const fonte = player.audioContext.createMediaStreamSource(stream);
     studio.recordAnalyser = player.audioContext.createAnalyser();
     studio.recordAnalyser.fftSize = 1024;
-    fonte.connect(studio.recordAnalyser);   // e para aqui: nada volta pro alto-falante
+    fonte.connect(studio.recordAnalyser);
     studio.recordMonitor = fonte;
   } catch (e) {
     studio.recordAnalyser = null;
@@ -246,7 +233,7 @@ async function studioGravar() {
   studio.recordPeaks = [];
 
   const pedacos = [];
-  let offsetMs = 0;   // pertence a este take, mesmo se outro começar ao decodificar
+  let offsetMs = 0;
   recorder.ondataavailable = (e) => { if (e.data && e.data.size) pedacos.push(e.data); };
   let failed = false;
   recorder.onerror = () => {
@@ -262,9 +249,6 @@ async function studioGravar() {
     studio.recordAnalyser?.disconnect();
     studio.recordAnalyser = null;
     studio.recordMonitor = null;
-    // a mistura CONTINUA tocando: parar de gravar é largar o microfone,
-    // não parar a música. (A camada nova já está toda no passado do
-    // cursor, então não há o que reagendar.)
     studioPintaTransporte();
 
     if (failed || !studioAberto || studio.trackId !== trackId) return;
@@ -280,15 +264,8 @@ async function studioGravar() {
   studio.recorder = recorder;
   studio.recording = true;
 
-  // a base toca junto: gravar por cima só faz sentido ouvindo o que já
-  // existe. De fone ela nem chega ao microfone; no alto-falante, quem a
-  // tira de dentro do take é o "Cancelar eco" (ver `studioAbreMicrofone`).
   if (!studio.playing) studioTocar(studio.position);
   try {
-    // `start` é um evento assíncrono, não o instante da primeira amostra.
-    // Ancore no relógio do áudio ao pedir a captura e desconte o percurso
-    // que faz a voz chegar depois da base. Preserve o valor negativo:
-    // no começo da faixa ele inclui a folga de agendamento do transporte.
     offsetMs = (studioPosicao() - studioLatenciaGravacao(stream) * studioVelocidade()) * 1000;
     studio.recordOffsetMs = offsetMs;
     studio.recordStartedAt = Date.now();
@@ -306,8 +283,6 @@ async function studioGravar() {
   studioPintaTransporte();
 }
 
-/** Um pico por quadro, guardado em ordem: junto com `recordOffsetMs` e a
- *  posição atual, é a onda da gravação em andamento. */
 function studioColhePico() {
   if (!studio.recordAnalyser) return;
   const dados = new Uint8Array(studio.recordAnalyser.fftSize);
@@ -323,11 +298,9 @@ function studioColhePico() {
 
 function studioPararGravacao() {
   if (!studio.recorder) return;
-  try { studio.recorder.stop(); } catch (e) { /* já parou */ }
+  try { studio.recorder.stop(); } catch (e) {  }
 }
 
-/** Vira camada: decodifica o take, calcula a onda e entra na lista como
- *  "não salva" — o arquivo só sobe no "Salvar". */
 async function studioAdicionaGravacao(blob, mime, offsetMs = studio.recordOffsetMs) {
   const trackId = studio.trackId;
   let buffer = null;
@@ -341,16 +314,8 @@ async function studioAdicionaGravacao(blob, mime, offsetMs = studio.recordOffset
     showToast('Erro ao ler a gravação.');
     return;
   }
-  // A prévia toca este buffer; normalmente sobe o `blob` original. Se
-  // for preciso aparar o começo, o arquivo também é atualizado abaixo.
-  // Os dois acabam no meio do estéreo: o
-  // buffer por ser mono aqui, o blob por ser remisturado na hora de salvar
-  // — que também passa por este buffer, e não pelo arquivo.
   buffer = studioParaMono(buffer);
 
-  // A API só aceita entrada >= 0. Zerar um offset negativo sem aparar
-  // o áudio devolveria todo o atraso ao take gravado no início da faixa.
-  // Grave o mesmo áudio aparado que a prévia usa, inclusive ao reabrir.
   if (offsetMs < 0) {
     const de = Math.round(-offsetMs * buffer.sampleRate / 1000);
     if (de >= buffer.length) {
@@ -376,8 +341,6 @@ async function studioAdicionaGravacao(blob, mime, offsetMs = studio.recordOffset
     audio_url: null,
     offset_ms: Math.round(offsetMs),
     duration_ms: Math.round(buffer.duration * 1000),
-    // gravação nasce a 150%: voz de microfone de notebook/celular chega
-    // bem mais baixa que a faixa produzida, e a 100% sumia na mistura
     settings: { ...studioAjustesPadrao(), gain: STUDIO_GANHO_GRAVACAO },
   };
 
@@ -390,35 +353,25 @@ async function studioAdicionaGravacao(blob, mime, offsetMs = studio.recordOffset
   showToast('Camada adicionada.');
 }
 
-// ---------------------------------------------------------------------
-// estado: carregar e salvar
-// ---------------------------------------------------------------------
-
 function studioAjustesPadrao() {
   return {
     gain: 1,
     muted: false,
     cuts: [],
     joined_cuts: [],
-    // ganho e frequência de cada banda, e o bypass do equalizador inteiro
-    // (o espelho de sanitize_clip em rooms/studio.py — mudou lá, muda aqui)
     eq: { low: 0, mid: 0, high: 0 },
     eq_hz: SARAU_EQ_BANDAS.reduce((mapa, banda) => {
       mapa[banda.id] = banda.hz;
       return mapa;
     }, {}),
     eq_bypass: false,
-    // sem efeito nenhum: o bypass é o estado inicial e a mistura é zero
-    // (o espelho de FX_DEFAULTS em rooms/studio.py — mudou lá, muda aqui)
     fx: {
       delay: { enabled: false, time_ms: 320, feedback: 25, mix: 0 },
-      reverb: { enabled: false, size: 45, damping: 50, mix: 0 },
+      reverb: { enabled: false, size: 45, damping: 50, pre_delay_ms: 20, width: 80, mix: 0 },
     },
   };
 }
 
-/** Prepare off-screen. No live Studio/player state changes before every
- *  audio buffer and the playback worklet are ready. */
 async function studioCarrega(trackId) {
   const url = player.trackUrls[trackId];
   const receita = async () => {
@@ -442,7 +395,6 @@ async function studioCarrega(trackId) {
   return { ...preparado, trackId, url, baseBuffer, basePeaks: studioPicos(baseBuffer) };
 }
 
-/** Commit only the latest successful opening request. */
 function studioAdotaPreparacao(pronto) {
   studioPausar();
   studioDescartaCanais();
@@ -461,9 +413,6 @@ function studioAdotaPreparacao(pronto) {
   studioAplicaCanais();
 }
 
-/** Adota o estado que veio do servidor, preservando as gravações desta
- *  sessão que ainda não subiram — perder um take por causa de um evento
- *  de outra pessoa seria o pior jeito de falhar. */
 function studioAplicaPayload(dados) {
   studio.canEdit = !!dados.can_edit;
   studio.settings = dados.settings;
@@ -476,15 +425,10 @@ function studioAplicaPayload(dados) {
   if (!studioClip(studio.selected)) studio.selected = STUDIO_BASE_ID;
   studioAplicaCanais();
 
-  // decodifica as camadas do servidor em segundo plano: a onda de cada uma
-  // aparece quando ficar pronta, sem travar a abertura do painel
   studio.layers.forEach((camada) => {
     if (camada.local || !camada.audio_url || camada.buffer) return;
     studioDecodifica(camada.audio_url).then((bruto) => {
       if (!bruto) return;
-      // o arquivo guardado é o take CRU, então a centralização (ver
-      // `studioParaMono`) vale também pra quem abre a faixa depois — senão
-      // a camada voltava presa a um lado na próxima sessão
       const buffer = studioParaMono(bruto);
       camada.buffer = buffer;
       camada.peaks = studioPicos(buffer);
@@ -494,17 +438,6 @@ function studioAplicaPayload(dados) {
   });
 }
 
-/**
- * A mistura, renderizada fora do tempo real.
- *
- * O MESMO `studioMontaCanal` que toca na prévia é usado aqui, num
- * `OfflineAudioContext`: se fossem dois caminhos diferentes, o arquivo
- * salvo poderia não ser o que a pessoa ouviu — que é o erro mais caro que
- * um editor de áudio pode cometer.
- *
- * A cauda extra no fim existe porque delay e reverb continuam soando
- * depois da última nota; cortar em cima do fim comeria a reverberação.
- */
 async function studioRenderiza() {
   const velocidade = studioVelocidade();
   const taxa = player.audioContext.sampleRate;
@@ -520,23 +453,10 @@ async function studioRenderiza() {
     / (studio.settings.varispeed ? 1 : velocidade);
   const usaEsticador = Math.abs(razao - 1) > 0.001 && !!CTX.timeStretchWorkletUrl;
 
-  // O esticador atrasa a saída (ele precisa de contexto antes de
-  // reconstruir). Sem descontar, o arquivo salvo nascia com ~40 ms de
-  // silêncio na frente e perdia o mesmo tanto do fim — a cada "Salvar".
-  // Então renderiza-se um tanto MAIOR e apara-se o começo.
   const atraso = usaEsticador ? STUDIO_ESTICADOR_ATRASO(taxa) : 0;
   const ctx = new OfflineAudioContext(2, Math.max(1, quadros + atraso), taxa);
   const master = ctx.createGain();
 
-  // O MESMO esticador da prévia (`studioAplicaTom`), e não o phase vocoder
-  // que a sala usa no Pitch: se aqui fosse outro motor, o arquivo salvo
-  // soaria diferente do que a pessoa ouviu — o erro mais caro que um
-  // editor de áudio pode cometer. Sem AudioWorklet (navegador antigo) o
-  // arquivo sai com o tom que a velocidade produziu, que também é o que
-  // se ouviu naquele navegador.
-  //
-  // O worklet precisa ser carregado NESTE contexto: `addModule` é por
-  // contexto de áudio, e este nasce e morre a cada renderização.
   let esticadorNoGrafo = false;
   if (usaEsticador) {
     try {
@@ -569,13 +489,10 @@ async function studioRenderiza() {
   });
 
   const bruto = await ctx.startRendering();
-  // sem esticador não há nada a aparar (e `atraso` é 0)
   if (!esticadorNoGrafo || !atraso) return bruto;
   return studioApara(bruto, atraso, quadros);
 }
 
-/** Corta `de` amostras do começo e devolve `quantas` amostras. Usado no
- *  início das gravações e na compensação do esticador da mistura salva. */
 function studioApara(buffer, de, quantas) {
   const canais = buffer.numberOfChannels;
   const total = Math.max(1, Math.min(quantas, buffer.length - de));
@@ -590,9 +507,6 @@ function studioApara(buffer, de, quantas) {
   return saida;
 }
 
-/** WAV de 16 bits. É o único formato que o navegador escreve sem um
- *  codificador embarcado — e é sem perda, o que importa quando o arquivo
- *  vai VIRAR a faixa da sala. */
 function studioParaWav(buffer) {
   const canais = Math.min(2, buffer.numberOfChannels);
   const quadros = buffer.length;
@@ -605,8 +519,8 @@ function studioParaWav(buffer) {
   texto(0, 'RIFF');
   saida.setUint32(4, bytes - 8, true);
   texto(8, 'WAVEfmt ');
-  saida.setUint32(16, 16, true);          // tamanho do bloco fmt
-  saida.setUint16(20, 1, true);           // PCM
+  saida.setUint32(16, 16, true);
+  saida.setUint16(20, 1, true);
   saida.setUint16(22, canais, true);
   saida.setUint32(24, buffer.sampleRate, true);
   saida.setUint32(28, buffer.sampleRate * canais * 2, true);
@@ -621,8 +535,6 @@ function studioParaWav(buffer) {
   let pos = 44;
   for (let i = 0; i < quadros; i++) {
     for (let c = 0; c < canais; c++) {
-      // corta em ±1 antes de converter: somar camadas pode passar de 1, e
-      // o que passa vira estalo se der a volta no inteiro
       const v = Math.max(-1, Math.min(1, dados[c][i]));
       saida.setInt16(pos, v < 0 ? v * 0x8000 : v * 0x7fff, true);
       pos += 2;
@@ -631,27 +543,9 @@ function studioParaWav(buffer) {
   return new Blob([saida.buffer], { type: 'audio/wav' });
 }
 
-/**
- * "Salvar": a mistura VIRA a faixa da sala.
- *
- * Três passos, nesta ordem de propósito:
- *
- *  1. **guarda o material bruto** — apaga as camadas marcadas, sobe os
- *     takes que ainda não subiram e grava a receita. É a rede de
- *     segurança: renderizar acontece no navegador e pode falhar (memória,
- *     aba fechada), e o trabalho não pode morrer junto;
- *  2. **mistura** tudo num arquivo só;
- *  3. **troca o arquivo da faixa** e avisa a sala. O servidor então joga
- *     a receita fora, porque ela agora está DENTRO do áudio — mantê-la
- *     faria o Studio aplicar tudo de novo por cima na próxima abertura.
- */
 async function studioSalva() {
   if (!studio.canEdit || !studio.trackId) return false;
 
-  // Enquanto salva, o que chega pelo WebSocket é ignorado (ver
-  // `player.onStudioUpdate`). Subir uma camada avisa a sala na hora, e esse
-  // aviso carrega a receita como ela está NO SERVIDOR — ou seja, ainda sem
-  // os cortes e ajustes que só vão no passo seguinte.
   studio.salvando = true;
   const pronto = (ok) => { studio.salvando = false; return ok; };
 
@@ -708,9 +602,6 @@ async function studioSalva() {
   corpo.append('track', studio.trackId);
   corpo.append('audio', studioParaWav(mistura), 'mix.wav');
   corpo.append('duration_ms', String(Math.round(studioDuracao() * 1000 / studioVelocidade())));
-  // o BPM e o tom que o arquivo novo TEM — os mesmos dos chips lá em cima
-  // (ver studioPintaChipsMusicais). O servidor guarda os dois e só a
-  // âncora da batida é medida de novo.
   if (typeof studioFichaOriginal !== 'undefined') {
     if (studioFichaOriginal.bpm) {
       corpo.append('bpm', String(Math.round(studioFichaOriginal.bpm * studioVelocidade() * 10000) / 10000));
@@ -733,23 +624,14 @@ async function studioSalva() {
 
   const dados = await resp.json();
   player.trackUrls[dados.track_id] = dados.file_url;
-  // a ficha guardada era do áudio anterior: na próxima abertura ela vem do
-  // servidor, já com o BPM e o tom novos
   esqueceAnalise(dados.track_id);
   studio.sujo = false;
   return pronto(true);
 }
 
-// o Studio de uma faixa mudou em outro dispositivo (ou por outra pessoa,
-// com a colaboração ligada): adota o estado novo em vez de continuar
-// editando um que já não existe
 player.onStudioUpdate = (trackId, payload, autor) => {
   if (!payload || studio.trackId !== trackId) return;
-  // no meio de um "Salvar", a verdade é a resposta do POST — e não o aviso
-  // que a própria subida de camada acabou de espalhar pela sala
   if (studio.salvando) return;
-  // o próprio eco (o autor recebe a mensagem junto com a sala, e uma
-  // gravação enviada já chega aqui antes da resposta do POST): adota calado
   if (autor === CURRENT_USER_ID) {
     studioAplicaPayload(payload);
     studioPinta();

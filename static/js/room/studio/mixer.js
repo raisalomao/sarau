@@ -1,28 +1,3 @@
-/* =========================================================================
- * Studio: camadas, efeitos e salvar.
- *
- * A parte do painel que mexe numa camada SÓ: escolher, mudar, apagar,
- * desfazer os cortes e girar volume, delay e reverb. Mais o
- * "Salvar"/"Cancelar", que é o único caminho de saída daqui pro servidor.
- *
- * Separado de `room/studio/timeline.js` (onda e transporte) porque são dois assuntos:
- * lá se ouve a faixa inteira, aqui se trabalha uma camada. Os dois leem e
- * escrevem o mesmo objeto `studio` de `studio.js`.
- *
- * Duas regras que explicam as decisões abaixo:
- *
- *  * **A camada selecionada é o assunto** — nenhum controle deste arquivo
- *    toca na mistura, sempre só naquela camada. É o que o Studio tem e a
- *    aba "Equalizador" não: lá se ajusta o seu par de fones, aqui a faixa.
- *  * **Mexer num controle não para a música.** Todo slider escreve no nó
- *    que já está tocando (`studioAplicaCanal`) e repinta só a onda; quem
- *    reagenda é o que muda a ESTRUTURA — um corte, uma camada nova.
- *
- * Parte da sala (static/js/room/). Os arquivos compartilham escopo e são
- * carregados na ordem definida em rooms/partials/room/_scripts.html — a
- * ordem importa: cada um usa o que os anteriores declararam.
- * ====================================================================== */
-
 const studioLayersEl = document.getElementById('studioLayers');
 const studioSaveBtn = document.getElementById('studioSaveBtn');
 const studioLayersSlot = document.getElementById('studioLayersSlot');
@@ -35,8 +10,6 @@ let studioCamadasFaixa = null;
 let studioCamadasArraste = null;
 let studioCamadasArrastou = false;
 
-/** Recolhida + dois níveis: cobrir as abas; cobrir também a ficha do EQ.
- *  O rodapé opaco de 24px entra na conta para nunca cobrir o gráfico. */
 function studioLimitesCamadas() {
   const minimo = studioLayersSlot.clientHeight;
   const linhas = studioLayersEl.children;
@@ -137,50 +110,25 @@ if (studioLayersSlot && window.ResizeObserver) {
 }
 studioLayersSlot?.closest('.studio-card').addEventListener('scroll', () => studioAtualizaCortina(), { passive: true });
 
-// "Salvar" aqui não guarda uma preferência: mistura, regrava a faixa e
-// DEVOLVE a pessoa ao sincronismo da sala (abrir o Studio tirou dele). O
-// rótulo conta as duas metades, senão o retorno ao transporte comum é uma
-// surpresa. Fica numa constante porque o botão vira "Salvando..." no
-// meio do caminho e precisa saber pra onde voltar.
 const STUDIO_ROTULO_SALVAR = 'Salvar';
 
-// qual efeito está aberto (o bypass e a mistura do rodapé valem pra ele)
 let studioFxAberto = 'eq';
 
 const STUDIO_FX_ROTULOS = {
   eq: 'Equalizador', gain: 'Volume', delay: 'Delay', reverb: 'Reverb',
 };
 
-const STUDIO_ICONE_LIXEIRA = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" '
-  + 'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" '
-  + 'aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline>'
-  + '<path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2">'
-  + '</path><line x1="10" y1="11" x2="10" y2="17"></line>'
-  + '<line x1="14" y1="11" x2="14" y2="17"></line></svg>';
+const STUDIO_ICONE_LIXEIRA = '<svg class="icone-lixeira" viewBox="0 0 20 20" width="15" height="15" fill="currentColor" aria-hidden="true">'
+  + '<path d="M6.39844 18.8734C5.13281 18.8734 4.34375 18.139 4.28906 16.8812L3.76562 5.70154H2.96094C2.53125 5.70154 2.1875 5.37341 2.1875 4.93591C2.1875 4.50623 2.53125 4.1781 2.96094 4.1781H6.35938V3.02966C6.35938 1.78748 7.14062 1.06091 8.5 1.06091H11.4766C12.8359 1.06091 13.625 1.78748 13.625 3.02966V4.1781H17.0312C17.4688 4.1781 17.8047 4.50623 17.8047 4.93591C17.8047 5.37341 17.4688 5.70154 17.0312 5.70154H16.2266L15.7031 16.8734C15.6484 18.139 14.8516 18.8734 13.5938 18.8734H6.39844ZM7.95312 3.09216V4.1781H12.0312V3.09216C12.0312 2.71716 11.7734 2.48279 11.3594 2.48279H8.61719C8.21094 2.48279 7.95312 2.71716 7.95312 3.09216ZM6.59375 17.3344H13.3906C13.8281 17.3344 14.1172 17.0375 14.1328 16.5687L14.6328 5.70154H5.33594L5.85156 16.5687C5.875 17.0297 6.16406 17.3344 6.59375 17.3344ZM7.70312 16.1312C7.36719 16.1312 7.13281 15.9125 7.125 15.5765L6.89062 7.51404C6.88281 7.18591 7.10938 6.95935 7.46094 6.95935C7.79688 6.95935 8.03125 7.1781 8.03906 7.51404L8.27344 15.5687C8.28125 15.8969 8.05469 16.1312 7.70312 16.1312ZM10 16.1312C9.64844 16.1312 9.41406 15.9047 9.41406 15.5765V7.51404C9.41406 7.1781 9.64844 6.95935 10 6.95935C10.3438 6.95935 10.5781 7.1781 10.5781 7.51404V15.5765C10.5781 15.9047 10.3438 16.1312 10 16.1312ZM12.2891 16.1312C11.9375 16.1312 11.7109 15.9047 11.7188 15.5687L11.9531 7.51404C11.9609 7.1781 12.1953 6.95935 12.5312 6.95935C12.8828 6.95935 13.1094 7.18591 13.1016 7.51404L12.8672 15.5765C12.8594 15.9125 12.625 16.1312 12.2891 16.1312Z"></path></svg>';
 
-// ---------------------------------------------------------------------
-// lista de camadas
-// ---------------------------------------------------------------------
-
-/** Coluna do nome com a largura do texto mais longo entre as camadas: os
- *  sliders de volume ficam alinhados e ganham todo o espaço que sobra.
- *  Com o painel ainda escondido (largura zero), fica o padrão do CSS. */
 function studioAlinhaCamadas() {
   if (!studioLayersEl) return;
-  // Mede o TEXTO (um Range em volta dele), não a caixa: a caixa tem a
-  // largura que esta mesma função deu na pintura anterior, e medir por ela
-  // fazia a coluna crescer um pouco a cada repintura — cada clique no M
-  // repinta a lista, e o slider ia encolhendo.
   let maior = 0;
   const faixa = document.createRange();
   studioLayersEl.querySelectorAll('.studio-layer-name, .studio-layer-meta').forEach((el) => {
     faixa.selectNodeContents(el);
     maior = Math.max(maior, faixa.getBoundingClientRect().width);
   });
-  // Piso: a largura de uma linha de gravação típica ("00:00 · entra em
-  // 00:00"). Sem ele, com a faixa original sozinha a coluna ficava do
-  // tamanho de "Faixa original" e o slider nascia maior — e encolhia na
-  // hora em que a primeira gravação entrava.
   const meta = studioLayersEl.querySelector('.studio-layer-meta');
   if (meta && maior > 0) {
     const estilo = getComputedStyle(meta);
@@ -234,8 +182,6 @@ function studioPintaCamadas() {
   studioAtualizaCortina();
 
   const contador = document.getElementById('studioLayerCount');
-  // o contador só diz algo quando há camada além da faixa original;
-  // "1 de 3" com a faixa sozinha era ruído
   if (contador) {
     contador.textContent = clips.length > 1 ? `${clips.length} de ${STUDIO_MAX_CAMADAS}` : '';
   }
@@ -250,14 +196,11 @@ function studioPintaCamadas() {
   studioLayersEl.querySelectorAll('[data-studio-pick]').forEach((botao) => {
     botao.addEventListener('click', () => {
       studio.selected = botao.dataset.studioPick;
-      studio.selection = null;      // a seleção era do trecho de OUTRA camada
+      studio.selection = null;
       studioPinta();
     });
   });
 
-  // Volume na linha da camada: mexer escreve no nó que já está tocando,
-  // sem redesenhar a lista (redesenhar tiraria o slider da mão no meio do
-  // arraste) e sem trocar a camada selecionada.
   studioLayersEl.querySelectorAll('[data-studio-vol]').forEach((slider) => {
     slider.addEventListener('input', () => {
       const clip = studioClip(slider.dataset.studioVol);
@@ -270,8 +213,6 @@ function studioPintaCamadas() {
     });
   });
 
-  // Duplo clique na porcentagem vira um campo: digita-se o valor exato
-  // (0 a 200). Enter ou sair do campo aplica; Esc desiste.
   studioLayersEl.querySelectorAll('.studio-layer-vol-val').forEach((rotulo) => {
     rotulo.addEventListener('dblclick', () => {
       const slider = rotulo.previousElementSibling;
@@ -321,7 +262,6 @@ function studioPintaCamadas() {
       const clip = studioClip(botao.dataset.studioMute);
       if (!clip || !clip.settings) return;
       clip.settings.muted = !clip.settings.muted;
-      // mudo é ganho zero no nó que já está tocando: nada de reagendar
       studioAplicaCanal(clip);
       studio.sujo = true;
       studioPintaCamadas();
@@ -340,8 +280,6 @@ function studioPintaCamadas() {
       });
       if (!confirmado) return;
 
-      // camada do servidor só é apagada de fato no "Salvar": até lá o
-      // "Cancelar" ainda a traz de volta
       if (!clip.local) studio.apagadas.push(clip.id);
       studio.layers = studio.layers.filter((c) => String(c.id) !== String(clip.id));
       if (String(studio.selected) === String(clip.id)) studio.selected = STUDIO_BASE_ID;
@@ -352,26 +290,9 @@ function studioPintaCamadas() {
   });
 }
 
-// ---------------------------------------------------------------------
-// renomear a faixa no próprio título
-// ---------------------------------------------------------------------
-//
-// Igual ao nome da sala lá em cima: clica no texto e edita ali. Um lápis
-// ao lado seria um alvo a mais pra acertar pra fazer o que o próprio
-// título já diz que é. Enter salva, Esc desfaz, sair do campo salva.
-//
-// Quem pode editar é `pintaPermissoesDaFaixa` quem decide (liga e desliga
-// o `contenteditable`): nascer editável no HTML prometeria a um convidado
-// sem permissão uma edição que o servidor vai recusar.
-
 const studioTituloEl = document.getElementById('studioTrackTitle');
 const STUDIO_TITULO_MAX = 200;
 
-/** O nome do PROJETO, que aqui é o da sala: um Studio aberto é sempre o
- *  de uma faixa dentro de uma sala, e é esse par que identifica o que se
- *  está editando. Sai do título da sala (que é o campo de renomear), e não
- *  de uma cópia guardada — assim renomear a sala corrige a legenda no
- *  próximo repaint, sem um segundo caminho de atualização. */
 function studioNomeDoProjeto() {
   const titulo = document.getElementById('roomNameEditable');
   const nome = titulo ? titulo.textContent.trim() : '';
@@ -379,8 +300,6 @@ function studioNomeDoProjeto() {
   return typeof lastSavedName === 'string' ? lastSavedName : '';
 }
 
-/** "projeto · quem subiu". Cada pedaço só entra se existir —
- *  uma legenda com separadores soltos é pior que uma legenda curta. */
 function studioLegendaDaFaixa(item) {
   if (!item) return '';
   return [
@@ -389,8 +308,6 @@ function studioLegendaDaFaixa(item) {
   ].filter(Boolean).join(' · ');
 }
 
-/** O nome que está valendo — pra onde o Esc (e um erro do servidor)
- *  devolve o texto. */
 function studioNomeDaFaixa() {
   const item = QUEUE.find((q) => q.track_id === studio.trackId);
   return (item && item.title) || '';
@@ -399,11 +316,10 @@ function studioNomeDaFaixa() {
 studioTituloEl?.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') {
     e.preventDefault();
-    studioTituloEl.blur();        // o blur é que salva
+    studioTituloEl.blur();
     return;
   }
   if (e.key === 'Escape') {
-    // desfaz a edição e para o Esc AQUI: mais acima ele fecharia o Studio
     e.preventDefault();
     e.stopPropagation();
     studioTituloEl.textContent = studioNomeDaFaixa();
@@ -417,8 +333,6 @@ studioTituloEl?.addEventListener('keydown', (e) => {
   }
 });
 
-// colar entra como TEXTO: sem isto vem a formatação (e às vezes o HTML)
-// de onde a pessoa copiou, dentro de um título
 studioTituloEl?.addEventListener('paste', (e) => {
   e.preventDefault();
   const texto = (e.clipboardData || window.clipboardData).getData('text/plain');
@@ -436,7 +350,7 @@ studioTituloEl?.addEventListener('blur', async () => {
   const novo = studioTituloEl.textContent.trim();
   const atual = studioNomeDaFaixa();
   if (!studio.trackId || novo === atual) {
-    studioTituloEl.textContent = atual;    // tira espaços e quebras de linha
+    studioTituloEl.textContent = atual;
     return;
   }
   if (!novo) {
@@ -450,7 +364,6 @@ studioTituloEl?.addEventListener('blur', async () => {
     studioTituloEl.textContent = atual;
     showToast(erro);
   }
-  // deu certo: o `queue.update` traz o nome novo e repinta o cabeçalho
 });
 
 document.getElementById('studioRestoreBtn')?.addEventListener('click', () => {
@@ -464,10 +377,6 @@ document.getElementById('studioRestoreBtn')?.addEventListener('click', () => {
   showToast('Cortes desfeitos.');
 });
 
-// ---------------------------------------------------------------------
-// efeitos da camada selecionada
-// ---------------------------------------------------------------------
-
 document.querySelectorAll('.studio-fx-tab').forEach((botao) => {
   botao.addEventListener('click', () => {
     studioFxAberto = botao.dataset.studioFx;
@@ -477,7 +386,6 @@ document.querySelectorAll('.studio-fx-tab').forEach((botao) => {
     });
     studioPintaFx();
     studioAtualizaCortina();
-    // o painel do EQ mede o canvas: só dá pra desenhar com ele visível
     if (studioFxAberto === 'eq') requestAnimationFrame(studioEqLiga);
   });
 });
@@ -506,18 +414,17 @@ function studioPintaFx() {
   studioValor('studioDelayFeedback', fx.delay.feedback, `${Math.round(fx.delay.feedback)} %`);
   studioValor('studioReverbSize', fx.reverb.size, `${Math.round(fx.reverb.size)} %`);
   studioValor('studioReverbDamping', fx.reverb.damping, `${Math.round(fx.reverb.damping)} %`);
+  if (fx.reverb.pre_delay_ms == null) fx.reverb.pre_delay_ms = 20;
+  if (fx.reverb.width == null) fx.reverb.width = 80;
+  studioValor('studioReverbPreDelay', fx.reverb.pre_delay_ms, `${Math.round(fx.reverb.pre_delay_ms)} ms`);
+  studioValor('studioReverbWidth', fx.reverb.width, `${Math.round(fx.reverb.width)} %`);
 
-  // o rodapé (bypass + mistura) é do efeito ABERTO; no Volume não há o que
-  // misturar, então ele sai de cena em vez de ficar ali sem função
   const rodape = document.getElementById('studioFxFoot');
   const nota = document.getElementById('studioFxNote');
   const atual = studioFxAtual();
   if (!atual) {
-    // Equalizador e Ajustes não têm o que misturar nem o que colocar em
-    // bypass: o rodapé sai de cena em vez de ficar ali sem função
     if (rodape) rodape.hidden = true;
     if (nota) {
-      // Ajustes não tem legenda: os rótulos dos sliders já dizem o que é
       nota.textContent = studioFxAberto === 'eq'
         ? `Equalizador de "${clip.name}". Arraste as bolinhas — vale só pra esta camada.`
         : '';
@@ -539,17 +446,12 @@ function studioPintaFx() {
   }
 }
 
-/** Os três controles da MISTURA (não da camada): velocidade, tom e o
- *  interruptor que faz um seguir o outro. */
 function studioPintaAjustes() {
   if (!studio.settings) return;
-  // tom e BPM lá em cima acompanham Speed, Pitch e Varispeed
   if (typeof studioPintaChipsMusicais === 'function') studioPintaChipsMusicais();
   const velocidade = studioVelocidade();
   const tom = studioTom();
 
-  // o slider de Speed guarda o EXPOENTE da velocidade (é o que põe o
-  // 1,00x no meio do curso — ver `sliderDaVelocidade`, em room/context.js)
   studioValor('studioSpeed', sliderDaVelocidade(velocidade), `${velocidade.toFixed(2)}x`);
   studioValor('studioPitch', tom,
     sarauFormataSemitons(tom));
@@ -565,18 +467,16 @@ function studioPintaAjustes() {
     eco.classList.toggle('is-on', ecoLigado);
     eco.setAttribute('aria-checked', String(ecoLigado));
   }
-  // em varispeed o tom é contínuo (vem da velocidade); fora dele anda de
-  // semitom em semitom, como o controle da sala
   document.getElementById('studioPitch').step = ligado ? 'any' : '1';
 }
 
 document.getElementById('studioSpeed')?.addEventListener('input', (e) => {
   const valor = velocidadeDoSlider(e.target.value);
   studio.sujo = true;
-  studioMudaVelocidade(valor);        // sem parar a música (ver studio.js)
+  studioMudaVelocidade(valor);
   studioPintaAjustes();
-  studioPintaCamadas();               // a duração de cada camada muda junto
-  studioDesenha();                    // ...e o relógio (studioPintaRelogio)
+  studioPintaCamadas();
+  studioDesenha();
 });
 
 document.getElementById('studioPitch')?.addEventListener('input', (e) => {
@@ -584,8 +484,6 @@ document.getElementById('studioPitch')?.addEventListener('input', (e) => {
   const valor = parseFloat(e.target.value);
   studio.sujo = true;
 
-  // Em varispeed, Pitch e Speed são o MESMO ajuste — é o que uma fita faz.
-  // Arrastar o tom é arrastar a velocidade, e o slider de cima acompanha.
   if (studio.settings.varispeed) {
     studioMudaVelocidade(Math.min(2, Math.max(0.5, Math.pow(2, valor / 12))));
     studioPintaCamadas();
@@ -597,8 +495,6 @@ document.getElementById('studioPitch')?.addEventListener('input', (e) => {
   studioPintaAjustes();
 });
 
-// "Cancelar eco": preferência do aparelho (localStorage), não da sala.
-// Repintado ao abrir o painel junto com o resto de Ajustes.
 document.getElementById('studioCancelaEco')?.addEventListener('click', () => {
   const chave = document.getElementById('studioCancelaEco');
   const ligado = !chave.classList.contains('is-on');
@@ -618,21 +514,10 @@ document.getElementById('studioVarispeed')?.addEventListener('click', () => {
   studioPintaAjustes();
 });
 
-/** Segundos da linha do tempo -> segundos que se OUVEM.
- *
- *  A linha do tempo (posição, cortes, entrada das camadas) é medida no
- *  material original, pra um corte não "andar" quando o Speed muda. Mas o
- *  que a pessoa quer ler no relógio é quanto a faixa DURA na velocidade
- *  atual: 3:00 a 1,50x toca em 2:00 — que é também a duração do arquivo
- *  que o "Salvar" gera (ver `duration_ms` em session.js). Só a EXIBIÇÃO
- *  passa por aqui; as contas continuam no tempo original. */
 function studioTempoReal(segundos) {
   return segundos / (studioVelocidade() || 1);
 }
 
-/** Escreve um slider e o número ao lado — sem roubar o controle de quem
- *  está com o dedo nele (repintar durante o arraste faria o slider pular
- *  de volta pro valor do quadro anterior). */
 function studioValor(id, valor, rotulo) {
   const el = document.getElementById(id);
   if (!el) return;
@@ -641,9 +526,6 @@ function studioValor(id, valor, rotulo) {
   if (numero) numero.textContent = rotulo;
 }
 
-/** Uma mudança de ajuste: escreve no nó que já está tocando e repinta só o
- *  que é barato. NÃO reagenda — é isso que mantém a música rodando
- *  enquanto se arrasta um slider. */
 function studioAjustou(clip) {
   studio.sujo = true;
   studioAplicaCanal(clip);
@@ -659,8 +541,6 @@ document.getElementById('studioGain')?.addEventListener('input', (e) => {
   studioAjustou(clip);
 });
 
-/** Liga um slider ao campo do efeito. Mexer também LIGA o efeito: senão o
- *  controle se mexia e nada acontecia até alguém achar o bypass. */
 function studioLigaSliderDeFx(id, efeito, campo, formata) {
   document.getElementById(id)?.addEventListener('input', (e) => {
     const clip = studioSelecionado();
@@ -677,6 +557,8 @@ studioLigaSliderDeFx('studioDelayTime', 'delay', 'time_ms', (v) => `${Math.round
 studioLigaSliderDeFx('studioDelayFeedback', 'delay', 'feedback', (v) => `${Math.round(v)} %`);
 studioLigaSliderDeFx('studioReverbSize', 'reverb', 'size', (v) => `${Math.round(v)} %`);
 studioLigaSliderDeFx('studioReverbDamping', 'reverb', 'damping', (v) => `${Math.round(v)} %`);
+studioLigaSliderDeFx('studioReverbPreDelay', 'reverb', 'pre_delay_ms', (v) => `${Math.round(v)} ms`);
+studioLigaSliderDeFx('studioReverbWidth', 'reverb', 'width', (v) => `${Math.round(v)} %`);
 
 document.getElementById('studioFxMix')?.addEventListener('input', (e) => {
   const fx = studioFxAtual();
@@ -685,8 +567,6 @@ document.getElementById('studioFxMix')?.addEventListener('input', (e) => {
   fx.mix = parseFloat(e.target.value);
   if (fx.mix > 0) fx.enabled = true;
   studioAjustou(clip);
-  // repinta o rodapé: subir a mistura LIGA o efeito, e o bypass e a nota
-  // ao lado precisam contar a mesma história que o som
   studioPintaFx();
 });
 
@@ -695,16 +575,10 @@ document.getElementById('studioFxBypass')?.addEventListener('click', () => {
   const clip = studioSelecionado();
   if (!fx || !clip) return;
   fx.enabled = !fx.enabled;
-  // ligar um efeito com a mistura em zero não faria som nenhum: um valor
-  // de partida audível é mais útil que um controle que parece quebrado
   if (fx.enabled && !fx.mix) fx.mix = 35;
   studioAjustou(clip);
   studioPintaFx();
 });
-
-// ---------------------------------------------------------------------
-// salvar e cancelar (as duas únicas saídas)
-// ---------------------------------------------------------------------
 
 studioSaveBtn?.addEventListener('click', async () => {
   studioErro('');
@@ -713,9 +587,6 @@ studioSaveBtn?.addEventListener('click', async () => {
     return;
   }
 
-  // Salvar aqui não guarda uma preferência: REGRAVA o arquivo da faixa
-  // pra sala inteira, e o áudio anterior não volta. É a única ação
-  // destrutiva do Studio, então é a única que pergunta.
   const item = QUEUE.find((q) => q.track_id === studio.trackId);
   const nome = (item && item.title) || 'esta faixa';
   const confirmado = await askConfirm({
@@ -741,8 +612,7 @@ document.getElementById('studioCancelBtn')?.addEventListener('click', async () =
   if (studio.sujo) {
     const confirmado = await askConfirm({
       title: 'Descartar as mudanças?',
-      message: 'As gravações, os cortes e os ajustes que você não salvou somem. '
-        + 'O que já estava salvo continua.',
+      message: 'As gravações, os cortes e os ajustes que você não salvou serão descartados.',
       confirmLabel: 'Descartar',
     });
     if (!confirmado) return;
@@ -750,16 +620,10 @@ document.getElementById('studioCancelBtn')?.addEventListener('click', async () =
   fechaStudio();
 });
 
-// ---------------------------------------------------------------------
-// pintura geral
-// ---------------------------------------------------------------------
-
 function studioPinta() {
   if (!studioModal) return;
 
   const item = QUEUE.find((q) => q.track_id === studio.trackId);
-  // enquanto se digita no título, o repaint não escreve por cima: o texto
-  // do campo é do dedo de quem está editando, não do último quadro
   if (document.activeElement !== studioTituloEl) {
     studioTituloEl.textContent =
       (item && item.title) || (studio.trackId ? 'Faixa' : 'Nenhuma faixa');

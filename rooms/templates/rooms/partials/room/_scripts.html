@@ -1,18 +1,12 @@
 {% load sarau_extras %}
-{% comment %}
-Ordem dos scripts clássicos da sala, que compartilham escopo.
-context.js declara o estado; boot.js inicializa após todos os módulos.
-Arraste e painel de EQ vêm antes dos seus consumidores. O Studio vem
-após o player e a waveform. A suíte rooms.tests.test_structure verifica
-a inclusão de todos os módulos e a ordem efetiva de carregamento.
-{% endcomment %}
+{% comment %}Ordem dos scripts da sala, que compartilham escopo: context.js primeiro e boot.js por último. rooms.tests.test_structure confere inclusão e ordem.{% endcomment %}
 <script src="{% static_v 'js/room/context.js' %}"></script>
 <script src="{% static_v 'js/room/tracks/drag.js' %}"></script>
 <script src="{% static_v 'js/room/tracks/list.js' %}"></script>
 <script src="{% static_v 'js/room/player/playback.js' %}"></script>
 <script src="{% static_v 'js/room/sound/eq_panel.js' %}"></script>
 <script src="{% static_v 'js/room/sound/equalizer.js' %}"></script>
-<script src="{% static_v 'js/room/sound/effects.js' %}"></script>
+<script src="{% static_v 'js/room/sound/dial.js' %}"></script>
 <script src="{% static_v 'js/room/identity.js' %}"></script>
 <script src="{% static_v 'js/room/menus/room.js' %}"></script>
 <script src="{% static_v 'js/room/modals/rename.js' %}"></script>
@@ -23,6 +17,7 @@ a inclusão de todos os módulos e a ordem efetiva de carregamento.
 <script src="{% static_v 'js/room/tracks/exports.js' %}"></script>
 <script src="{% static_v 'js/room/menus/share.js' %}"></script>
 <script src="{% static_v 'js/room/modals/queue.js' %}"></script>
+<script src="{% static_v 'js/room/menus/queue_track.js' %}"></script>
 <script src="{% static_v 'js/room/tracks/uploads.js' %}"></script>
 <script src="{% static_v 'js/room/tracks/actions.js' %}"></script>
 <script src="{% static_v 'js/room/player/volume.js' %}"></script>
@@ -31,10 +26,16 @@ a inclusão de todos os módulos e a ordem efetiva de carregamento.
 <script src="{% static_v 'js/room/player/seek.js' %}"></script>
 <script src="{% static_v 'js/room/player/mobile.js' %}"></script>
 <script src="{% static_v 'js/room/notifications.js' %}"></script>
+<script src="{% static_v 'js/room/modals/participants.js' %}"></script>
+<script src="{% static_v 'js/room/modals/move.js' %}"></script>
+<script src="{% static_v 'js/room/modals/studio_picker.js' %}"></script>
 <script src="{% static_v 'js/room/studio/engine.js' %}"></script>
 <script src="{% static_v 'js/room/studio/session.js' %}"></script>
 <script src="{% static_v 'js/room/studio/timeline.js' %}"></script>
+<script src="{% static_v 'js/room/studio/microphone.js' %}"></script>
+<script src="{% static_v 'js/room/studio/notes.js' %}"></script>
 <script src="{% static_v 'js/room/studio/mixer.js' %}"></script>
+<script src="{% static_v 'js/room/studio/delay_sync.js' %}"></script>
 <script src="{% static_v 'js/room/studio/metronome.js' %}"></script>
 <script src="{% static_v 'js/room/studio/equalizer.js' %}"></script>
 <script src="{% static_v 'js/room/studio/stems.js' %}"></script>

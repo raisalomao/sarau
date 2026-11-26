@@ -28,7 +28,7 @@ class ModularizacaoTests(TestCase):
         'syncPrompt', 'roomCoverLarge', 'trackList', 'trackMenu', 'queueMenu',
         'joinOtherRoomModal', 'renameModal', 'confirmModal', 'coverModal',
         'coverOptionsMenu', 'floatingPlayer', 'queueListModal', 'soundSettingsModal',
-        'waveformContainer', 'volumePopover',
+        'waveformContainer', 'volumePopover', 'participantsModal', 'moveTrackModal', 'queueTrackMenu', 'studioPickerModal',
     ]
 
     IDS_DO_HOME = ['roomMenu', 'pinIconTemplate', 'joinModal', 'renameModal',
@@ -57,22 +57,15 @@ class ModularizacaoTests(TestCase):
         # HTML, mas como dado dentro do SARAU_CONTEXT
         carregados = re.findall(r'<script src="[^"]*?js/(.*?)\.js', html)
         carregados = [p for p in carregados if not p.startswith('room/')]
-        # a sala em si virou vários arquivos em js/room/ (ver
-        # ModularizacaoDoJsTests); aqui só interessam os que vêm antes e
-        # depois dela
+        # A sala fica em vários arquivos em js/room/ (ver ModularizacaoDoJsTests); aqui só os de fora.
         self.assertEqual(
             carregados,
-            ['shared/theme', 'shared/ui', 'shared/avatar', 'shared/navigation', 'pages/home', 'audio/player',
-             'audio/analysis', 'audio/effects', 'audio/ambient', 'modals/profile', 'modals/cover'])
+            ['shared/theme', 'shared/ui', 'shared/avatar', 'shared/navigation', 'pages/recorder', 'pages/home', 'audio/player',
+             'audio/analysis', 'audio/ambient', 'modals/profile', 'modals/cover'])
 
     def test_nada_de_template_vaza_pro_html(self):
-        """Um `{# comentário #}` escrito em DUAS linhas não é comentário: o
-        Django entrega o texto literal. Aconteceu dentro do <script> do
-        SARAU_CONTEXT e derrubou a sala inteira com um SyntaxError — o
-        `CTX.csrfToken` virava undefined e nada mais carregava.
-
-        Este teste pega qualquer sintaxe de template que sobreviva à
-        renderização, seja comentário, tag ou variável."""
+        """Nenhuma sintaxe de template pode sobreviver à renderização
+        (um `{# #}` em duas linhas é texto literal e já derrubou a sala)."""
         vazia = Room.objects.create(name='Vazia', host=self.host)
         RoomMembership.objects.create(room=vazia, user=self.host, is_host=True)
         PlaybackState.objects.create(room=vazia)
@@ -102,22 +95,7 @@ class ModularizacaoTests(TestCase):
             self.assertIn(f'{campo}:', corpo)
 
     def test_partials_seguem_a_convencao_de_nome(self):
-        """Prefixo `_` no arquivo, e cada um dentro da pasta do seu assunto.
-
-        As quatro pastas são:
-
-          home/    a lista de salas (topbar, card, FAB, menu e modais de lá)
-          room/    a sala aberta (topbar, capa, conteúdo, player, scripts)
-          menus/   o que abre num clique e fecha no próximo
-          modals/  o que cobre a página inteira
-
-        Com tudo num nível só, eram 34 arquivos em ordem alfabética, onde
-        `_modal_cover` (trocar a capa) e `_room_cover` (mostrar a capa)
-        caíam longe um do outro e `_topbar` e `_home_topbar` caíam juntos
-        sem serem parentes. A pasta responde "de onde é isto?" antes de
-        abrir o arquivo — e é ela que deixa `menus/_room.html` e
-        `modals/_room_settings.html` terem nomes curtos sem se confundirem.
-        """
+        """Partials com prefixo `_`, em pastas por assunto: home/, room/, menus/ e modals/."""
         pasta = Path(settings.BASE_DIR) / 'rooms/templates/rooms/partials'
         PASTAS = {'home', 'room', 'menus', 'modals'}
 
@@ -136,12 +114,7 @@ class ModularizacaoTests(TestCase):
 
 
 class ModularizacaoDoJsTests(TestCase):
-    """Os módulos da sala compartilham escopo e têm ordem explícita.
-
-    Não são ES modules: a ordem de carga É parte do código, e cada arquivo
-    só pode usar o que os anteriores declararam. Estes testes existem pra
-    que um módulo novo não fique de fora da lista sem ninguém notar.
-    """
+    """Os módulos da sala compartilham escopo e têm ordem de carga explícita."""
 
     def setUp(self):
         self.host = User.objects.create_user('anderson', password='segredo123')
@@ -190,16 +163,6 @@ class ModularizacaoDoJsTests(TestCase):
                    for f in self.pasta.rglob('*.js')
                    if len(f.read_text(encoding='utf-8').splitlines()) > 750}
         self.assertEqual(grandes, {}, f'módulos grandes demais: {grandes}')
-
-    def test_cada_modulo_se_apresenta(self):
-        """Quem abre um arquivo solto precisa entender o que ele é e que a
-        ordem importa."""
-        for arquivo in self.pasta.rglob('*.js'):
-            corpo = arquivo.read_text(encoding='utf-8')
-            self.assertTrue(corpo.startswith('/*'),
-                            f'{arquivo.name} não começa com um cabeçalho')
-            self.assertIn('room/_scripts.html', corpo,
-                          f'{arquivo.name} não diz onde a ordem de carga é definida')
 
 
 

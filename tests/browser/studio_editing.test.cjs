@@ -16,15 +16,15 @@ test('Studio records with native capture fallback and renders joined cuts at the
   try {
     await page.goto('http://127.0.0.1:8765/rooms/');
     await page.locator('#showFormBtn').click();
-    await page.locator('[name=username]').fill('browser-test');
-    await page.locator('[name=password]').fill('browser-test-password');
-    await page.locator('button[type=submit]').click();
+    await page.locator('#loginForm [name=username]').fill('browser-test');
+    await page.locator('#loginForm [name=password]').fill('browser-test-password');
+    await page.locator('#loginForm button[type=submit]').click();
     await page.locator('.room-card').filter({ hasText: 'Estúdio da Praça' }).click();
     await page.waitForFunction(() => typeof player !== 'undefined' && player.socket?.readyState === 1);
     await page.evaluate(() => abreStudio(QUEUE[0].track_id));
     await page.waitForSelector('#studioModal:visible');
     await page.locator('[data-studio-fx=reverb]').click();
-    assert.equal(await page.locator('[data-studio-fx=reverb]').textContent(), 'Room Reverb');
+    assert.equal(await page.locator('[data-studio-fx=reverb]').textContent(), 'Reverb');
     assert.equal(await page.locator('[for=studioReverbSize]').textContent(), 'Size');
     assert.equal(await page.locator('[for=studioReverbDamping]').textContent(), 'Damping');
     await page.evaluate(() => {
@@ -32,7 +32,10 @@ test('Studio records with native capture fallback and renders joined cuts at the
       const capture = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
       window.captureCalls = 0;
       window.capturedStreams = [];
+      localStorage.setItem('sarau:studio:perguntar-microfone', '1');
       navigator.mediaDevices.getUserMedia = async constraints => {
+        if (constraints.audio === true) return capture(constraints);
+        window.chosenDevices = [...(window.chosenDevices || []), constraints.audio.deviceId?.exact];
         if (++window.captureCalls === 1) throw new DOMException('Unsupported driver processing', 'NotReadableError');
         const stream = await capture(constraints);
         window.capturedStreams.push(stream);
@@ -43,9 +46,17 @@ test('Studio records with native capture fallback and renders joined cuts at the
       studioTocar = (...args) => { window.restartsDuringRecording++; return play(...args); };
     });
     await page.locator('#studioRecBtn').click();
+    const microfone = page.locator('#studioMicLista [data-device-id]').first();
+    await microfone.waitFor();
+    const escolhido = await microfone.getAttribute('data-device-id');
+    assert.equal(await page.evaluate(() => studio.recording), false);
+    await microfone.click();
+    assert.equal(await page.locator('#studioMicMenu').isHidden(), true);
     await page.waitForFunction(() => studio.recording && studio.recordStartedAt > 0
       && Date.now() - studio.recordStartedAt >= 1200 && studio.recordPeaks.length > 0);
     assert.equal(await page.evaluate(() => window.captureCalls), 2);
+    assert.deepEqual(await page.evaluate(() => window.chosenDevices), [escolhido, escolhido]);
+    assert.equal(await page.evaluate(() => localStorage.getItem('sarau:studio:microfone')), escolhido);
     assert.equal(await page.evaluate(() => window.restartsDuringRecording), 0);
     await page.locator('#studioRecBtn').click();
     await page.waitForFunction(() => !studio.recording && studio.layers.length === 1 && !!studio.layers[0].buffer);
@@ -63,7 +74,7 @@ test('Studio records with native capture fallback and renders joined cuts at the
     assert.equal(await page.evaluate(() => studioDuracao()), 120);
     await page.locator('#studioJoinBtn').click();
     assert.equal(await page.evaluate(() => studioDuracao()), 100);
-    assert.equal(await page.locator('#studioTimeTotal').textContent(), '01:40');
+    assert.equal(await page.locator('#studioTimeTotal').textContent(), '01:40.00');
     assert.equal(await page.locator('#studioJoinBtn').isVisible(), false);
     const rendered = await page.evaluate(async () => {
       const buffer = await studioRenderiza();
@@ -76,6 +87,7 @@ test('Studio records with native capture fallback and renders joined cuts at the
     assert(rendered.rms > 0.02, 'audio continues immediately at the join');
     await page.screenshot({ path: 'artifacts/test-results/studio-joined-desktop.png' });
     await page.setViewportSize({ width: 393, height: 852 });
+    await page.evaluate(() => studioFechaAnotacoes());
     await page.evaluate(() => { studio.selection = { de: 45, ate: 50 }; studioApagaSelecao(); });
     await page.locator('#studioJoinBtn').scrollIntoViewIfNeeded();
     assert.equal(await page.locator('#studioJoinBtn').isVisible(), true);

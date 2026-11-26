@@ -1,0 +1,68 @@
+.sound-studio-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: auto;
+  padding: 6px 2px;
+  border: none;
+  background: none;
+  color: var(--text-dim);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.sound-studio-link[hidden] {
+  display: none;
+}
+
+.sound-studio-cta {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.sound-studio-link svg {
+  color: var(--text);
+}
+
+.sound-studio-link:hover .sound-studio-cta {
+  text-decoration-thickness: 2px;
+}
+
+.modal-overlay.is-closing .studio-picker-card {
+  animation: sarau-modal-out 0.14s ease forwards;
+}
+
+.studio-picker-card .rec-room-list {
+  min-height: 60px;
+}
+
+.studio-picker-card .rec-room.is-playing .rec-room-meta {
+  color: var(--text);
+}
+
+.studio-picker-card .rec-room .studio-picker-chevron {
+  flex-shrink: 0;
+  margin-left: auto;
+  color: var(--text-dim);
+}
+
+.studio-picker-sep {
+  height: 1px;
+  margin: 6px 0;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.studio-picker-sep[hidden] {
+  display: none;
+}
+
+html[data-theme="light"] .studio-picker-sep {
+  background: rgba(0, 0, 0, 0.1);
+}
+
+.studio-picker-card .rec-room-text {
+  flex: 1;
+}
