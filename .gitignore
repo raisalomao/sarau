@@ -225,4 +225,6 @@ media/profiles/
 artifacts/test-results/
 db.sqlite3-shm
 db.sqlite3-wal
-artifacts
+artifacts/
+
+node_modules/
