@@ -207,3 +207,7 @@ Python, Django, Django REST Framework, Django Channels e Daphne no servidor;
 Redis, Celery e PostgreSQL; Mutagen, librosa e Demucs para o áudio no
 servidor; HTML, CSS e JavaScript com Web Audio API e AudioWorklet no
 navegador; Playwright e Toxiproxy nos testes.
+
+## Licença
+
+Distribuído sob a licença MIT. Veja o arquivo `LICENSE`.
