@@ -207,14 +207,3 @@ Python, Django, Django REST Framework, Django Channels e Daphne no servidor;
 Redis, Celery e PostgreSQL; Mutagen, librosa e Demucs para o áudio no
 servidor; HTML, CSS e JavaScript com Web Audio API e AudioWorklet no
 navegador; Playwright e Toxiproxy nos testes.
-## Histórico do Git
-
-O histórico até 16/10/2026 foi reorganizado em 21/12/2026: o código já
-existia, mas estava num único commit. Cada commit desse trecho leva a data em
-que a funcionalidade foi desenvolvida; o conteúdo é o do estado de 16/10, e a
-mensagem de cada um registra a reorganização. A partir de novembro, os commits
-seguem as datas reais de modificação dos arquivos.
-
-## Licença
-
-Distribuído sob a licença MIT. Veja o arquivo `LICENSE`.
